@@ -1,4 +1,4 @@
-"""웹 서버(apps/web)와의 약속. 바꾸면 apps/web/src/lib/worker.ts도 같은 PR에서 고친다."""
+"""웹 서버(apps/web)와의 약속. 바꾸면 apps/web/src/shared/api/worker.ts도 같은 PR에서 고친다."""
 
 from uuid import UUID
 

@@ -4,7 +4,8 @@ paths:
   - "apps/worker/**"
   - "packages/shared/src/types/**"
   - "packages/shared/src/vector/**"
-  - "apps/web/app/api/**"
+  - "apps/web/src/app/api/**"
+  - "apps/web/src/shared/api/**"
 ---
 # 데이터 작업 규칙
 - 작업 전 docs/database.md에서 관련 테이블, 처리 상태 값, Qdrant payload 형식을 확인할 것

@@ -21,8 +21,8 @@ import {
   RECORDS_BUCKET,
   createAdminClient,
   getAuthedClient,
-} from '@/lib/supabase/server';
-import { requestProcessing } from '@/lib/worker';
+} from '@/shared/api/supabase/server';
+import { requestProcessing } from '@/shared/api/worker';
 
 const errorResponse = (code: ApiErrorCode, message: string) =>
   Response.json({ error: { code, message } } satisfies ApiErrorBody, {
