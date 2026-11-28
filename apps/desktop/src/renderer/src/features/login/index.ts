@@ -34,13 +34,14 @@ export function useSession(): Session {
     setStatus('loggedOut');
   }, []);
 
-  // 트레이 메뉴의 로그인. 로그인 상태는 여기 한 곳에서만 바꾼다
+  // 트레이 메뉴의 로그인·로그아웃. 로그인 상태는 여기 한 곳에서만 바꾼다
   useEffect(
     () =>
-      ipc.onLoginRequest(() => {
-        if (status === 'loggedOut') login();
+      ipc.onAuthRequest((action) => {
+        if (action === 'login' && status === 'loggedOut') login();
+        if (action === 'logout' && status === 'loggedIn') logout();
       }),
-    [status, login],
+    [status, login, logout],
   );
 
   // cancel은 호출 시점에 브릿지를 읽도록 감싼다

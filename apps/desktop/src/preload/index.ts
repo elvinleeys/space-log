@@ -6,8 +6,9 @@ const bridge: SpacelogBridge = {
   cancelLogin: () => ipcRenderer.send(IPC.authCancel),
   authStatus: () => ipcRenderer.invoke(IPC.authStatus),
   logout: () => ipcRenderer.invoke(IPC.authLogout),
-  onLoginRequest: (listener) => {
-    const handler = () => listener();
+  onAuthRequest: (listener) => {
+    const handler = (_e: unknown, action: 'login' | 'logout') =>
+      listener(action);
     ipcRenderer.on(IPC.authRequest, handler);
     return () => ipcRenderer.removeListener(IPC.authRequest, handler);
   },

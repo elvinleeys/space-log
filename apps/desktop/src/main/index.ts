@@ -43,8 +43,9 @@ app.whenReady().then(() => {
   const openWeb = () => shell.openExternal(WEB_URL);
   const refreshTray = createTray({
     loggedIn: () => loadTokens() !== null,
-    // 로그인은 renderer가 맡는다 (기다리는 중·실패 안내가 거기 있다)
-    login: () => win.webContents.send(IPC.authRequest),
+    // 로그인·로그아웃은 renderer가 맡는다 (기다리는 중·실패 안내와 화면 전환이 거기 있다)
+    login: () => win.webContents.send(IPC.authRequest, 'login'),
+    logout: () => win.webContents.send(IPC.authRequest, 'logout'),
     openWeb,
     quit: () => app.quit(),
   });

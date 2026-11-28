@@ -67,8 +67,8 @@ export interface SpacelogBridge {
   cancelLogin(): void;
   authStatus(): Promise<{ loggedIn: boolean }>;
   logout(): Promise<void>;
-  /** 트레이 메뉴에서 로그인을 고르면 불린다. 돌려주는 함수로 그만 듣는다 */
-  onLoginRequest(listener: () => void): () => void;
+  /** 트레이 메뉴에서 로그인·로그아웃을 고르면 불린다. 돌려주는 함수로 그만 듣는다 */
+  onAuthRequest(listener: (action: 'login' | 'logout') => void): () => void;
   readClipboard(): Promise<ClipboardContent>;
   startCapture(): Promise<CaptureResult>;
   captureImage(): Promise<string | null>;

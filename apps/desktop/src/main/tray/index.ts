@@ -7,6 +7,7 @@ import macIcon from '../../../resources/trayTemplate.png?asset';
 export interface TrayActions {
   loggedIn(): boolean;
   login(): void;
+  logout(): void;
   openWeb(): void;
   quit(): void;
 }
@@ -26,8 +27,13 @@ export function createTray(actions: TrayActions): () => void {
   const refresh = () =>
     tray?.setContextMenu(
       Menu.buildFromTemplate([
-        // 로그인은 로그인하지 않았을 때만 보인다
+        // 로그인 상태에 따라 둘 중 하나만 보인다
         { label: '로그인', visible: !actions.loggedIn(), click: actions.login },
+        {
+          label: '로그아웃',
+          visible: actions.loggedIn(),
+          click: actions.logout,
+        },
         { label: '웹 열기', click: actions.openWeb },
         {
           // 개발 모드에서 켜면 빈 Electron이 등록되므로 설치된 앱에서만 누를 수 있다
