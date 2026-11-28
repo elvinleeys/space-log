@@ -3,7 +3,16 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 화면: 로그인, 메인 우주, 행성 상세 패널, 기록 넣기, 기록 목록, 기록 상세, 물어보기, 설정 (P1: 연결, 블랙홀)
 - 서버 API: 기록 생성, 업로드 권한 발급, 가공 요청 전달, 조회·검색, 챗봇, 데스크톱 로그인 지원
 
+# 디자인 시스템
+스타일링 작업 시 반드시 아래 파일들을 참조할 것:
+- 디아인 가이드: `docs/design/design.md`
+- CSS 변수: `apps/web/src/app/globals.css`
+
+새 컴포넌트 생성 시 design.md와 globals.css의 규칙을 따르며 globals.css의 변수를 함께 업데이트한다.
+
+
 # 명세
+- 웹 PRD: apps/web/PRD.md (목표·범위·원칙 요약. 세부 동작은 아래 명세가 기준)
 - 화면: docs/spec/screens/ (02~11)
 - 기능: docs/spec/features/ (f01~f12)
 - 작업 목록: docs/tasks/dev-b-web.md
