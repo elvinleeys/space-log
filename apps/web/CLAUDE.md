@@ -8,6 +8,13 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 기능: docs/spec/features/ (f01~f12)
 - 작업 목록: docs/tasks/dev-b-web.md
 
+# 구조 (FSD)
+- Next.js App Router + FSD. 층: app(라우팅·전역 스타일) → views(화면, FSD의 pages층) → widgets → features → entities → shared. 아래 층은 위 층을 import하지 않는다
+- 라우트 파일(`src/app/**/page.tsx`)은 views를 불러 렌더만 한다. 서버 전용 연결(Supabase·worker)은 `src/shared/api`
+- 슬라이스는 kebab-case 폴더 + `ui/`·`model/`·`api/`·`lib/` 세그먼트, 밖으로는 `index.ts`로만 내보낸다
+- 컴포넌트는 PascalCase이고 파일명도 컴포넌트명과 같다 (`EmailLoginForm.tsx`). 훅은 `useXxx.ts`, 그 밖은 camelCase
+- 금지: `any`, 인라인 `style` (ESLint 에러). 새 슬라이스는 `/fsd-slice` 스킬로 만든다. 상세: `.claude/rules/web-fsd.md`
+
 # 화면 규칙
 - 웹 UI 기준은 시안 v3(docs/design/spacelog-prototype.html)와 docs/design/design.md. 배치·동작은 docs/spec/screens와 화면정의서, 색·글자·모서리 등 값은 apps/web/src/app/globals.css의 디자인 토큰을 쓴다
 - 화면 글자는 '기록'·'그룹'을 쓰고 '별'·'행성'이라고 쓰지 않는다. Space에서 그룹은 행성 모양, '분류 안 된 기록'은 성운 모양
