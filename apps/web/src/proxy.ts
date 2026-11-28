@@ -19,7 +19,11 @@ export async function proxy(request: NextRequest) {
     url.pathname = '/login';
     url.search = '';
     // 세션 쿠키는 있는데 사용자를 못 찾으면 오래 써서 만료된 것 (A4 안내)
-    if (request.cookies.getAll().some((c) => c.name.startsWith('sb-')))
+    if (
+      request.cookies
+        .getAll()
+        .some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name))
+    )
       url.searchParams.set('reason', 'expired');
     if (pathname !== '/') url.searchParams.set('next', pathname + search);
     response = NextResponse.redirect(url);
