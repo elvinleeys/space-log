@@ -4,10 +4,10 @@
 
 ## 작업 목록
 - [x] A1. Electron 프로젝트 세팅 — 개발·빌드는 electron-vite, 설치 파일은 electron-builder (`npm run dist -w apps/desktop`)
-- [ ] A2. 로그인: 127.0.0.1 임시 서버 → 브라우저로 웹 로그인 → 콜백으로 일회용 코드 수신 → PKCE로 토큰 교환 → 임시 서버 종료
-  - 웹 쪽 준비 끝 (B2): fake-web.ts의 loginPageUrl을 '{웹 주소}/login?port=&challenge=&state='로, exchangeCode를 'POST {웹 주소}/api/auth/desktop/token { code, verifier }' 호출로 바꾸면 연결된다. 갱신은 'POST /api/auth/desktop/refresh' (docs/spec/screens/02-login.md)
+- [x] A2. 로그인: 127.0.0.1 임시 서버 → 브라우저로 웹 로그인 → 콜백으로 일회용 코드 수신 → PKCE로 토큰 교환 → 임시 서버 종료
+  - 실제 웹 로그인에 연결됨 (`src/main/auth/web.ts`): '{웹 주소}/login?port=&challenge=&state=' → 'POST /api/auth/desktop/token', 갱신은 'POST /api/auth/desktop/refresh' (docs/spec/screens/02-login.md). 웹 주소는 환경변수 `SPACELOG_WEB_URL` (기본 http://localhost:3000)
   - 웹 담당 B2(로그인 페이지, 콜백 이동)와 맞물림. 넘기는 값의 형식은 둘이 먼저 합의
-  - 앱 쪽 흐름은 가짜 웹 로그인(`src/main/auth/fake-web.ts`)으로 구현됨. B2가 생기면 그 파일만 실제 구현으로 바꾼다
+  - 가짜 웹 로그인(`src/main/auth/fake-web.ts`)은 개발용으로 남김. 웹 서버 없이 띄울 때 `SPACELOG_FAKE_LOGIN=1`
 - [x] A3. 항상 위에 떠 있는 우주 비행사 캐릭터 창
 - [x] A4. 끌어다 놓기 수집: 브라우저 주소(URL·영상 링크), 이미지, 파일
 - [x] A5. 올리기 전 검사: 지원 형식(csv, txt, md, jpeg, jpg, png, svg, HTML, PDF), 10MB
@@ -16,9 +16,9 @@
   - `collectRecord`. 업로드 완료 알림 주소(`POST /api/records/{id}/uploaded`)는 잠정 약속이라 B3에서 맞춘다. 앱은 아직 가짜 응답(`shared/api/mock.ts`)을 쓴다
 - [x] A8. 저장 결과 표시: 캐릭터 옆 말풍선 (올리는 중, 업로드 완료, 가공 완료, 형식·크기 오류, 저장 실패, 가공 실패)
 - [x] A9. 저장 창: 그룹 선택 ('분류 안 된 기록' 기본, 다른 그룹 고르기, 새 그룹 만들기. AI 추천 없음), 출처 주소 선택 입력
-- [x] A10. 트레이 메뉴(로그인, 웹 열기, 컴퓨터를 켜면 자동 실행, 앱 종료)와 앱·트레이 아이콘 (로고 G1)
+- [x] A10. 트레이 메뉴(로그인·로그아웃, 웹 열기, 컴퓨터를 켜면 자동 실행, 앱 종료)와 앱·트레이 아이콘 (로고 G1)
 - [ ] A12. (2순위, 1순위 웹 기록 상세 AI 추천 이후) 저장 창 추천 흐름: 놓으면 바로 업로드 → '추천 중'(최대 5초) → 추천 그룹 미리 선택 + '✦ AI 추천' 뱃지, 저장하지 않고 닫으면 미리 올린 기록 삭제 (screens/01-desktop-collector.md, F3). 추천 결과를 받는 API는 웹 담당 B5와 합의
-- [ ] A11. 실제 서버 연결: 웹 로그인(B2)과 수집 API(B3)가 생기면 가짜 로그인·가짜 응답을 실제 구현으로 교체
+- [ ] A11. 실제 서버 연결: 수집 API(B3)가 생기면 가짜 응답(`shared/api/mock.ts`)을 실제 구현으로 교체. 요청에는 `token-store.ts`의 `accessToken()`을 쓴다 (로그인은 A2에서 연결함)
 
 ## 다른 담당과 맞물리는 곳
 - 웹 B3의 수집 API가 있어야 실제 저장이 된다. API 완성 전에는 함께 정한 요청·응답 타입으로 개발한다

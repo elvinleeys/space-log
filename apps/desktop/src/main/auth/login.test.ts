@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const opened: string[] = [];
 const userData = mkdtempSync(join(tmpdir(), 'spacelog-test-'));
 
+process.env.SPACELOG_FAKE_LOGIN = '1'; // 가짜 웹 로그인 흐름을 검사한다. 실제 웹 연결은 web.test.ts
+
 vi.mock('electron', () => ({
   shell: { openExternal: async (url: string) => void opened.push(url) },
-  app: { getPath: () => userData },
+  app: { getPath: () => userData, isPackaged: false },
   safeStorage: {
     isEncryptionAvailable: () => true,
     encryptString: (s: string) => Buffer.from(s),
