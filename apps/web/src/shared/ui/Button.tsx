@@ -16,7 +16,8 @@ const VARIANTS: Record<Variant, string> = {
   // 텍스트 링크 버튼 ('회원가입')
   link: 'h-8 px-1 font-semibold text-link hover:underline',
   // 보조 텍스트 버튼 ('다른 방법으로 로그인')
-  subtle: 'h-8 px-1 font-semibold text-fg-strong hover:text-fg hover:underline',
+  // 시안: 호버하면 밝아지기만 하고 밑줄은 없다
+  subtle: 'h-8 px-1 font-semibold text-fg-strong hover:text-fg',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
