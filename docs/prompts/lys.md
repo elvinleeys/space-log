@@ -202,3 +202,40 @@
 > 현재 '/daily'라는 스킬을 통해 handoff 관련된 스킬도 동작하게 되는데 github와 매칭된 각자의 이름으로 된 문서에서 handoff md 문서 파일의 길이가 길어질 경우 토큰이 낭비될 확률이 있기 때문에 최근 문서 위주로 관리하고, 에러 메시지와 코드 컨텍스트를 명확하게 포함("에러 발생"이 아닌 실제 에러메시지를 기록"), 실패한 접근법은 필수로 기재할 수 있는 hook을 생성하는 계획을 세워주시오
 
 > 일단 PR 올려줘
+
+## 2026-11-29
+
+> 이제 c:\teamp-project_2\docs\PRD.md에 따라 작업을 진행할 예정이다. 브랜치는 옮겨서 작업할 예정이고, 기본적으로 c:\teamp-project_2\docs\design\spacelog-login.html와 c:\teamp-project_2\docs\design\spacelog-prototype.html에 근거해서 따라갈 예정이다. 현재 web의 경우 NextJS의 App routing을 따르며, FSD 디렉토리 구조를 따르고,  컴포넌트 네이밍 규칙은 PascalCase를 따르며 파일명 역시 컴포넌트명과 동일하게 진행된다. 금지 사항으로는 `any` 타입 사용 금지, 인라인 스타일 사용 금지를 따르며, 필요하다면 skill을 만들거나 CLAUDE.md에 명시한다. 제일 처음 진행해야 할 작업은 무엇이며 그에 따른 계획은 어떻게 되는지 보고하시오.
+
+> 일단 현재 branch commit 후에 elvinleeys/docs/web-prd 브랜치로 옮겨서 merge를 진행 후 PR을 올려줘
+
+> 일단 오타로 인한 것으로 CLAUDE.md 변경사항도 다시 PR해줘
+
+> develop 브랜치로 옮겨서 github 변경내역 pull 받아줘
+
+> 일단 로컬 브랜치는 develop과 main을 제외하고 삭제해줘
+
+> 로그인·회원가입 작업 계획 세워줘
+
+> 일단 개발 서버로 화면을 확인한 결과 디자인 시안인 c:\teamp-project_2\docs\design\spacelog-login.html과는 다르게 자체 로그인시 하단에 존재하는 '다른 방법으로 로그인'버튼과 회원 가입 페이지에서 'Google로 가입하기'버튼에서 hover시 명암? 색이 변화되는 것은 맞는데 밑줄이 그어진다. 이는 아무래도 link 태그로 인한 결과인데 이 스타일 문제를 해결해줘
+
+> 커밋하고 3단계 진행할 때 이 부분과 버튼 같은 경우에는 cursor의 point 속성을 줘서 웹에서는 해당 영역이 클릭할 수 있는 버튼 요소임을 인지할 수 있도록 수정하는 것까지 계획에 반영시켜
+
+> 일단 진행전에 데스크톱 로그인 같은 경우에는 c:\teamp-project_2\apps\desktop 내 코드는 건드리지 않고, 어떻게 흘러갈지는 지정했으니 그 방식대로 c:\teamp-project_2\apps\web내 경로에서 api만 만드는 방식으로 진행할 수 있는지 검토만 하고 보고해줘
+
+> 일단 desktop 경로에 있는 코드만 안 건드리면  상관없으니 원래 계획대로 진행하되, c:\teamp-project_2\docs\design\spacelog-login.html 이 디자인 시안과 현재 로그인 페이지 사이에 글자 간격이나 형태 등 미묘한 차이가 발생하고 있는데 이는 디자인 시안은 html, css를 사용하고 있고, 현재 web은 NextJS, tailwindcss를 사용하고 있음에 따라 발생되는 차이로 보인다. 이를 염두해두고, 디자인 시안대로 간격이나 크기 등 똑같은 형태로 보이도록 수정하는 것까지 포함시켜줘
+
+> 현재 supabase 작업도 수반될 수 밖에 없는데 google 로그인 키 발급과 supabase 연동, 그리고 storage 연동 방법에 대해 보고만 해줘
+
+> 일단 google login key를 발급했고, supabase 역시 프로젝트랑 연동해서 개설했어 publishable_key와 secret_key는 발급받아서 변경시켰는데 supabase_url은 무엇으로 변경하니?
+
+> 일단 WORKER_URL과 WORKER_SECRET을 제외한 .enve.example에 있는 모든 key를 채웠으니 로그인이 잘 이루어졌는지 확인한 뒤 커밋 PR 올려줘
+
+> <bash-input> npx supabase login</bash-input>
+
+> <bash-stdout></bash-stdout><bash-stderr>{"_tag":"Error","error":{"code":"LoginMissingTokenError","message":"Cannot use automatic login flow inside non-TTY environments. Please provide --token flag or set the SUPABASE_ACCESS_TOKEN environment variable."}}
+> </bash-stderr>
+
+> 별도 터미널에서 로그인했고 대시보드 설정도 바꿨어
+
+> /daily 따로 가공해야 할 사항은 handoff에 포함시키고 현재 daily 스킬로 인한 prompt 나 여러 문서 수정은 열린 PR에 포함시켜

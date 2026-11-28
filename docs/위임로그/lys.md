@@ -168,3 +168,21 @@
 - 검증: `node --test` 7개 통과, 임시 문서로 실행해 archive 이동·14행 위반 안내·CRLF 유지 확인, eslint·Vitest 124개 통과
 - 수정: PowerShell 파이프로 hook에 JSON을 넘기면 표준 입력이 비어 Bash로 다시 시험, 테스트는 Vitest 설정을 바꾸지 않고 node --test로 분리
 - 배운점: 문서 규칙은 스킬 설명만으로는 지켜지지 않아 hook으로 저장 직후 검사하는 편이 확실하다
+
+## 2026-11-29
+
+### 웹 FSD 구조·규칙과 웹 PRD
+- 목표: docs/PRD.md와 시안을 따라 화면을 만들기 전에 웹 구조(FSD)·네이밍·금지 규칙을 코드·문서·린트로 고정하고, 웹 PRD를 정리
+- 프롬프트: "NextJS의 App routing을 따르며, FSD 디렉토리 구조를 따르고, 컴포넌트 네이밍 규칙은 PascalCase … `any` 타입 사용 금지, 인라인 스타일 사용 금지 … 제일 처음 진행해야 할 작업은 무엇이며 그에 따른 계획"
+- 결과: src/app(라우팅) + src/views(FSD pages층, Next Pages Router와 이름 충돌 회피) 구조, src/lib → src/shared/api 이동, ESLint로 any·style·FSD import 방향 에러, .claude/rules/web-fsd.md, /fsd-slice 스킬, apps/web/PRD.md (#103, 오타 #104)
+- 검증: 규칙 위반 임시 파일로 ESLint 에러 6개 확인 후 삭제, 린트·Vitest 124개·웹 빌드 통과
+- 수정: FSD 브랜치를 web-prd 브랜치에 merge commit으로 합쳐 PR 하나로 올림, PR 머지 뒤 남은 CLAUDE.md 오타는 별도 PR
+- 배운점: Next.js는 src/pages를 Pages Router로 보기 때문에 FSD pages층은 views 같은 다른 이름이 필요하다
+
+### 로그인·회원가입(B2)과 데스크톱 로그인 웹 쪽
+- 목표: 시안 spacelog-login.html대로 로그인·회원가입·비밀번호 재설정을 만들고, apps/desktop 코드는 건드리지 않고 데스크톱 로그인 API까지
+- 프롬프트: "로그인·회원가입 작업 계획 세워줘", "desktop 경로에 있는 코드만 안 건드리면 상관없으니 원래 계획대로 진행하되 … 디자인 시안대로 간격이나 크기 등 똑같은 형태로 보이도록", "로그인이 잘 이루어졌는지 확인한 뒤 커밋 PR 올려줘"
+- 결과: shared/ui 부품, proxy.ts 세션 갱신, 서버 액션(auth-by-email·sign-up·auth-by-google·logout·reset-password), /auth/callback, /reset-password, 데스크톱 /auth/desktop/complete·/api/auth/desktop/token·refresh, migration desktop_login_code, 호스팅 Supabase에 migration 4개 db push (#106)
+- 검증: Chrome으로 로컬·호스팅에서 가입·로그인·로그아웃·중복 이메일·next 복귀, 로컬 Mailpit 재설정 링크로 새 비밀번호까지, 가짜 데스크톱 스크립트로 코드·토큰·Bearer 저장 201·갱신, 시안과 계산된 스타일 비교, Vitest 145개
+- 수정: 콜백이 localhost로 보내 세션 쿠키가 빠지던 버그, 로그아웃 뒤 만료 안내가 뜨던 버그, Roboto 미적용 버그 수정, 사용자 지적으로 보조 버튼 호버 밑줄 제거와 손가락 커서 추가, 호스팅 시험 계정 삭제
+- 배운점: 시안 HTML의 글꼴 이름이 묶음 안 글꼴과 달라 운영체제 글꼴로 보일 수 있어, 시안 비교는 글꼴을 맞춘 뒤 계산된 스타일로 해야 한다

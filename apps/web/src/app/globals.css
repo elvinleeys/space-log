@@ -26,8 +26,6 @@
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
     system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  /* Google 로그인 버튼만 Google 규정상 Roboto 500 (font-google font-medium). Roboto는 로그인 페이지에서만 불러온다 */
-  --font-google: Roboto, var(--font-sans);
 
   /* 바탕과 면 */
   --color-space: #000000; /* Space 우주 바탕, List 문서 바탕 */
@@ -58,12 +56,44 @@
   --color-fg-pending: rgba(255, 255, 255, 0.4); /* 준비중 항목 제목 */
   --color-fg-pending-sub: rgba(255, 255, 255, 0.32); /* 준비중 항목 미리보기 */
   --color-ink: #1d1d1f; /* 흰 버튼 위 글자 */
+  --color-fg-strong: rgba(
+    255,
+    255,
+    255,
+    0.86
+  ); /* 보조 텍스트 링크 ('다른 방법으로 로그인') */
+  --color-fg-faint: rgba(
+    255,
+    255,
+    255,
+    0.56
+  ); /* 약관 문구, '(필수)', 아직 확인 안 한 조건 */
 
   /* 선 */
   --color-line: rgba(255, 255, 255, 0.08); /* 구분선 */
   --color-line-strong: rgba(255, 255, 255, 0.12); /* 창 테두리 */
   --color-line-control: rgba(255, 255, 255, 0.16); /* 버튼·칩 테두리 */
-  --color-checkbox: rgba(255, 255, 255, 0.32); /* 체크박스 끔 테두리 */
+  --color-checkbox: rgba(
+    255,
+    255,
+    255,
+    0.32
+  ); /* 체크박스 끔 테두리, 테두리 버튼('이메일로 로그인') */
+  --color-checkbox-strong: rgba(
+    255,
+    255,
+    255,
+    0.4
+  ); /* 로그인 화면 체크박스 끔 테두리 */
+  --color-checkbox-error: rgba(
+    255,
+    107,
+    91,
+    0.8
+  ); /* 동의하지 않고 제출했을 때 체크박스 테두리 */
+  --color-card-line: rgba(255, 255, 255, 0.14); /* 메일 보냄 카드 테두리 */
+  --color-card-divider: rgba(255, 255, 255, 0.1); /* 메일 보냄 카드 안 구분선 */
+  --color-link-tile: rgba(41, 151, 255, 0.14); /* 링크 색 아이콘 타일 면 */
 
   /* 입력칸 (로그인·회원가입, 기록 넣기) */
   --color-field: rgba(255, 255, 255, 0.06); /* 입력칸 면 */
@@ -107,7 +137,7 @@
   --color-group-slate-light: #cfd6e6;
 
   /* 글자 크기 (크기 / 줄높이) */
-  --text-display-sm: 28px; /* 로그인 로고 SPACELOG, 좁은 화면 (text-display-sm compact:text-display) */
+  --text-display-sm: 28px; /* 로그인 로고 SPACELOG, 480px 미만 (text-display-sm narrow:text-display) */
   --text-display: 40px; /* 로그인 로고 SPACELOG */
   --text-title: 28px; /* 상세 제목 */
   --text-title--line-height: 1.2;
@@ -116,12 +146,16 @@
   --text-body-lg--line-height: 1.5;
   --text-body: 16px; /* 본문·입력 */
   --text-body--line-height: 1.5;
-  --text-row: 15px; /* 목록 행 제목 (600) */
+  --text-row: 15px; /* 목록 행 제목 (600), 로그인 부제 */
+  --text-row--line-height: 1.5;
   --text-caption: 14px; /* 캡션·버튼 */
   --text-caption--line-height: 1.43;
   --text-small: 13px;
   --text-tiny: 12px;
   --tracking-logo: 0.08em;
+  /* 시안 기본 글자 리듬: 줄 높이 1.47, 자간 -0.022em(17px 기준 -0.374px). body가 정하고 글자들이 물려받는다 */
+  --leading-body: 1.47;
+  --tracking-body: -0.022em;
 
   /* 모서리 */
   --radius-window: 18px; /* 창·패널·큰 카드 */
@@ -159,6 +193,12 @@
   }
 }
 
+/* --font-roboto는 로그인 화면의 next/font가 그 화면 요소에 만든다. :root에서 풀면 값이 비므로 inline으로 쓰는 곳에서 푼다 */
+@theme inline {
+  /* Google 로그인 버튼만 Google 규정상 Roboto 500 (font-google font-medium) */
+  --font-google: var(--font-roboto), Roboto, var(--font-sans);
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -167,6 +207,18 @@
   body {
     background-color: var(--color-space);
     color: var(--color-fg);
+    /* 시안 body: 17px · 줄 높이 1.47 · 자간 -0.022em (자간은 px로 계산돼 안쪽 글자에 그대로 물려진다) */
+    font-size: 17px;
+    line-height: var(--leading-body);
+    letter-spacing: var(--tracking-body);
+  }
+
+  /* 시안(브라우저 기본값)처럼 버튼·입력칸은 body 자간을 물려받지 않는다 */
+  button,
+  input,
+  textarea,
+  select {
+    letter-spacing: normal;
     word-break: keep-all;
     -webkit-font-smoothing: antialiased;
     /* 누를 때 반짝이는 사각형 대신 버튼의 scale(0.95)로 눌림을 보여 준다 */
@@ -207,6 +259,18 @@
 
   a {
     color: var(--color-link);
+  }
+
+  /* 누를 수 있는 요소는 손가락 커서 (Tailwind v4는 버튼 커서를 기본값으로 둔다) */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  label:has(input[type='checkbox']),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
   }
 
   /* 포커스: 2px 실선을 2px 띄워서 */
