@@ -7,6 +7,7 @@ import winIcon from '../../resources/icon.ico?asset';
 import { IPC, type WindowLayout } from '../ipc';
 import { cancelLogin, login } from './auth/login';
 import { clearTokens, loadTokens } from './auth/token-store';
+import { WEB_URL } from './auth/web';
 import { captureRegion, registerCaptureIpc } from './capture';
 import { readClipboard } from './clipboard';
 import { pickFile, readPickedFile } from './files';
@@ -18,7 +19,6 @@ import {
 } from './window/character-window';
 
 // 웹이 배포되면 그 주소로 바꾼다
-const WEB_URL = process.env.SPACELOG_WEB_URL ?? 'http://localhost:3000';
 const preload = join(__dirname, '../preload/index.js');
 
 function loadPage(win: BrowserWindow, hash = '') {

@@ -1,12 +1,8 @@
-// 가짜 웹 로그인. 웹 로그인 페이지와 토큰 교환 서버가 생기면 이 파일의 loginPageUrl, exchangeCode만 실제 구현으로 바꾼다.
+// 개발용 가짜 웹 로그인. 웹 서버 없이 수집앱만 띄울 때 SPACELOG_FAKE_LOGIN=1로 켠다 (설치한 앱에서는 켜지지 않는다). 실제 연결은 web.ts
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { challengeFor } from './pkce';
-
-export interface Tokens {
-  accessToken: string;
-  refreshToken: string;
-}
+import type { Tokens } from './web';
 
 // 가짜 로그인 페이지가 내준 코드와, 그때 받은 확인값
 const issued = new Map<string, string>();
@@ -56,5 +52,6 @@ export async function exchangeCode(
   return {
     accessToken: `fake-access-${code}`,
     refreshToken: `fake-refresh-${code}`,
+    expiresAt: Number.MAX_SAFE_INTEGER, // 가짜 토큰은 갱신하지 않는다
   };
 }

@@ -15,6 +15,7 @@
 
 # 빌드
 - 개발·빌드는 electron-vite (`npm run dev -w apps/desktop`, `npm run build -w apps/desktop`)
+- 로그인은 웹(apps/web)에서 한다. 웹 주소는 환경변수 `SPACELOG_WEB_URL` (기본 http://localhost:3000). 웹 서버 없이 수집앱만 띄울 때는 `SPACELOG_FAKE_LOGIN=1 npm run dev -w apps/desktop`으로 가짜 로그인을 쓴다 (설치한 앱에서는 켜지지 않는다)
 - 설치 파일은 electron-builder (`npm run dist -w apps/desktop`, 설정은 electron-builder.yml). 결과는 dist/에 생기고 git에 올리지 않는다
 - 앱·트레이 아이콘은 resources/에 둔다. 원본은 docs/design/logo/desktop
 - 프로젝트 폴더가 iCloud 동기화 폴더 안에 있으면 macOS 서명이 실패한다. 출력 폴더를 밖으로 지정: `npm run dist -w apps/desktop -- -c.directories.output="$HOME/Downloads/spacelog-dist"`

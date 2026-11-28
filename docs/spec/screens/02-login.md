@@ -36,10 +36,9 @@
 - 웹은 로그인 성공 뒤 '/auth/desktop/complete'에서 일회용 코드(60초, 해시만 저장, 테이블 desktop_login_code)를 발급해 http://127.0.0.1:포트/callback?code=&state= 로 보낸다. 이미 웹에 로그인돼 있으면 로그인 화면 없이 바로 보낸다
 - 앱이 'POST /api/auth/desktop/token { code, verifier }'로 토큰 { accessToken, refreshToken, expiresAt }을 받고 임시 서버를 닫는다. 웹 세션과 별개의 새 세션이다. 코드는 맞든 틀리든 한 번 쓰면 지워진다
 - 토큰 갱신은 'POST /api/auth/desktop/refresh { refreshToken }' (access token 1시간)
-- 데스크톱 연결: apps/desktop/src/main/auth/fake-web.ts의 loginPageUrl을 웹 '/login' 주소로, exchangeCode를 위 API 호출로 바꾸면 된다 (데스크톱 담당)
+- 데스크톱 연결: apps/desktop/src/main/auth/web.ts. 토큰은 OS 암호화 파일(userData의 session.bin)에 두고, API를 부를 때 만료까지 60초 이하로 남았으면 갱신한다. 갱신이 401이면 토큰을 지우고 다시 로그인하게 한다
 
 ## 확인 필요
 - 첫 로그인 후 스페이스 생성·안내 화면 유무
-- 데스크톱 토큰 보관 위치·갱신 시점 (데스크톱 담당)
 - 브라우저 로그인을 끝내지 않고 닫았을 때 임시 서버 처리
 - 새 비밀번호 화면 시안 (지금은 시안 없이 만든 화면)
