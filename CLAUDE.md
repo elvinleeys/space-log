@@ -35,6 +35,7 @@ npm workspaces 모노레포. workspaces는 ["apps/desktop", "apps/web", "package
 4. apps/web → apps/worker: 가공 요청 전달 후 즉시 응답
 5. apps/worker: 글자 추출 + 원문 조각 벡터 후 status를 done 또는 failed로 변경 (AI 요약은 하지 않음)
 - AI 분석(AI 정리글)은 저장 흐름과 별개. 기록 상세의 'AI 분석하기'·챗봇 요청 → apps/web API → apps/worker (analysis_status: none → analyzing → done/failed)
+- AI 그룹 추천 1순위는 기록 상세 'AI 추천'. 2순위(저장 창 추천)에서는 파일을 넣는 즉시 1~5단계를 먼저 하고 추천 그룹을 미리 선택한다. '넣기' 전 기록은 화면·검색·챗봇에서 숨기고, '넣기' 없이 닫으면 지운다 (docs/spec/features/f03-group-recommend.md)
 - 1~3단계는 packages/shared의 수집 함수만 사용. 앱마다 업로드 코드를 따로 작성하지 말 것
 
 # 데이터 원칙
