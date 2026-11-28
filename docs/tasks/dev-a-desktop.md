@@ -5,6 +5,7 @@
 ## 작업 목록
 - [x] A1. Electron 프로젝트 세팅 — 개발·빌드는 electron-vite, 설치 파일은 electron-builder (`npm run dist -w apps/desktop`)
 - [ ] A2. 로그인: 127.0.0.1 임시 서버 → 브라우저로 웹 로그인 → 콜백으로 일회용 코드 수신 → PKCE로 토큰 교환 → 임시 서버 종료
+  - 웹 쪽 준비 끝 (B2): fake-web.ts의 loginPageUrl을 '{웹 주소}/login?port=&challenge=&state='로, exchangeCode를 'POST {웹 주소}/api/auth/desktop/token { code, verifier }' 호출로 바꾸면 연결된다. 갱신은 'POST /api/auth/desktop/refresh' (docs/spec/screens/02-login.md)
   - 웹 담당 B2(로그인 페이지, 콜백 이동)와 맞물림. 넘기는 값의 형식은 둘이 먼저 합의
   - 앱 쪽 흐름은 가짜 웹 로그인(`src/main/auth/fake-web.ts`)으로 구현됨. B2가 생기면 그 파일만 실제 구현으로 바꾼다
 - [x] A3. 항상 위에 떠 있는 우주 비행사 캐릭터 창

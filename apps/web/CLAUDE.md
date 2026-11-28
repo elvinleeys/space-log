@@ -48,8 +48,9 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - worker 전달이 실패해도 queued로 남겨 두면 worker의 재처리가 처리한다
 
 # 데스크톱 로그인 지원
-- 데스크톱에서 열린 로그인이면, 성공 후 http://127.0.0.1:포트/callback?code=일회용코드 로 이동
-- 일회용 코드는 127.0.0.1 주소로만 보낼 것
+- 데스크톱은 '/login?port=&challenge=&state='로 연다. 로그인 화면은 next를 '/auth/desktop/complete?…'로 바꿔, 로그인 성공 뒤 일회용 코드를 발급하고 http://127.0.0.1:포트/callback?code=&state= 로 보낸다 (127.0.0.1만)
+- 코드 교환 'POST /api/auth/desktop/token { code, verifier }' → { accessToken, refreshToken, expiresAt }, 갱신 'POST /api/auth/desktop/refresh { refreshToken }'. 코드는 해시만 저장(desktop_login_code, 60초, 한 번 쓰면 삭제), 세션은 웹과 별개로 새로 발급
+- 화면 세션: proxy.ts가 매 요청 Supabase 쿠키를 갱신하고 로그인 안 된 화면 요청을 '/login?next='로 보낸다. 로그인·가입·로그아웃은 서버 액션(features/auth-by-email·sign-up·auth-by-google·logout·reset-password)
 
 # 챗봇 (Next.js 서버에서 처리)
 - 질문 벡터는 worker와 같은 임베딩 모델로 만든다. 모델 이름은 한 곳의 설정값을 같이 쓸 것

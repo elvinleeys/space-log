@@ -96,6 +96,13 @@ export async function getAuthedClient(
   return error || !data.user ? null : { supabase, user: data.user };
 }
 
+/** 쿠키·세션 저장 없는 공개키 클라이언트. 데스크톱용 세션 발급·갱신처럼 응답으로 토큰만 돌려줄 때 쓴다 */
+export function createStatelessClient(): SupabaseClient {
+  return createClient(url(), publishableKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 /** 비밀키 권한. RLS를 우회하므로 서명 업로드 주소 발급처럼 꼭 필요한 곳에서만 쓴다 */
 export function createAdminClient(): SupabaseClient {
   return createClient(url(), requiredEnv('SUPABASE_SECRET_KEY'), {
