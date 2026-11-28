@@ -1,10 +1,14 @@
 // OAuth(Google)·비밀번호 재설정 메일이 돌아오는 곳. code를 세션으로 바꾸고 next로 보낸다
 import { NextResponse, type NextRequest } from 'next/server';
+import { requestOrigin } from '@/shared/api/requestOrigin';
 import { createSessionClient } from '@/shared/api/supabase/server';
 import { safeNextPath } from '@/shared/lib/authRules';
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  // nextUrl.origin은 개발 서버에서 localhost로 바뀔 수 있어, 사용자가 연 주소(Host 헤더) 기준으로 보낸다.
+  // 다른 호스트로 보내면 방금 만든 세션 쿠키가 따라가지 않는다
+  const origin = await requestOrigin();
   const code = searchParams.get('code');
   const next = safeNextPath(searchParams.get('next')) ?? '/';
   const failTo =

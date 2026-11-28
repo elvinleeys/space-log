@@ -17,7 +17,7 @@ import { Checkbox } from '@/shared/ui/Checkbox';
 import { FieldError } from '@/shared/ui/FieldError';
 import { TextField } from '@/shared/ui/TextField';
 import { signUp, type SignUpState } from '../api/signUp';
-import { PasswordChecks } from './PasswordChecks';
+import { PasswordChecks } from '@/shared/ui/PasswordChecks';
 
 interface SignUpFormProps {
   next: string;

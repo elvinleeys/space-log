@@ -242,6 +242,18 @@
     color: var(--color-link);
   }
 
+  /* 누를 수 있는 요소는 손가락 커서 (Tailwind v4는 버튼 커서를 기본값으로 둔다) */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  label:has(input[type='checkbox']),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
   /* 포커스: 2px 실선을 2px 띄워서 */
   :focus-visible {
     outline: 2px solid var(--color-focus);

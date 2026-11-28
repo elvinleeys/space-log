@@ -16,6 +16,8 @@ interface EmailLoginFormProps {
   next: string;
   /** 서버 실패(A3) 안내를 화면 위쪽에 띄울 때 */
   onFailed: (failed: boolean) => void;
+  /** 칸을 고치기 시작할 때 (화면 위 안내 박스를 지울 때) */
+  onEdit?: () => void;
   /** '비밀번호를 잊었어요' 자리 (비밀번호 재설정 기능이 넣는다) */
   forgotPassword?: (
     email: string,
@@ -28,6 +30,7 @@ interface EmailLoginFormProps {
 export function EmailLoginForm({
   next,
   onFailed,
+  onEdit,
   forgotPassword,
   footer,
 }: EmailLoginFormProps) {
@@ -82,6 +85,7 @@ export function EmailLoginForm({
           setEmail(e.target.value);
           setLocalEmailError(undefined);
           setTouchedEmail(true);
+          onEdit?.();
         }}
       />
       <TextField
@@ -98,6 +102,7 @@ export function EmailLoginForm({
         onChange={(e) => {
           setPassword(e.target.value);
           setTouchedPassword(true);
+          onEdit?.();
         }}
       />
       <Button

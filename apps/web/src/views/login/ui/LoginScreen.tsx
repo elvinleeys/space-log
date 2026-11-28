@@ -4,12 +4,13 @@ import { CircleAlert, Clock, Mail } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EmailLoginForm } from '@/features/auth-by-email';
 import { GoogleLoginButton } from '@/features/auth-by-google';
+import { ForgotPasswordButton, MailSentCard } from '@/features/reset-password';
 import { SignUpForm } from '@/features/sign-up';
 import { Button } from '@/shared/ui/Button';
 import { Divider } from '@/shared/ui/Divider';
 import { Notice } from '@/shared/ui/Notice';
 
-type Mode = 'methods' | 'email' | 'signup';
+type Mode = 'methods' | 'email' | 'signup' | 'mail-sent';
 
 /** 로그인 페이지로 들어온 이유 (주소 ?from=, ?reason=) */
 export type LoginReason =
@@ -47,6 +48,7 @@ export function LoginScreen({ next, reason }: LoginScreenProps) {
   );
   const [notice, setNotice] = useState<LoginReason>(reason);
   const [serverFailed, setServerFailed] = useState(false);
+  const [sentEmail, setSentEmail] = useState('');
 
   const go = (m: Mode) => {
     setMode(m);
@@ -57,7 +59,9 @@ export function LoginScreen({ next, reason }: LoginScreenProps) {
 
   return (
     <main className="fixed inset-0 flex overflow-auto bg-space p-6">
-      <div className="m-auto flex w-full max-w-auth flex-col gap-10">
+      <div
+        className={`m-auto flex w-full flex-col gap-10 ${mode === 'mail-sent' ? 'max-w-auth-wide' : 'max-w-auth'}`}
+      >
         <header className="flex flex-col gap-3 text-center">
           <h1 className="text-display-sm leading-none font-semibold tracking-logo narrow:text-display">
             SPACELOG
@@ -97,6 +101,19 @@ export function LoginScreen({ next, reason }: LoginScreenProps) {
           <EmailLoginForm
             next={next}
             onFailed={setServerFailed}
+            // 입력을 시작하면 링크 만료 안내(B5)는 사라진다
+            onEdit={() => setNotice(null)}
+            forgotPassword={(email, showEmailError) => (
+              <ForgotPasswordButton
+                email={email}
+                showEmailError={showEmailError}
+                onFailed={() => setServerFailed(true)}
+                onSent={(sent) => {
+                  setSentEmail(sent);
+                  go('mail-sent');
+                }}
+              />
+            )}
             footer={
               <p className="flex items-center justify-center pt-1 text-caption text-field-hint">
                 계정이 없나요?
@@ -140,7 +157,15 @@ export function LoginScreen({ next, reason }: LoginScreenProps) {
           />
         )}
 
-        {mode !== 'signup' && (
+        {mode === 'mail-sent' && (
+          <MailSentCard
+            email={sentEmail}
+            onBack={() => go('email')}
+            onFailed={() => setServerFailed(true)}
+          />
+        )}
+
+        {(mode === 'methods' || mode === 'email') && (
           <p className="-mt-6 text-center text-tiny leading-[1.6] text-fg-faint">
             계속하면 이용약관과 개인정보 처리방침에 동의하는 것으로 봐요.
           </p>
