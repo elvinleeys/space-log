@@ -3,10 +3,26 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 화면: 로그인, 메인 우주, 행성 상세 패널, 기록 넣기, 기록 목록, 기록 상세, 물어보기, 설정 (P1: 연결, 블랙홀)
 - 서버 API: 기록 생성, 업로드 권한 발급, 가공 요청 전달, 조회·검색, 챗봇, 데스크톱 로그인 지원
 
+# 디자인 시스템
+스타일링 작업 시 반드시 아래 파일들을 참조할 것:
+- 디아인 가이드: `docs/design/design.md`
+- CSS 변수: `apps/web/src/app/globals.css`
+
+새 컴포넌트 생성 시 design.md와 globals.css의 규칙을 따르며 globals.css의 변수를 함께 업데이트한다.
+
+
 # 명세
+- 웹 PRD: apps/web/PRD.md (목표·범위·원칙 요약. 세부 동작은 아래 명세가 기준)
 - 화면: docs/spec/screens/ (02~11)
 - 기능: docs/spec/features/ (f01~f12)
 - 작업 목록: docs/tasks/dev-b-web.md
+
+# 구조 (FSD)
+- Next.js App Router + FSD. 층: app(라우팅·전역 스타일) → views(화면, FSD의 pages층) → widgets → features → entities → shared. 아래 층은 위 층을 import하지 않는다
+- 라우트 파일(`src/app/**/page.tsx`)은 views를 불러 렌더만 한다. 서버 전용 연결(Supabase·worker)은 `src/shared/api`
+- 슬라이스는 kebab-case 폴더 + `ui/`·`model/`·`api/`·`lib/` 세그먼트, 밖으로는 `index.ts`로만 내보낸다
+- 컴포넌트는 PascalCase이고 파일명도 컴포넌트명과 같다 (`EmailLoginForm.tsx`). 훅은 `useXxx.ts`, 그 밖은 camelCase
+- 금지: `any`, 인라인 `style` (ESLint 에러). 새 슬라이스는 `/fsd-slice` 스킬로 만든다. 상세: `.claude/rules/web-fsd.md`
 
 # 화면 규칙
 - 웹 UI 기준은 시안 v3(docs/design/spacelog-prototype.html)와 docs/design/design.md. 배치·동작은 docs/spec/screens와 화면정의서, 색·글자·모서리 등 값은 apps/web/src/app/globals.css의 디자인 토큰을 쓴다
