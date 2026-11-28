@@ -152,3 +152,19 @@
 - 검증: npm run build -w apps/web, 빌드 CSS에서 @font-face 92개·meta 태그 확인, Tailwind compile로 클래스 생성 확인, eslint, Vitest 118개 통과. 실제 기기·dev 서버 확인은 안 함
 - 수정: 처음 쓴 next/font/local은 2MB 파일을 매 페이지 미리 받고 node_modules 상대 경로가 깨지기 쉬워 나눠 받기 CSS로 교체, package-lock.json의 "peer": true 삭제는 되돌림
 - 배운점: 한글 가변 글꼴은 전체 파일이 커서 모바일에서는 글자 범위별 나눠 받기가 낫다
+
+### PR #94와 충돌한 저장 창 AI 추천 문서 정리
+- 목표: 시안의 기록 넣기 2단계 추천 흐름과 develop 문서("저장 창에는 AI 추천이 없다")의 충돌을, 열린 PR #94와 충돌하지 않게 정리
+- 프롬프트: "#80 issue 관련 PR로 원래 의도와 맞지 않는 문서 작성 … 해당 PR과 충돌하지 않게 이 문서를 수정하고, 불충분한 정보는 질문과 선택지를 통해 결정할 수 있는 계획을 보고"
+- 결과: 질문 6개로 결정(2순위, 업로드 후 가공 서버 추천, 데스크톱 포함, 실패 시 분류 안 된 기록, 닫으면 삭제, 최대 5초) → 05·01·f03·R3·decisions(99행 아래)·작업 목록 B5·A12·CLAUDE.md 4개·database·open-questions 수정 (#96)
+- 검증: 임시 커밋을 만들어 `git merge-tree`로 #94 브랜치와 시험 병합해 충돌 0, 두 PR 머지 후 decisions.md 두 줄 모두 남고 충돌 표시 없음 확인
+- 수정: #94가 바꾸는 파일·줄(design.md, glossary, spec/README, decisions 끝)을 피해서 고침, PR 본문은 큰따옴표 때문에 `--body-file`로 다시 만듦
+- 배운점: 열린 PR과 같은 문서를 고칠 때는 merge-tree 시험 병합으로 미리 충돌을 확인할 수 있다
+
+### handoff 문서 관리 hook
+- 목표: handoff 문서가 길어져 토큰이 낭비되지 않게 최근 문서만 두고, 실제 에러 메시지·코드 위치와 실패한 접근을 필수로 남기게 하기
+- 프롬프트: "handoff md 문서 파일의 길이가 길어질 경우 토큰이 낭비 … 최근 문서 위주로 관리하고, 에러 메시지와 코드 컨텍스트를 명확하게 포함 … 실패한 접근법은 필수로 기재할 수 있는 hook을 생성하는 계획"
+- 결과: .claude/hooks/handoff-check.mjs(최근 날짜 3개 유지 + archive 이동, 오늘 섹션 검사, 위반 시 exit 2), 테스트 7개, settings.json 등록, handoff SKILL 양식에 '실패한 접근'·에러 줄 규칙, README hook 표 (#98)
+- 검증: `node --test` 7개 통과, 임시 문서로 실행해 archive 이동·14행 위반 안내·CRLF 유지 확인, eslint·Vitest 124개 통과
+- 수정: PowerShell 파이프로 hook에 JSON을 넘기면 표준 입력이 비어 Bash로 다시 시험, 테스트는 Vitest 설정을 바꾸지 않고 node --test로 분리
+- 배운점: 문서 규칙은 스킬 설명만으로는 지켜지지 않아 hook으로 저장 직후 검사하는 편이 확실하다
