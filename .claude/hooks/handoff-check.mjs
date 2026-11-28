@@ -9,11 +9,14 @@ import { pathToFileURL } from 'node:url';
 export const KEEP = 3;
 const DATE_HEADING = /^## (\d{4}-\d{2}-\d{2})\s*$/;
 const ERROR_WORD = /에러|오류|실패|안 ?됨|안 ?돼|error|exception|fail/i;
+// 에러가 난 게 아니라 '오류 코드를 정해야 한다'처럼 이름만 말하는 표현은 에러 줄로 보지 않는다
+const NOT_AN_ERROR =
+  /(?:에러|오류|error)\s*(?:코드|문구|메시지\s*형식|응답\s*형식|처리\s*방식|code)|(?:실패|에러|오류)\s*안내\s*문구|실패\s*처리/gi;
 // 실제 메시지: 백틱 안 글, 또는 따옴표(" ' “ ” ‘ ’) 안 글
 const MESSAGE = /`[^`]+`|"[^"]+"|'[^']+'|“[^”]+”|‘[^’]+’/;
 // 코드 위치: 확장자가 있는 파일 경로(줄 번호 선택). 예: apps/web/src/app/layout.tsx:12
 const CODE_LOCATION =
-  /[\w@.-]+(?:\/[\w@.-]+)*\.(?:tsx?|jsx?|mjs|cjs|mts|py|json|sql|css|md|html|ya?ml|toml|sh|ps1)(?::\d+)?/;
+  /[\w@.-]+(?:\/[\w@.-]+)*\.(?:tsx?|jsx?|mjs|cjs|mts|py|json|sql|css|md|html?|ya?ml|toml|sh|ps1|env|csv|txt|svg|pdf|png|jpe?g|webp|woff2?)(?::\d+)?/;
 
 // 문서를 머리글(첫 날짜 전)과 날짜 섹션들로 나눈다. 줄 배열을 그대로 보존한다.
 export function splitSections(lines) {
@@ -79,7 +82,11 @@ export function checkToday(sectionLines, offset = 1) {
   }
   for (const name of ['막힌 곳', '실패한 접근']) {
     for (const item of subs.get(name) ?? []) {
-      if (item.text === '없음' || !ERROR_WORD.test(item.text)) continue;
+      if (
+        item.text === '없음' ||
+        !ERROR_WORD.test(item.text.replace(NOT_AN_ERROR, ''))
+      )
+        continue;
       const lacks = [];
       if (!MESSAGE.test(item.text))
         lacks.push('실제 에러 메시지(백틱으로 감싼 원문)');
