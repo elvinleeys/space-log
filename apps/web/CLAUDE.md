@@ -5,7 +5,7 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 
 # 디자인 시스템
 스타일링 작업 시 반드시 아래 파일들을 참조할 것:
-- 디아인 가이드: `docs/design/design.md`
+- 디자인 가이드: `docs/design/design.md`
 - CSS 변수: `apps/web/src/app/globals.css`
 
 새 컴포넌트 생성 시 design.md와 globals.css의 규칙을 따르며 globals.css의 변수를 함께 업데이트한다.
