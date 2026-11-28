@@ -78,3 +78,30 @@
 - 기록 상세 AI 추천 API 설계: 자동 가공에서 뽑은 글자 + 메모로 기존 그룹 추천 (위 '저장 창 AI 추천' 흐름은 v3 결정으로 폐기, f03·dev-b-web.md B5)
 - 실제 iPhone·안드로이드에서 토큰·글꼴 확인 (dev 서버, pb-safe·min-h-dvh)
 - 팀원에게 handoff 새 양식('실패한 접근', 에러 줄 규칙, 최근 3개·archive) 공유 (#98 머지됨)
+
+## 2026-11-29
+
+### 오늘 한 일
+- 웹 FSD 구조·규칙(views 층, shared/api, ESLint any·style·import 방향, .claude/rules/web-fsd.md, /fsd-slice 스킬)과 apps/web/PRD.md (#103, #104)
+- 로그인·회원가입·Google 로그인·로그아웃·비밀번호 재설정 화면과 서버 액션, proxy.ts 세션 갱신, 시안과 같은 간격·크기 (#106, 머지 대기)
+- 데스크톱 로그인 웹 API(/auth/desktop/complete, /api/auth/desktop/token·refresh)와 migration desktop_login_code (#106)
+- 호스팅 Supabase(space-log) 연결: supabase link, migration 4개 db push --remote, 호스팅 기준 가입·로그인·데스크톱 흐름 확인 후 시험 계정 삭제
+
+### 막힌 곳
+- 호스팅에서 비밀키(service_role)로 app_user·record_group·information_record·record_file을 읽으면 `403` (REST /rest/v1/app_user, apps/worker/stores/supabase.py가 비밀키로 기록 상태를 바꿈) → 2026-04 Data API 변경으로 새 테이블 기본 권한 없음, service_role 권한 migration 필요
+- 데스크톱 앱이 아직 가짜 웹 로그인 사용 (apps/desktop/src/main/auth/fake-web.ts) → 데스크톱 담당이 loginPageUrl·exchangeCode 두 함수를 웹 /login·/api/auth/desktop/token으로 바꿔야 연결 (docs/tasks/dev-a-desktop.md A2)
+- 호스팅에서 비밀번호 재설정 메일과 Google 계정 로그인은 직접 확인하지 않음 → 무료 플랜 기본 메일 발송 제한이 있어 SMTP 연결 결정 필요
+
+### 실패한 접근
+- package-lock.json의 "peer": true 삭제만 되돌리려고 `git diff -U0` 조각을 거꾸로 적용 → 다른 위치에 peer 줄이 잘못 들어감 (package-lock.json) → HEAD로 되돌린 뒤 lucide-react 두 부분만 직접 넣음
+- PowerShell에서 문자열 바꾸기 함수 이름을 R로 지음 → 오류 `A positional parameter cannot be found that accepts argument` (Invoke-History 별칭과 충돌, supabase/config.jsonc 수정 중) → 함수 이름을 Set-CfgText로 바꿈
+- 재설정 링크 콜백에서 request.nextUrl.origin으로 리다이렉트 → dev 서버에서 localhost로 바뀌어 세션 쿠키가 안 따라가 `/login?reason=link-expired`로 감 (apps/web/src/app/auth/callback/route.ts) → Host 헤더 기준 requestOrigin으로 교체
+- Google 버튼 글꼴을 @theme 안의 `--font-google: var(--font-roboto)`로 지정 → :root에서 값이 비어 Roboto 미적용 (apps/web/src/app/globals.css) → `@theme inline`으로 옮김
+- Claude Code의 `!` 명령으로 `npx supabase login` → 오류 `LoginMissingTokenError` (터미널 입력 없는 환경, supabase/config.jsonc 프로젝트 연결 단계) → 별도 터미널 창에서 로그인
+
+### 다음 할 일
+- service_role 권한 migration 추가 후 db push --remote (가공 서버가 호스팅에서 기록 상태를 바꿀 수 있게)
+- PR #106 머지 확인, 데스크톱 담당에게 fake-web.ts 두 함수 교체 안내
+- 호스팅 Supabase에 SMTP 연결 여부 결정 후 재설정 메일·Google 로그인 실제 확인
+- Storage 파일 보여 주는 방식 결정 (비공개 버킷 + 서버가 짧은 서명 주소 발급 권장)
+- 다음 화면: 홈 List와 공통 틀 (docs/tasks/dev-b-web.md B16)
