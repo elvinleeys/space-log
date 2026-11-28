@@ -62,7 +62,7 @@ export function TextField({
           type={isPassword && isRevealed ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`h-control-lg w-full rounded-full border bg-field px-[18px] text-body text-fg outline-none focus:border-link focus:shadow-focus-ring ${
+          className={`h-control-lg w-full rounded-full border bg-field px-[18px] text-body leading-body text-fg outline-none focus:border-link focus:shadow-focus-ring ${
             error ? 'border-field-line-error' : 'border-field-line'
           } ${revealable ? 'pr-[52px]' : ''} ${className}`}
           {...rest}
@@ -86,7 +86,10 @@ export function TextField({
         <FieldError id={`${id}-error`}>{error}</FieldError>
       ) : (
         hint && (
-          <span id={`${id}-hint`} className="text-small text-field-hint">
+          <span
+            id={`${id}-hint`}
+            className="text-small leading-normal text-field-hint"
+          >
             {hint}
           </span>
         )

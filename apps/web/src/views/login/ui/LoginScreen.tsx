@@ -115,7 +115,7 @@ export function LoginScreen({ next, reason }: LoginScreenProps) {
               />
             )}
             footer={
-              <p className="flex items-center justify-center pt-1 text-caption text-field-hint">
+              <p className="flex items-center justify-center text-caption text-field-hint">
                 계정이 없나요?
                 <Button
                   variant="link"
@@ -139,7 +139,7 @@ export function LoginScreen({ next, reason }: LoginScreenProps) {
             onFailed={setServerFailed}
             onGoLogin={() => go('email')}
             footer={
-              <p className="flex items-center justify-center pt-1 text-caption text-field-hint">
+              <p className="flex items-center justify-center text-caption text-field-hint">
                 이미 계정이 있나요?
                 <Button
                   variant="link"
@@ -165,11 +165,11 @@ export function LoginScreen({ next, reason }: LoginScreenProps) {
           />
         )}
 
-        {(mode === 'methods' || mode === 'email') && (
-          <p className="-mt-6 text-center text-tiny leading-[1.6] text-fg-faint">
-            계속하면 이용약관과 개인정보 처리방침에 동의하는 것으로 봐요.
-          </p>
-        )}
+        {/* 시안처럼 약관 문단 자리는 늘 두고 글만 바꾼다 (회원가입·메일 보냄에서는 비어 있어도 세로 위치가 시안과 같아진다) */}
+        <p className="-mt-6 text-center text-tiny leading-[1.6] text-fg-faint">
+          {(mode === 'methods' || mode === 'email') &&
+            '계속하면 이용약관과 개인정보 처리방침에 동의하는 것으로 봐요.'}
+        </p>
       </div>
     </main>
   );

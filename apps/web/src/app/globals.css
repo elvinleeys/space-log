@@ -26,8 +26,6 @@
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
     system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  /* Google 로그인 버튼만 Google 규정상 Roboto 500 (font-google font-medium). Roboto는 로그인 화면에서만 next/font로 불러와 --font-roboto를 만든다 */
-  --font-google: var(--font-roboto), Roboto, var(--font-sans);
 
   /* 바탕과 면 */
   --color-space: #000000; /* Space 우주 바탕, List 문서 바탕 */
@@ -155,6 +153,9 @@
   --text-small: 13px;
   --text-tiny: 12px;
   --tracking-logo: 0.08em;
+  /* 시안 기본 글자 리듬: 줄 높이 1.47, 자간 -0.022em(17px 기준 -0.374px). body가 정하고 글자들이 물려받는다 */
+  --leading-body: 1.47;
+  --tracking-body: -0.022em;
 
   /* 모서리 */
   --radius-window: 18px; /* 창·패널·큰 카드 */
@@ -192,6 +193,12 @@
   }
 }
 
+/* --font-roboto는 로그인 화면의 next/font가 그 화면 요소에 만든다. :root에서 풀면 값이 비므로 inline으로 쓰는 곳에서 푼다 */
+@theme inline {
+  /* Google 로그인 버튼만 Google 규정상 Roboto 500 (font-google font-medium) */
+  --font-google: var(--font-roboto), Roboto, var(--font-sans);
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -200,6 +207,18 @@
   body {
     background-color: var(--color-space);
     color: var(--color-fg);
+    /* 시안 body: 17px · 줄 높이 1.47 · 자간 -0.022em (자간은 px로 계산돼 안쪽 글자에 그대로 물려진다) */
+    font-size: 17px;
+    line-height: var(--leading-body);
+    letter-spacing: var(--tracking-body);
+  }
+
+  /* 시안(브라우저 기본값)처럼 버튼·입력칸은 body 자간을 물려받지 않는다 */
+  button,
+  input,
+  textarea,
+  select {
+    letter-spacing: normal;
     word-break: keep-all;
     -webkit-font-smoothing: antialiased;
     /* 누를 때 반짝이는 사각형 대신 버튼의 scale(0.95)로 눌림을 보여 준다 */
