@@ -380,14 +380,12 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
-      // Google 로그인. 키가 생기면 supabase/.env에 SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID·SECRET을 넣고 enabled를 true로 (docs/spec/features/f01-login.md)
+      // Google 로그인. 키가 생기면 supabase/.env에 SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID·CLIENT_SECRET을 넣고 enabled를 true로 (docs/spec/features/f01-login.md)
       "google": {
         "enabled": false,
         "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
-        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
-        "redirect_uri": "",
-        "url": "",
-        "skip_nonce_check": true,
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)",
+        "skip_nonce_check": false,
         "email_optional": false
       },
       "apple": {
