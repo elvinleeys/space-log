@@ -98,6 +98,7 @@ erDiagram
 | owner_id | 참조 | 필수 | 그룹을 만든 사용자 | user_001 |
 | name | 글자 | 필수 | 그룹 이름. 사용자가 정한다 | 개발 |
 | color | 글자 | 필수 | 행성과 목록 점의 색. blue·orange·purple·pink·green·red·sky 중 하나, '분류 안 된 기록'은 gray (docs/design/tokens.md 1절, packages/shared GROUP_COLORS). 새 그룹은 이 순서로 돌려 가며 정한다 | blue |
+| shape | 글자 | 필수 | Space 행성 모양. basic(기본)·ring(고리)·nebula(성운)·earth(지구)·probe(탐사선) 중 하나, 기본값 basic. '분류 안 된 기록'은 nebula (packages/shared GROUP_SHAPES) | basic |
 | is_default | 참/거짓 | 필수 | '분류 안 된 기록'이면 참. 사용자마다 1개 | 거짓 |
 | ai_search_excluded | 참/거짓 | 필수 | 참이면 'AI 활용 꺼짐' 그룹. 이 그룹의 기록은 웹 챗봇과 MCP 찾기에서 검색하지 않고, 'AI 분석하기'·'다시 분석'·기록 상세 'AI 추천'을 막는다. 기본값 거짓. '분류 안 된 기록'도 설정 가능 | 거짓 |
 

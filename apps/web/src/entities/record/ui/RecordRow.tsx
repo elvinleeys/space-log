@@ -13,7 +13,7 @@ import type { RecordListItem } from '../model/types';
 const IMAGE_TYPES: (SupportedFileType | null)[] = ['png', 'jpg', 'jpeg', 'svg'];
 
 // 시안 iconFor: 이미지 → image, 링크·영상 → link, HTML → code-xml, 메모 → sticky-note, 나머지 → file-text
-function kindIcon(item: RecordListItem): LucideIcon {
+export function kindIcon(item: RecordListItem): LucideIcon {
   const t = item.record_type;
   if (t === 'capture' || IMAGE_TYPES.includes(item.file_type)) return Image;
   if (t === 'url' || t === 'video') return Link;

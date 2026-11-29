@@ -10,7 +10,10 @@ export interface CreateGroupRequest {
 }
 
 export interface CreateGroupResponse {
-  group: Pick<RecordGroup, 'group_id' | 'name' | 'color' | 'is_default'>;
+  group: Pick<
+    RecordGroup,
+    'group_id' | 'name' | 'color' | 'shape' | 'is_default'
+  >;
 }
 
 /** 이름의 앞뒤 공백을 떼고 1~GROUP_NAME_MAX자인지 본다 */

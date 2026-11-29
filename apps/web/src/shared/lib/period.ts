@@ -122,3 +122,17 @@ export function addedDateLabel(createdAt: string, now = new Date()): string {
   if (days <= 6) return `${days}일 전`;
   return md(day);
 }
+
+/** 넣은 시각이 기간 안인지 (KST 날짜 기준, 전체는 늘 참). 그룹 창 기간 칩처럼 화면에서 바로 거를 때 쓴다 */
+export function inPeriod(
+  createdAt: string,
+  period: Exclude<Period, 'custom'>,
+  now = new Date(),
+): boolean {
+  if (period === 'all') return true;
+  const range = periodRange(period, null, now);
+  if (!range) return true;
+  const { start, end } = toTimeRange(range);
+  const t = new Date(createdAt).getTime();
+  return t >= new Date(start).getTime() && t < new Date(end).getTime();
+}
