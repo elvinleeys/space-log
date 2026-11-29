@@ -234,3 +234,19 @@
 - 검증: pytest(QdrantClient(":memory:")와 가짜 임베딩), Vitest(Qdrant 실패 시 동작), 실제 Qdrant Cloud + 호스팅 Supabase로 메모 2개 queued → done·점 1·2개·group_id 갱신·삭제 0개·404 확인 후 시험 기록 삭제
 - 수정: lockfile peer 줄 변경을 빼고 새 항목만 반영, 포맷 hook이 let을 const로 바꾼 테스트 변수 복구, 사용자 .env는 고치지 않고 임시 환경변수(WORKER_SECRET)로 시험
 - 배운점: 사용자가 넣은 .env를 확인할 때는 값 대신 이름과 비었는지만 출력해 키가 기록에 남지 않게 한다
+
+### /prompt 기록에서 비밀값이 든 prompt 빼기 (#141, 이슈 #140)
+- 목표: 채팅에 붙인 보고에 WORKER_SECRET 원문이 들어 있어, /prompt·/daily가 그 prompt를 docs/prompts에 기록해 GitHub에 올라가지 않게 한다
+- 프롬프트: "이전에 보낸 prompt 내역 삭제해줘" (선택: 문서 기록에서 빼기 + 비밀값 교체)
+- 결과: .claude/skills/prompt/secrets.mjs(비밀 환경변수 값·긴 16진수·sk- 키·JWT 판별), record.mjs가 해당 prompt를 통째로 빼고 개수만 출력, SKILL.md 제외 목록 추가
+- 검증: node --test 자체 검사(걸러낼 5가지·남길 6가지), 오늘 실제 세션을 문서 임시 복사본에 돌려 '비밀값이 있어 1개 건너뜀'과 복사본에 값 없음 확인
+- 수정: 세션 파일은 사용자 결정대로 고치지 않음, 노출된 WORKER_SECRET은 사용자가 Render·Vercel에서 교체
+- 배운점: 기록 자동화(prompt 원문 수집)는 비밀값 유출 통로가 될 수 있어 저장 전에 거르는 장치가 필요하다
+
+### 배포본에서 기록이 queued에 멈추는 문제 (#143, 이슈 #142)
+- 목표: Vercel 환경변수가 맞는데도 Render에 POST /process가 오지 않아 기록이 queued에 멈추는 원인을 찾고 고친다
+- 프롬프트: "왜 이런 문제가 발생했는지 검토하고 수정계획 세워줘 … 이밖에도 문제가 있는지 검토", 재처리 범위 선택: "가공 서버가 깨어날 때 다시 처리"
+- 결과: 웹 worker.ts를 after()로 감싸 응답 뒤에도 요청을 끝까지 기다림, timeout 5초 → 60초, 거절 상태 코드 로그, 두 라우트 maxDuration 90, 가공 서버 시작 시 2분 넘게 멈춘 기록 20개까지 다시 처리(lifespan → reprocess_stale, list_stale)
+- 검증: Vitest worker.test.ts(after 안에서 기다림·헤더·401 로그), pytest(멈춘 기록 찾기·다시 처리), 호스팅 DB에서 list_stale 읽기 전용 실행으로 멈춘 기록 6개 확인
+- 수정: 받은 분석(after) 외에 Render 잠 깨는 시간(30초~1분)보다 짧은 5초 timeout과 없는 재처리 장치를 추가로 찾음, sed로 넣은 maxDuration이 주석 줄에 붙어 Edit로 바로잡음
+- 배운점: 서버리스에서는 응답 뒤 기다리지 않는 fetch가 끊기니, 응답 뒤 작업은 after(waitUntil)로 감싸야 한다
