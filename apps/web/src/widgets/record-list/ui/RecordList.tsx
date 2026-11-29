@@ -1,14 +1,13 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { GroupDot, type GroupSummary } from '@/entities/group';
 import { RecordRow, type RecordListItem } from '@/entities/record';
 import { DeleteRecordsButton } from '@/features/delete-records';
+import { MoveRecordsMenu } from '@/features/move-records';
 import { addedDateLabel } from '@/shared/lib/period';
 import { SelectBox } from '@/shared/ui/SelectBox';
-import { TipBubble } from '@/shared/ui/TipBubble';
 import { Toast } from '@/shared/ui/Toast';
 
 const toggleBtn = (on: boolean) =>
@@ -40,15 +39,8 @@ export function RecordList({
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [armed, setArmed] = useState(false);
-  const [moveTip, setMoveTip] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
-
-  useEffect(() => {
-    if (!moveTip) return;
-    const t = setTimeout(() => setMoveTip(null), 2200);
-    return () => clearTimeout(t);
-  }, [moveTip]);
 
   const byId = new Map(groups.map((g) => [g.group_id, g]));
   const picked = groupId ? byId.get(groupId) : undefined;
@@ -171,25 +163,15 @@ export function RecordList({
             {selected.length}개 선택
           </span>
         )}
-        <div className="relative z-20 flex-none">
-          {/* shortcut: 그룹 이동(B17 나머지)은 아직 없어 안내만 띄운다, 옮길 때 Qdrant 벡터의 group_id도 함께 바꿔야 한다 */}
-          <button
-            type="button"
-            aria-haspopup="menu"
-            onClick={() =>
-              setMoveTip(
-                selected.length
-                  ? '그룹 이동은 준비 중이에요'
-                  : '옮길 기록을 먼저 체크해 주세요',
-              )
-            }
-            className={`${toolBtn} font-semibold`}
-          >
-            그룹 이동
-            <ChevronDown aria-hidden="true" className="size-3.5 opacity-70" />
-          </button>
-          {moveTip && <TipBubble>{moveTip}</TipBubble>}
-        </div>
+        <MoveRecordsMenu
+          ids={selected}
+          groups={groups}
+          onMoved={(m) => {
+            choose([]);
+            setToast(m);
+          }}
+          onError={setToast}
+        />
         <DeleteRecordsButton
           ids={selected}
           armed={armed}
