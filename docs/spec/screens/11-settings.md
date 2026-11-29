@@ -1,6 +1,6 @@
 # 설정 · 계정 (웹)
 담당: 웹 · 우선순위: P0 (리마인드는 P1) · 요구사항: R7, R10 · 기능: F10, F12
-화면정의서: S-06, F-24, F-26 (docs/screen-definition/screen-definition-v1.md)
+화면정의서: S-06, F-24, F-26 (docs/screen-definition/screen-definition.md)
 
 목록 창의 설정 버튼을 누르면 목록 창 안에 계정 영역이 펼쳐진다 (별도 창 아님). 챗봇이 읽지 않을 그룹은 챗봇 설정 탭에 있다 (screens/08-chat.md).
 

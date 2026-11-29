@@ -5,7 +5,7 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 
 # 디자인 시스템
 스타일링 작업 시 반드시 아래 파일들을 참조할 것:
-- 디자인 가이드: `docs/design/design.md`
+- 디자인 가이드: `docs/design/design.md`, 토큰 값: `docs/design/tokens.md` (둘이 다르면 시안과 같은 쪽을 따른다)
 - CSS 변수: `apps/web/src/app/globals.css`
 
 새 컴포넌트 생성 시 design.md와 globals.css의 규칙을 따르며 globals.css의 변수를 함께 업데이트한다.
@@ -25,7 +25,7 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 금지: `any`, 인라인 `style` (ESLint 에러). 새 슬라이스는 `/fsd-slice` 스킬로 만든다. 상세: `.claude/rules/web-fsd.md`
 
 # 화면 규칙
-- 웹 UI 기준은 시안 v3(docs/design/spacelog-prototype.html)와 docs/design/design.md. 배치·동작은 docs/spec/screens와 화면정의서, 색·글자·모서리 등 값은 apps/web/src/app/globals.css의 디자인 토큰을 쓴다
+- 웹 UI 기준은 시안(docs/design/spacelog-prototype.html)과 docs/design/design.md·tokens.md. 배치·동작은 docs/spec/screens와 화면정의서, 색·글자·모서리 등 값은 apps/web/src/app/globals.css의 디자인 토큰을 쓴다
 - 화면 글자는 '기록'·'그룹'을 쓰고 '별'·'행성'이라고 쓰지 않는다. Space에서 그룹은 행성 모양, '분류 안 된 기록'은 성운 모양
 - 기간 필터(전체·오늘·이번 주·이번 달·직접 지정)의 기준은 기록의 만든 시각(넣은 날)
 - 처리 중(uploading, queued, processing)인 기록도 화면에 보여 준다

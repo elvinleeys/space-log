@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * 디자인 토큰 (docs/design/design.md, 시안 v3 기준). 다크 모드만 쓴다.
+ * 디자인 토큰 (docs/design/tokens.md·design.md, 값은 시안 spacelog-prototype.html 기준). 다크 모드만 쓴다.
  * 사용 예: bg-panel, text-fg-muted, border-line, rounded-window, shadow-float, text-caption
  * 떠 있는 창은 bg-float + backdrop-blur-[20px] backdrop-saturate-180 + shadow-float
  *
@@ -30,8 +30,13 @@
   /* 바탕과 면 */
   --color-space: #000000; /* Space 우주 바탕, List 문서 바탕 */
   --color-float: rgba(37, 37, 39, 0.78); /* 떠 있는 창: 목록 창·기간 바·검색 */
-  --color-panel: rgb(24, 24, 26); /* 패널·상세·챗봇·기록 넣기 창 */
-  --color-panel-2: rgb(30, 30, 32);
+  --color-panel: rgb(30, 30, 32); /* 패널·상세·챗봇·기록 넣기 창 */
+  --color-overlay: rgba(
+    0,
+    0,
+    0,
+    0.4
+  ); /* 창 바깥 덮개 (backdrop-blur-[4px]와 함께) */
   --color-card: rgba(255, 255, 255, 0.04); /* 창 안 카드·행 */
   --color-card-2: rgba(255, 255, 255, 0.05);
   --color-preview: rgb(38, 38, 40); /* 미리보기 칸 */
@@ -135,7 +140,7 @@
   --color-fg-out: rgba(255, 255, 255, 0.3); /* 달력의 다른 달 날짜 */
   --color-success: #30d158; /* 비밀번호 조건 충족 */
 
-  /* 그룹 색 7쌍: base(면·주 버튼) / light(다크 바탕 위 글자·점·선) */
+  /* 그룹 색 7쌍 + 분류 안 된 기록 gray: base(면·주 버튼) / light(다크 바탕 위 글자·점·선). 이름은 packages/shared GROUP_COLORS와 같다 */
   --color-group-blue: #2f6fe0;
   --color-group-blue-light: #8fb4ff;
   --color-group-orange: #c2561f;
@@ -146,10 +151,12 @@
   --color-group-pink-light: #ff8fcf;
   --color-group-green: #1f7a55;
   --color-group-green-light: #6fdcaa;
-  --color-group-cyan: #0d7490;
-  --color-group-cyan-light: #7fe3ff;
-  --color-group-slate: #3d4456; /* 분류 안 된 기록 */
-  --color-group-slate-light: #cfd6e6;
+  --color-group-red: #c2402a;
+  --color-group-red-light: #ff8f7a;
+  --color-group-sky: #0d7490;
+  --color-group-sky-light: #7fe3ff;
+  --color-group-gray: #3d4456; /* 분류 안 된 기록 전용 */
+  --color-group-gray-light: #cfd6e6;
 
   /* 글자 크기 (크기 / 줄높이) */
   --text-display-sm: 28px; /* 로그인 로고 SPACELOG, 480px 미만 (text-display-sm narrow:text-display) */
@@ -157,6 +164,9 @@
   --text-title: 28px; /* 상세 제목 */
   --text-title--line-height: 1.2;
   --text-logo: 21px; /* 목록 창 로고 */
+  --text-tagline: 21px; /* 창 제목, 빈 상태 제목 (600) */
+  --text-tagline--line-height: 1.19;
+  --text-tagline--letter-spacing: 0.231px;
   --text-body-lg: 17px;
   --text-body-lg--line-height: 1.5;
   --text-body: 16px; /* 본문·입력 */
@@ -180,6 +190,7 @@
   --radius-card: 12px; /* 창 안 카드, 오류 박스 */
   --radius-row: 10px; /* 목록 행·썸네일 */
   --radius-checkbox: 6px;
+  --radius-chip: 9px; /* 작은 칩·메뉴 항목 */
   /* 알약(버튼·칩·탭·검색)은 rounded-full, 원(아이콘 버튼·행성·색 점)도 rounded-full */
 
   /* 높이: 버튼·입력칸 (h-control, h-control-lg) */
@@ -206,6 +217,20 @@
     }
     40% {
       opacity: 1;
+    }
+  }
+  /* 기록 넣기 '준비 중' 점 3개: 1.2s, 점마다 0.16s 늦게, 위로 3px 튄다 (시안 slDot) */
+  --animate-dot-bounce: dot-bounce 1.2s infinite ease-in-out;
+  @keyframes dot-bounce {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+      transform: translateY(0);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(-3px);
     }
   }
 }

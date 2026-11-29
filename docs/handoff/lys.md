@@ -93,6 +93,8 @@
 - 웹 홈 List와 공통 틀: 목록 창·검색·기간 바(직접 지정 달력)·기록 표·빈 상태, 체크·두 번 눌러 지우기·그룹 이동('새 그룹 N'), 1100px 미만 모바일 형식 (#132 머지, 이슈 #129)
 - apps/web/PRD.md 기능 표에 진행 칸, docs/tasks/dev-b-web.md B3 완료·B16·B17·B19 진행 기록 (#132)
 - Qdrant 벡터 색인 연결: 가공 서버 OpenAI 임베딩·Qdrant 저장(컬렉션 records 자동 생성), 웹 삭제·그룹 이동 때 Qdrant 동기화, 실제 Qdrant Cloud로 저장·이동·삭제 확인 (#137 머지, 이슈 #136)
+- /prompt 기록에서 비밀값이 든 prompt 빼기: .claude/skills/prompt/secrets.mjs, 노출된 WORKER_SECRET은 사용자가 교체 (#141 머지, 이슈 #140)
+- 배포본 기록이 queued에 멈추는 문제 수정: 웹 가공 요청 after()·60초·거절 로그, 가공 서버 시작 시 멈춘 기록 다시 처리 (#143 머지 후 main 반영 #144·#145, 이슈 #142)
 
 ### 막힌 곳
 - 호스팅에서 비밀키(service_role)로 app_user·record_group·information_record·record_file을 읽으면 `403` (REST /rest/v1/app_user, apps/worker/stores/supabase.py가 비밀키로 기록 상태를 바꿈) → 2026-04 Data API 변경으로 새 테이블 기본 권한 없음, service_role 권한 migration 필요 → 해결: 20261129130000_worker_service_role_grants(#111)를 호스팅에 db push (app_user는 쓰는 곳이 없어 권한 안 줌)
@@ -103,6 +105,8 @@
 - 기록 삭제·그룹 이동 때 Qdrant 벡터 삭제·group_id 갱신을 못 함 (apps/web/src/features/delete-records/api/deleteRecords.ts, move-records/api/moveRecords.ts에 주석만, 가공 서버 색인이 apps/worker/index/null.py 빈 구현) → Qdrant 색인 구현과 웹 서버 Qdrant 연결 필요 → 해결: apps/worker/index/qdrant.py와 apps/web/src/shared/api/qdrant.ts (#137)
 - 로컬 설정이 덜 채워짐: apps/web/.env.local에 QDRANT_URL·QDRANT_API_KEY 없음, apps/worker/.env의 WORKER_SECRET 비어 있음, 웹 WORKER_URL은 Render(이번 코드 전 버전) → 사용자 설정 필요
 - 배포본에 Qdrant가 없음 → main 반영 후 Render에 QDRANT_URL·QDRANT_API_KEY·EMBEDDING_API_KEY, Vercel에 QDRANT_URL·QDRANT_API_KEY 넣고 재배포 필요
+- 배포본에서 기록이 queued에 멈추고 Render 로그에 `POST /process`가 없음 (apps/web/src/shared/api/worker.ts가 fetch를 기다리지 않아 Vercel이 응답 뒤 끊음, timeout 5초) → 해결: after()·60초·재처리 (#143). 배포 후 실제 확인은 아직
+- 호스팅 DB에 queued·processing으로 2분 넘게 멈춘 기록 6개 (list_stale 읽기 전용 확인) → Vercel·Render 재배포 후 가공 서버가 켜지면 처리되는지 확인 필요
 - 그룹 색 저장 형식 미정 (docs/database.md color [확인 필요: 지정 방식], 새 그룹은 6색 돌려쓰기 apps/web/src/features/move-records/lib/newGroup.ts) → 새 그룹 만들기(B7) 때 결정 필요
 - 명세 "기간이 '오늘'이면 목록 안 날짜 줄을 숨긴다"가 시안(오늘에도 넣은 날 칸 표시)과 달라 시안을 따름 (docs/spec/screens/06-record-list.md) → 뜻 확인 필요
 
@@ -125,6 +129,8 @@
 - `npm install -w apps/web @qdrant/js-client-rest`로 lockfile 갱신 → 새 패키지와 무관한 `"peer": true` 줄 29개가 바뀜 (package-lock.json) → HEAD lockfile에 새 항목 3개와 apps/web 의존성만 합침
 - 테스트 변수를 `let qdrantError`로 추가 → 첫 수정 직후 포맷 hook이 `const`로 바꿔 `error TS2588: Cannot assign to 'qdrantError' because it is a constant` (apps/web/src/features/delete-records/api/deleteRecords.test.ts:57) → let으로 되돌림
 - Bash에서 `python - <<'PY' … || node -e` 로 문서 수정 → Windows python 실행 파일이 표준 입력을 기다리며 120초 멈춤 (apps/worker/CLAUDE.md 수정 중) → Edit 도구로 수정
+- sed `/a\` 로 `export const maxDuration = 90` 추가 → 줄바꿈이 빠져 주석 줄 끝에 붙음 (apps/web/src/app/api/records/route.ts:26, [id]/uploaded/route.ts:16) → Edit로 줄을 나눔
+- 비밀값이 든 prompt를 지워 달라는 요청에 세션 파일 직접 수정을 선택지로 냄 → 지금 쓰는 세션 기록이라 위험, 사용자가 문서 기록에서 빼기를 고름 (.claude/skills/prompt/record.mjs) → 저장 전에 거르는 secrets.mjs
 
 ### 다음 할 일
 - service_role 권한 migration 추가 후 db push --remote (가공 서버가 호스팅에서 기록 상태를 바꿀 수 있게)
@@ -139,3 +145,5 @@
 - 다음 웹 작업 후보: 기록 넣기 창(B8), 빠른 분류 카드(B9), 기록 상세(B10), 새 그룹 만들기(B7)
 - 시험 계정의 시험 그룹·기록(새 그룹 1·2·3 등) 정리
 - Qdrant 다음 단계: 챗봇 검색(B11, 질문 임베딩 + user_id·제외 그룹 필터), 연관 기록, 이미 done인 기록 벡터 채우기(재가공), 주기적 재처리
+- Vercel·Render 재배포 후 확인: 멈춘 기록 6개 done, Render 잠든 상태에서 저장 → `POST /process 202` → done → Qdrant 점 (이슈 #142)
+- 팀 안내: 비밀값은 채팅에 붙이지 말고 `****`로 가리기 (/prompt가 비밀값 든 prompt는 건너뜀)

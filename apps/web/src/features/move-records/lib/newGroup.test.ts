@@ -25,7 +25,8 @@ describe('새 그룹 이름', () => {
 describe('새 그룹 색', () => {
   it('돌려 가며 고른다', () => {
     expect(nextGroupColor(0)).toBe('blue');
-    expect(nextGroupColor(6)).toBe('blue');
+    expect(nextGroupColor(6)).toBe('sky');
+    expect(nextGroupColor(7)).toBe('blue');
     expect(nextGroupColor(1)).toBe('orange');
   });
 });

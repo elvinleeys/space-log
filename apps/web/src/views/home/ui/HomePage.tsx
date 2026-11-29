@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PeriodBar } from '@/features/select-period';
+import { FallbackNotice, PeriodBar } from '@/features/select-period';
 import { SearchBox } from '@/features/search-records';
 import {
   parsePeriod,
@@ -10,6 +10,7 @@ import {
 } from '@/shared/lib/period';
 import { RecordList } from '@/widgets/record-list';
 import { getUserName } from '../api/getUserName';
+import { hasAnyRecord } from '../api/hasAnyRecord';
 import { listGroups } from '../api/listGroups';
 import { listRecords } from '../api/listRecords';
 import { MAX_QUERY } from '../lib/searchFilter';
@@ -69,6 +70,8 @@ export async function HomePage({
   };
 
   let period: Period = parsed?.period ?? 'today';
+  let fellBack = false;
+  let noRecords = false;
   let name: string;
   let data: Awaited<ReturnType<typeof load>>;
   try {
@@ -76,11 +79,15 @@ export async function HomePage({
       getUserName(),
       load(period, parsed?.custom ?? null, query, groupId),
     ]);
-    // 첫 진입(기간을 고르지 않음)은 '오늘', 오늘 기록이 0개면 '이번 주'로 연다 (안내 문구는 두지 않는다)
+    // 첫 진입(기간을 고르지 않음)은 '오늘', 오늘 기록이 0개면 '이번 주'로 열고 안내 토스트를 띄운다 (N7)
     if (!parsed && !query && data.groups.every((x) => x.count === 0)) {
       period = 'week';
       data = await load('week', null, query, groupId);
+      fellBack = true;
     }
+    // 기간 안에 하나도 없으면 기록이 아예 없는지(N1·N3) 조건에만 없는지(N5) 가른다
+    if (!query && data.groups.every((x) => x.count === 0))
+      noRecords = !(await hasAnyRecord());
   } catch (e) {
     console.error('[home] 목록 불러오기 실패:', e);
     return (
@@ -101,8 +108,10 @@ export async function HomePage({
       userName={name}
       groups={data.groups}
       total={total}
+      noRecords={noRecords}
       search={<SearchBox />}
       period={<PeriodBar period={period} range={data.range} />}
+      notice={fellBack && !noRecords && <FallbackNotice />}
     >
       <RecordList
         items={data.records.items}
@@ -110,10 +119,15 @@ export async function HomePage({
         groups={data.groups}
         groupId={groupId}
         query={query}
+        noRecords={noRecords}
         byGroup={byGroup}
         toggleHref={{ all: qs({ by: null }), group: qs({ by: 'group' }) }}
       />
-      <HomeActions />
+      <HomeActions
+        noRecords={noRecords}
+        groups={data.groups}
+        groupId={groupId}
+      />
     </HomeShell>
   );
 }

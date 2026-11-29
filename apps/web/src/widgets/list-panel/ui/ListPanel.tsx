@@ -24,6 +24,7 @@ export function ListPanel({
   userName,
   groups,
   total,
+  noRecords,
   collapsed,
   onToggle,
   drawerOpen,
@@ -33,6 +34,8 @@ export function ListPanel({
   groups: GroupSummary[];
   /** 지금 기간 안의 전체 기록 수 */
   total: number;
+  /** 기록이 하나도 없으면 '분류 안 된 기록'을 숨긴다 (N1·N3) */
+  noRecords: boolean;
   /** 1100px 이상: 접힌 세로 줄 */
   collapsed: boolean;
   onToggle: () => void;
@@ -41,6 +44,7 @@ export function ListPanel({
   onDrawerClose: () => void;
 }) {
   const params = useSearchParams();
+  const shown = noRecords ? groups.filter((g) => !g.is_default) : groups;
   const selected = params.get('group');
   // 검색 중이면 숫자 대신 'n개 일치' (screens/03-space.md)
   const countText = (n: number) => (params.get('q') ? `${n}개 일치` : n);
@@ -140,7 +144,7 @@ export function ListPanel({
         >
           <div className="flex h-10 flex-none items-center gap-2 px-2 text-caption">
             <span className="flex-1">그룹 바로가기</span>
-            <span className="font-semibold tabular-nums">{groups.length}</span>
+            <span className="font-semibold tabular-nums">{shown.length}</span>
           </div>
           <ul className="flex flex-col gap-0.5 pb-1 pl-2">
             <li className="mb-1">
@@ -161,7 +165,7 @@ export function ListPanel({
                 aria-current={!selected || undefined}
                 className={row(!selected)}
               >
-                <GroupDot color="slate" isDefault />
+                <GroupDot color="gray" isDefault />
                 <span className="min-w-0 flex-1 truncate text-caption">
                   전체 보기
                 </span>
@@ -170,7 +174,7 @@ export function ListPanel({
                 </span>
               </Link>
             </li>
-            {groups.map((g) => {
+            {shown.map((g) => {
               const on = selected === g.group_id;
               return (
                 <li key={g.group_id}>
@@ -196,6 +200,12 @@ export function ListPanel({
               );
             })}
           </ul>
+          {/* 기록은 있는데 이 기간에 없을 때 (시안 목록 창) */}
+          {total === 0 && !noRecords && !params.get('q') && (
+            <p className="px-2 py-4 text-caption text-fg-muted">
+              이 기간에 넣은 기록이 없어요.
+            </p>
+          )}
         </nav>
       </aside>
     </>

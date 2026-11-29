@@ -1,6 +1,6 @@
 # 그룹 창 (웹, Space)
 담당: 웹 · 우선순위: P0 · 요구사항: R3, R5 · 기능: F3, F5, F7
-화면정의서: S-02a, F-05, F-07, F-10 (docs/screen-definition/screen-definition-v1.md)
+화면정의서: S-02a, F-05, F-07, F-10 (docs/screen-definition/screen-definition.md)
 
 Space에서 행성(그룹)을 고르면 오른쪽에 열려, 그 그룹의 기록을 기간별로 보고 그룹을 고친다. 그룹 관리 규칙은 List 목록 창에서도 같다.
 

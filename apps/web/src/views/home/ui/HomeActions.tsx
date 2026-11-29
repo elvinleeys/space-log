@@ -1,34 +1,243 @@
-import { Plus } from 'lucide-react';
+'use client';
 
-// shortcut: 기록 넣기(B8)·물어보기(B11)가 아직 없어 누를 수 없는 자리만 둔다, 기능을 만들면 각 feature 버튼으로 바꾼다
-/** 하단 버튼: + 기록 넣기, 물어보기 (시안 '웹에서 기록 넣기', '챗봇 버튼') */
-export function HomeActions() {
+import { Plus, Upload, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GroupSummary } from '@/entities/group';
+import {
+  AddRecordDialog,
+  seedFromTransfer,
+  type AddSeed,
+} from '@/features/add-record';
+import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
+
+const TIP_OFF = 'spacelog:ask-tip-off';
+
+const typing = (t: EventTarget | null) =>
+  t instanceof HTMLElement &&
+  (t.isContentEditable || !!t.closest('input, textarea, select'));
+
+/**
+ * 하단 버튼: + 기록 넣기, 물어보기 (시안 '웹에서 기록 넣기', '챗봇 버튼').
+ * 화면에 파일·글을 끌어다 놓거나 붙여넣어도 기록 넣기 창이 2단계로 열린다 (입력칸에 있을 때는 가로채지 않는다)
+ */
+export function HomeActions({
+  noRecords,
+  groups,
+  groupId,
+}: {
+  /** 기록이 하나도 없음 (N1·N3): 물어보기 말풍선이 '기능을 안내해요' */
+  noRecords: boolean;
+  groups: GroupSummary[];
+  /** 목록 창에서 고른 그룹. 있으면 넣을 그룹의 기본값 */
+  groupId: string | null;
+}) {
+  const router = useRouter();
+  const update = useQueryUpdate();
+  const [seed, setSeed] = useState<AddSeed | null>(null);
+  const saved = useRef(false);
+  // 뒤로 가기 때 Next가 먼저 화면을 다시 그리며 update가 바뀌어도 popstate 등록이 풀리지 않게 ref로 읽는다
+  const afterSave = useRef(() => {});
+  afterSave.current = () => {
+    // 넣으면 첫 진입 규칙('오늘')으로 돌아가 새 기록을 보여 준다 (N7)
+    update({ period: null, from: null, to: null });
+    router.refresh();
+  };
+
+  // 창을 열 때 방문 기록을 하나 쌓아 휴대폰 뒤로 가기로 닫히게 한다 (주소는 그대로). 닫기·넣기도 뒤로 가기로 닫는다
+  const open = useCallback((next: AddSeed) => {
+    window.history.pushState({ ...window.history.state, addRecord: true }, '');
+    setSeed(next);
+  }, []);
+  const close = () => {
+    if (window.history.state?.addRecord) window.history.back();
+    else setSeed(null);
+  };
+  useEffect(() => {
+    if (!seed) return;
+    const pop = () => {
+      setSeed(null);
+      if (!saved.current) return;
+      saved.current = false;
+      afterSave.current();
+    };
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
+  }, [seed]);
+  // 물어보기 말풍선: X로 닫으면 이 기기에서는 다시 띄우지 않는다 (F-18). 저장소를 못 쓰면 이번만 닫힌다
+  const [tip, setTip] = useState(false);
+  useEffect(() => {
+    let off = false;
+    try {
+      off = localStorage.getItem(TIP_OFF) === '1';
+    } catch {
+      // 저장소를 못 쓰면 띄운다
+    }
+    setTip(!off);
+  }, []);
+  const closeTip = () => {
+    setTip(false);
+    try {
+      localStorage.setItem(TIP_OFF, '1');
+    } catch {
+      // 저장하지 못해도 이번에는 닫힌다
+    }
+  };
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    if (seed) return; // 열린 창이 직접 받는다
+    // 화면 안에서 시작한 끌기(글자 선택 등)는 받지 않는다
+    let local = false;
+    let depth = 0;
+    const accepts = (e: DragEvent) => {
+      const types = [...(e.dataTransfer?.types ?? [])];
+      return (
+        types.includes('Files') ||
+        types.includes('text/uri-list') ||
+        (types.includes('text/plain') && !local)
+      );
+    };
+    const start = () => (local = true);
+    const end = () => (local = false);
+    const enter = (e: DragEvent) => {
+      if (!accepts(e)) return;
+      depth += 1;
+      setDragging(true);
+    };
+    const leave = () => {
+      depth = Math.max(0, depth - 1);
+      if (!depth) setDragging(false);
+    };
+    const paste = (e: ClipboardEvent) => {
+      if (typing(e.target)) return;
+      const next = seedFromTransfer(e.clipboardData);
+      if (next) {
+        e.preventDefault();
+        open(next);
+      }
+    };
+    const over = (e: DragEvent) => {
+      if (accepts(e)) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      depth = 0;
+      setDragging(false);
+      if (!accepts(e)) return;
+      e.preventDefault();
+      const next = seedFromTransfer(e.dataTransfer);
+      if (next) open(next);
+    };
+    const on = [
+      ['paste', paste],
+      ['dragstart', start],
+      ['dragend', end],
+      ['dragenter', enter],
+      ['dragleave', leave],
+      ['dragover', over],
+      ['drop', drop],
+    ] as const;
+    for (const [k, f] of on) document.addEventListener(k, f as EventListener);
+    return () => {
+      for (const [k, f] of on)
+        document.removeEventListener(k, f as EventListener);
+      setDragging(false);
+    };
+  }, [seed, open]);
+
+  const fallback =
+    groups.find((g) => g.is_default)?.group_id ?? groups[0]?.group_id ?? '';
+  const current = groupId ? groups.find((g) => g.group_id === groupId) : null;
+  const defaultGroupId = current?.group_id ?? fallback;
+
   return (
-    <div className="fixed bottom-safe-[24px] left-1/2 z-20 flex -translate-x-1/2 gap-3">
-      <button
-        type="button"
-        disabled
-        title="기록 넣기는 준비 중이에요"
-        className="flex h-11 items-center gap-2 rounded-full bg-accent px-[18px] text-caption whitespace-nowrap disabled:opacity-60"
-      >
-        <Plus aria-hidden="true" className="size-4" />
-        <span className="font-semibold">기록 넣기</span>
-        <span className="text-tiny opacity-80 max-compact:hidden">
-          끌어다 놓기 · 붙여넣기
-        </span>
-      </button>
-      <button
-        type="button"
-        disabled
-        title="물어보기는 준비 중이에요"
-        className="flex h-11 items-center gap-1.5 rounded-full border border-line-control bg-table pr-[18px] pl-1 text-caption whitespace-nowrap disabled:opacity-60"
-      >
-        <span
-          aria-hidden="true"
-          className="size-9 rounded-full bg-[radial-gradient(circle,#fff_0%,rgba(255,255,255,0.35)_30%,transparent_70%)]"
+    <>
+      {/* 끌어다 놓는 중 (시안: 화면 가장자리 16px 안쪽 점선 틀, 검정 72%) */}
+      {dragging && (
+        <div className="pointer-events-none fixed inset-4 z-40 flex flex-col items-center justify-center gap-2.5 rounded-window border-2 border-dashed border-link bg-[rgba(0,0,0,0.72)] px-4 text-center break-keep">
+          <Upload aria-hidden="true" className="size-7" />
+          <span className="text-[28px] leading-[1.2] font-semibold">
+            놓으면 기록 넣기 창이 열려요
+          </span>
+          <span className="text-caption text-fg-muted">
+            {current
+              ? `${current.name} 그룹으로 넣을 준비를 해요`
+              : '제목과 메모를 적고, 그룹을 고를 수 있어요'}
+          </span>
+        </div>
+      )}
+      {/* 모바일 사이드바를 열면 숨긴다 (F-25) */}
+      <div className="fixed bottom-safe-[24px] left-1/2 z-20 flex -translate-x-1/2 gap-3 group-data-drawer/shell:hidden">
+        <button
+          type="button"
+          onClick={() => open({ step: 'pick', files: [], text: '' })}
+          className="flex h-11 items-center gap-2 rounded-full bg-accent px-[18px] text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95"
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          <span className="font-semibold">기록 넣기</span>
+          <span className="text-tiny opacity-80 max-compact:hidden">
+            끌어다 놓기 · 붙여넣기
+          </span>
+        </button>
+        <div className="relative">
+          {/* shortcut: 물어보기(B11)가 아직 없어 누를 수 없다, 기능을 만들면 feature 버튼으로 바꾼다 */}
+          <button
+            type="button"
+            disabled
+            title="물어보기는 준비 중이에요"
+            className="flex h-11 items-center gap-1.5 rounded-full border border-line-control bg-table pr-[18px] pl-1 text-caption whitespace-nowrap disabled:opacity-60"
+          >
+            <span
+              aria-hidden="true"
+              className="size-9 rounded-full bg-[radial-gradient(circle,#fff_0%,rgba(255,255,255,0.35)_30%,transparent_70%)]"
+            />
+            물어보기
+          </button>
+          {/* 물어보기 위 말풍선 (시안 '물어보기 안내 말풍선'). 기록이 없으면 기능 안내, 있으면 기록 찾기 */}
+          {tip && (
+            <div
+              role="status"
+              data-ask-tip
+              className="absolute bottom-14 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-[11px] bg-tip py-1 pr-1 pl-3 whitespace-nowrap"
+            >
+              <span className="text-small leading-[1.3] font-semibold text-ink">
+                {noRecords ? '기능을 안내해요' : '기록을 찾아봐요'}
+              </span>
+              <button
+                type="button"
+                onClick={closeTip}
+                aria-label="안내 닫기"
+                className="grid size-7 place-items-center rounded-full text-ink hover:bg-[rgba(0,0,0,0.06)]"
+              >
+                <X aria-hidden="true" className="size-3.5 opacity-70" />
+              </button>
+              <i
+                aria-hidden="true"
+                className="absolute -bottom-1 left-1/2 block size-[9px] -translate-x-1/2 rotate-45 bg-tip"
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {seed && (
+        <AddRecordDialog
+          seed={seed}
+          groups={groups}
+          defaultGroupId={defaultGroupId}
+          hint={current ? `${current.name} 그룹에 넣어요` : undefined}
+          onClose={close}
+          onSaved={() => {
+            saved.current = true;
+            if (window.history.state?.addRecord) window.history.back();
+            else {
+              setSeed(null);
+              saved.current = false;
+              afterSave.current();
+            }
+          }}
         />
-        물어보기
-      </button>
-    </div>
+      )}
+    </>
   );
 }

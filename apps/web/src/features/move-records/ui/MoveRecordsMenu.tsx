@@ -7,7 +7,7 @@ import { TipBubble } from '@/shared/ui/TipBubble';
 import { moveRecords } from '../api/moveRecords';
 
 const item =
-  'flex h-9 w-full flex-none items-center gap-2 rounded-[9px] px-2.5 text-left text-small hover:bg-hover disabled:opacity-50';
+  'flex h-9 w-full flex-none items-center gap-2 rounded-chip px-2.5 text-left text-small hover:bg-hover disabled:opacity-50';
 
 /**
  * 그룹 이동 (screens/06-record-list.md, 시안 '옮길 그룹' 메뉴).
