@@ -3,7 +3,11 @@ export interface GroupSummary {
   group_id: string;
   name: string;
   color: string | null;
+  /** Space 행성 모양 (basic·ring·nebula·earth·probe). 모르는 값은 기본 행성으로 그린다 */
+  shape: string;
   is_default: boolean;
   /** 지금 기간 안의 기록 수 */
   count: number;
+  /** 지금 기간 안에서 마지막으로 넣은 시각 (Space 깊이 순서) */
+  last_at: string | null;
 }

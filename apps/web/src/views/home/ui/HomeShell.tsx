@@ -2,8 +2,9 @@
 
 import { Clock, House, PanelLeftOpen, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GroupSummary } from '@/entities/group';
+import type { HomeView } from '@/features/switch-view';
 import { ListPanel } from '@/widgets/list-panel';
 
 const topBtn = (on = false) =>
@@ -18,6 +19,8 @@ export function HomeShell({
   groups,
   total,
   noRecords,
+  view,
+  panelOpen,
   search,
   period,
   notice,
@@ -28,6 +31,9 @@ export function HomeShell({
   total: number;
   /** 기록이 하나도 없음 (N1·N3) */
   noRecords: boolean;
+  view: HomeView;
+  /** Space에서 그룹 창이 열림: 기간 바·검색을 숨기고 목록 창은 흐리게, 1280px 미만이면 접는다 */
+  panelOpen: boolean;
   search: ReactNode;
   period: ReactNode;
   /** 기간 바 아래 왼쪽 끝 안내 (N7) */
@@ -40,25 +46,51 @@ export function HomeShell({
   const [open, setOpen] = useState<'period' | 'search' | null>(null);
   const toggle = (k: 'period' | 'search') =>
     setOpen((v) => (v === k ? null : k));
+  const space = view === 'space';
+
+  // 1280px 미만에서 그룹 창이 열리면 목록 창을 접고, 닫으면 되돌린다 (tokens.md 7절)
+  const autoFolded = useRef(false);
+  useEffect(() => {
+    if (
+      panelOpen &&
+      !collapsed &&
+      window.matchMedia('(max-width: 1279px)').matches
+    ) {
+      autoFolded.current = true;
+      setCollapsed(true);
+    } else if (!panelOpen && autoFolded.current) {
+      autoFolded.current = false;
+      setCollapsed(false);
+    }
+    // 접힘 상태를 사용자가 바꿀 때는 다시 실행하지 않는다
+  }, [panelOpen]);
 
   return (
     // 목록 창을 접어도 본문은 움직이지 않는다 (시안과 같음)
     <div
       data-drawer={drawer || undefined}
-      className="group/shell flex flex-col gap-6 px-4 pt-[max(22px,env(safe-area-inset-top))] pb-24 max-wide:h-dvh max-wide:overflow-hidden wide:pt-6 wide:pr-6 wide:pb-[92px] wide:pl-[348px]"
+      // Space는 화면 전체가 우주라 틀이 위쪽 줄만 차지하게 해서 아래 캔버스를 누를 수 있게 둔다
+      className={`group/shell flex flex-col gap-6 px-4 pt-[max(22px,env(safe-area-inset-top))] wide:pt-6 wide:pr-6 wide:pl-[348px] ${space ? '' : 'pb-24 max-wide:h-dvh max-wide:overflow-hidden wide:pb-[92px]'}`}
     >
       <ListPanel
         userName={userName}
         groups={groups}
         total={total}
         noRecords={noRecords}
+        view={view}
+        dimmed={panelOpen}
         collapsed={collapsed}
         onToggle={() => setCollapsed((v) => !v)}
         drawerOpen={drawer}
         onDrawerClose={() => setDrawer(false)}
       />
-      <main className="relative flex min-w-0 flex-col gap-6 max-wide:min-h-0 max-wide:flex-1 wide:min-h-[calc(100dvh-116px)]">
-        <nav aria-label="상단바" className="flex gap-1 wide:hidden">
+      <main
+        className={`relative flex min-w-0 flex-col gap-6 ${space ? '' : 'max-wide:min-h-0 max-wide:flex-1 wide:min-h-[calc(100dvh-116px)]'}`}
+      >
+        <nav
+          aria-label="상단바"
+          className="relative z-20 flex gap-1 wide:hidden"
+        >
           <button
             type="button"
             aria-label="목록 펼치기"
@@ -91,7 +123,7 @@ export function HomeShell({
         </nav>
         {/* 같은 검색창·기간 바를 한 번만 두고, 모바일에서는 상단바로 연 것만 보인다 */}
         <div
-          className={`flex gap-3 max-wide:flex-col ${open ? '' : 'max-wide:hidden'} max-wide:-mt-3`}
+          className={`relative z-20 flex gap-3 max-wide:flex-col ${open ? '' : 'max-wide:hidden'} ${panelOpen ? 'hidden' : ''} max-wide:-mt-3`}
         >
           <div
             className={`min-w-0 wide:flex wide:flex-1 ${open === 'search' ? '' : 'max-wide:hidden'}`}
@@ -104,7 +136,7 @@ export function HomeShell({
         </div>
         {/* 넓은 화면: 기간 바(오른쪽 465px) 아래 왼쪽 끝에 띄운다. 모바일: 상단바 아래 */}
         {notice && (
-          <div className="z-30 max-wide:-mt-3 wide:absolute wide:top-[70px] wide:right-0 wide:w-[465px]">
+          <div className="relative z-30 max-wide:-mt-3 wide:absolute wide:top-[70px] wide:right-0 wide:w-[465px]">
             {notice}
           </div>
         )}

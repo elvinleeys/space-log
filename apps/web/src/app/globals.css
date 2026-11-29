@@ -343,6 +343,18 @@
   }
 }
 
+/* Space 가운데 안내(N2·N4·N6) 뒤를 어둡게 (docs/design/tokens.md 1절 '빈 상태 어둡게') */
+@utility bg-space-dim {
+  background:
+    radial-gradient(
+      ellipse 34% 20% at 50% 50%,
+      rgba(0, 0, 0, 0.88) 0%,
+      rgba(0, 0, 0, 0.7) 55%,
+      rgba(0, 0, 0, 0) 100%
+    ),
+    rgba(0, 0, 0, 0.5);
+}
+
 /* iPhone 노치·홈 막대 비켜 두기 (layout.tsx viewportFit: 'cover'와 함께 쓴다). 안드로이드·PC는 0 */
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);

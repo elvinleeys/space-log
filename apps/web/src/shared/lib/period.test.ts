@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  inPeriod,
   addedDateLabel,
   addMonths,
   calendarDays,
@@ -114,5 +115,16 @@ describe('표기', () => {
     expect(addedDateLabel('2026-11-28T14:50:00Z', NOW)).toBe('어제'); // 한국 11/28 23:50
     expect(addedDateLabel('2026-11-23T03:00:00Z', NOW)).toBe('6일 전');
     expect(addedDateLabel('2026-11-22T03:00:00Z', NOW)).toBe('11월 22일');
+  });
+});
+
+describe('inPeriod', () => {
+  const now = new Date('2026-11-30T03:00:00Z'); // KST 11-30 12:00
+  it('오늘·이번 주(7일)·전체를 KST 날짜로 가른다', () => {
+    expect(inPeriod('2026-11-29T15:30:00Z', 'today', now)).toBe(true); // KST 11-30 00:30
+    expect(inPeriod('2026-11-29T14:30:00Z', 'today', now)).toBe(false); // KST 11-29 23:30
+    expect(inPeriod('2026-11-24T00:00:00Z', 'week', now)).toBe(true);
+    expect(inPeriod('2026-11-20T00:00:00Z', 'week', now)).toBe(false);
+    expect(inPeriod('2020-01-01T00:00:00Z', 'all', now)).toBe(true);
   });
 });

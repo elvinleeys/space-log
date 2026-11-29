@@ -85,6 +85,13 @@ export function HomeActions({
   };
   const [dragging, setDragging] = useState(false);
 
+  // 그룹 창의 '기록 추가하기' (빈 그룹): 지금 보던 그룹을 고른 채로 1단계를 연다
+  useEffect(() => {
+    const add = () => open({ step: 'pick', files: [], text: '' });
+    window.addEventListener('spacelog:add-record', add);
+    return () => window.removeEventListener('spacelog:add-record', add);
+  }, [open]);
+
   useEffect(() => {
     if (seed) return; // 열린 창이 직접 받는다
     // 화면 안에서 시작한 끌기(글자 선택 등)는 받지 않는다

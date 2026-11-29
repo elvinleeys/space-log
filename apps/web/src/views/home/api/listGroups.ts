@@ -14,7 +14,7 @@ export async function listGroups(
   const supabase = await createSessionClient();
   let records = supabase
     .from('information_record')
-    .select('group_id')
+    .select('group_id, created_at')
     .neq('status', 'deleting');
   if (time)
     records = records.gte('created_at', time.start).lt('created_at', time.end);
@@ -25,18 +25,26 @@ export async function listGroups(
   const [groups, counted] = await Promise.all([
     supabase
       .from('record_group')
-      .select('group_id, name, color, is_default')
+      .select('group_id, name, color, shape, is_default')
       .order('created_at'),
-    records.returns<{ group_id: string }[]>(),
+    records.returns<{ group_id: string; created_at: string }[]>(),
   ]);
   if (groups.error) throw groups.error;
   if (counted.error) throw counted.error;
 
   const counts = new Map<string, number>();
-  for (const r of counted.data ?? [])
+  const lastAt = new Map<string, string>();
+  for (const r of counted.data ?? []) {
     counts.set(r.group_id, (counts.get(r.group_id) ?? 0) + 1);
+    if (r.created_at > (lastAt.get(r.group_id) ?? ''))
+      lastAt.set(r.group_id, r.created_at);
+  }
 
   return (groups.data ?? [])
-    .map((g) => ({ ...g, count: counts.get(g.group_id) ?? 0 }))
+    .map((g) => ({
+      ...g,
+      count: counts.get(g.group_id) ?? 0,
+      last_at: lastAt.get(g.group_id) ?? null,
+    }))
     .sort((a, b) => Number(a.is_default) - Number(b.is_default));
 }

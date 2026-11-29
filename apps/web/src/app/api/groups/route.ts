@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       color: nextGroupColor(groups.filter((g) => !g.is_default).length),
       is_default: false,
     })
-    .select('group_id, name, color, is_default')
+    .select('group_id, name, color, shape, is_default')
     .single<CreateGroupResponse['group']>();
   if (error || !group) return internalError('그룹 만들기', error);
 

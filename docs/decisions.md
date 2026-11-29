@@ -121,4 +121,8 @@
 | 2026-11-29 | 가공 서버(FastAPI)는 Render의 Web Service에 Docker로 배포한다 (무료 플랜, 설정은 apps/worker/CLAUDE.md '배포'). 15분 요청이 없으면 잠들어 그 사이 가공 요청이 실패할 수 있다 | Tesseract·cairo 같은 시스템 프로그램이 필요해 Docker가 필요하고, 응답 뒤에도 가공이 이어져야 해 요청 단위로 멈추는 곳은 맞지 않음. 무료로 시작할 수 있음 |
 | 2026-11-29 | 임베딩은 OpenAI `text-embedding-3-small`(1536차원, Cosine)로 한다. AI_PROVIDER와 상관없이 OpenAI 키(`EMBEDDING_API_KEY`, 비면 openai일 때 `AI_API_KEY`)를 쓰고, 모델 이름은 웹·가공 서버가 같은 환경변수 `EMBEDDING_MODEL`로 쓴다 | 싸고 한국어도 무난함. 클로드에는 임베딩 API가 없음. 챗봇 질문도 같은 모델이어야 검색됨 (사용자 결정) |
 | 2026-11-29 | Qdrant 컬렉션은 `records` 하나에 요약본·원문 조각을 함께 두고 vector_kind로 나눈다 | 삭제·그룹 이동을 한 번에 처리하고 설정이 하나 (사용자 결정) |
+| 2026-11-30 | Space 3D는 three.js를 직접 쓴다. 시안 엔진(spacelog-3d.js)을 widgets/space-view/lib/engine.ts로 옮기고, Space를 열 때만 불러온다 | 시안이 three.js로 만들어져 움직임·값을 그대로 맞추기 쉬움. React 래퍼(r3f)는 엔진을 다시 써야 함 (사용자 결정) |
+| 2026-11-30 | 그룹 모양을 record_group.shape(basic·ring·nebula·earth·probe, 기본 basic, '분류 안 된 기록'은 nebula)에 저장하고, 행성 위치는 저장하지 않고 만든 순서대로 계산한다(간격 320, 깊이는 최근 기록 순 × 260) | 모양은 그룹마다 사용자가 고르는 값(B7)이라 저장이 필요. 위치 편집은 숨긴 기능이라 계산으로 충분 (사용자 결정) |
+| 2026-11-30 | 그룹을 지울 때 '마지막 그룹' 제한은 두지 않는다. '분류 안 된 기록'은 지울 수 없어 늘 남는다 | '그룹은 하나는 남아 있어야 해요'를 이미 만족 (사용자 결정) |
+| 2026-11-30 | 행성 색은 미리 칠한 그림 파일(public/space/planets)을 쓴다 | 시안은 canvas filter로 칠하지만 Safari(macOS)는 canvas filter를 지원하지 않음 |
 | 2026-11-29 | Qdrant는 Qdrant Cloud 무료 클러스터를 개발·배포 공용으로 쓴다 | 주소·키만 넣으면 됨. 오래 안 쓰면 지워질 수 있으나 DB로 다시 만드는 색인 (사용자 결정) |

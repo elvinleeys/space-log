@@ -1,6 +1,8 @@
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { FallbackNotice, PeriodBar } from '@/features/select-period';
 import { SearchBox } from '@/features/search-records';
+import { parseView, VIEW_COOKIE } from '@/features/switch-view';
 import {
   parsePeriod,
   periodRange,
@@ -9,6 +11,7 @@ import {
   type Period,
 } from '@/shared/lib/period';
 import { RecordList } from '@/widgets/record-list';
+import { SpaceView } from '@/widgets/space-view';
 import { getUserName } from '../api/getUserName';
 import { hasAnyRecord } from '../api/hasAnyRecord';
 import { listGroups } from '../api/listGroups';
@@ -28,12 +31,18 @@ async function load(
   custom: DayRange | null,
   query: string,
   groupId: string | null,
+  /** Space 그룹 창: 그 그룹의 기록을 기간과 상관없이 (그룹 창 기간 칩이 화면에서 거른다) */
+  panel = false,
 ) {
   const range = periodRange(period, custom);
   const time = range && toTimeRange(range);
   const [groups, records] = await Promise.all([
     listGroups(time, query),
-    listRecords({ time, groupId, query }),
+    listRecords({
+      time: panel ? null : time,
+      groupId,
+      query: panel ? '' : query,
+    }),
   ]);
   return { range, groups, records };
 }
@@ -54,6 +63,12 @@ export async function HomePage({
   const g = first(sp.group);
   const groupId = g && UUID.test(g) ? g : null;
   const byGroup = first(sp.by) === 'group';
+  // 보기: 주소 view, 없으면 마지막으로 고른 보기(쿠키), 첫 방문은 List
+  const view = parseView(
+    first(sp.view),
+    (await cookies()).get(VIEW_COOKIE)?.value,
+  );
+  const panel = view === 'space' && !!groupId;
 
   const qs = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams();
@@ -77,12 +92,12 @@ export async function HomePage({
   try {
     [name, data] = await Promise.all([
       getUserName(),
-      load(period, parsed?.custom ?? null, query, groupId),
+      load(period, parsed?.custom ?? null, query, groupId, panel),
     ]);
     // 첫 진입(기간을 고르지 않음)은 '오늘', 오늘 기록이 0개면 '이번 주'로 열고 안내 토스트를 띄운다 (N7)
     if (!parsed && !query && data.groups.every((x) => x.count === 0)) {
       period = 'week';
-      data = await load('week', null, query, groupId);
+      data = await load('week', null, query, groupId, panel);
       fellBack = true;
     }
     // 기간 안에 하나도 없으면 기록이 아예 없는지(N1·N3) 조건에만 없는지(N5) 가른다
@@ -109,20 +124,33 @@ export async function HomePage({
       groups={data.groups}
       total={total}
       noRecords={noRecords}
+      view={view}
+      panelOpen={panel}
       search={<SearchBox />}
       period={<PeriodBar period={period} range={data.range} />}
       notice={fellBack && !noRecords && <FallbackNotice />}
     >
-      <RecordList
-        items={data.records.items}
-        truncated={data.records.truncated}
-        groups={data.groups}
-        groupId={groupId}
-        query={query}
-        noRecords={noRecords}
-        byGroup={byGroup}
-        toggleHref={{ all: qs({ by: null }), group: qs({ by: 'group' }) }}
-      />
+      {view === 'space' ? (
+        <SpaceView
+          groups={data.groups}
+          items={data.records.items}
+          groupId={groupId}
+          period={period}
+          query={query}
+          noRecords={noRecords}
+        />
+      ) : (
+        <RecordList
+          items={data.records.items}
+          truncated={data.records.truncated}
+          groups={data.groups}
+          groupId={groupId}
+          query={query}
+          noRecords={noRecords}
+          byGroup={byGroup}
+          toggleHref={{ all: qs({ by: null }), group: qs({ by: 'group' }) }}
+        />
+      )}
       <HomeActions
         noRecords={noRecords}
         groups={data.groups}
