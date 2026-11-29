@@ -1,15 +1,5 @@
 import { compressImageIfNeeded, needsCompression } from '@space-log/shared';
-import type { FileEntry } from '@/entities/record';
-import { ipc } from '@/shared/ipc';
-
-/** 파일 내용을 읽는다: 끌어다 놓은 파일, 클립보드·캡처 그림, 파일선택으로 고른 파일 순 */
-async function readEntry(entry: FileEntry): Promise<Blob | null> {
-  if (entry.blob) return entry.blob;
-  if (entry.dataUrl) return (await fetch(entry.dataUrl)).blob();
-  if (entry.path)
-    return new Blob([(await ipc.readPickedFile(entry.path)) as BlobPart]);
-  return null;
-}
+import { readFileEntry, type FileEntry } from '@/entities/record';
 
 /**
  * 10MB가 넘는 jpg·png를 올리기 전에 줄인다 (packages/shared의 줄이기 함수 사용).
@@ -18,7 +8,7 @@ async function readEntry(entry: FileEntry): Promise<Blob | null> {
 export async function shrinkIfLarge<T extends FileEntry>(entry: T): Promise<T> {
   if (!needsCompression(entry.name, entry.size)) return entry;
   try {
-    const source = await readEntry(entry);
+    const source = await readFileEntry(entry);
     if (!source) return entry;
     const result = await compressImageIfNeeded(new File([source], entry.name));
     if (!result.ok) return entry;

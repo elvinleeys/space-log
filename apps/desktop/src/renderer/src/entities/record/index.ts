@@ -7,6 +7,7 @@ import {
   type CreateRecordRequest,
   type RecordStatus,
 } from '@space-log/shared';
+import { ipc } from '@/shared/ipc';
 
 export type { RecordStatus };
 
@@ -128,4 +129,13 @@ export function toCreateRecordRequest(
     case 'memo':
       return { ...base, record_type: 'memo', information_content: item.text };
   }
+}
+
+/** 파일 내용을 읽는다: 끌어다 놓은 파일, 클립보드·캡처 그림, 파일선택으로 고른 파일 순 */
+export async function readFileEntry(entry: FileEntry): Promise<Blob | null> {
+  if (entry.blob) return entry.blob;
+  if (entry.dataUrl) return (await fetch(entry.dataUrl)).blob();
+  if (entry.path)
+    return new Blob([(await ipc.readPickedFile(entry.path)) as BlobPart]);
+  return null;
 }
