@@ -30,6 +30,10 @@ OCR_LANGUAGES = "kor+eng"
 # 유튜브 자막을 찾을 언어 순서
 TRANSCRIPT_LANGUAGES = ("ko", "en")
 
+# 가공 서버가 켜질 때 다시 처리할 기록: queued·processing인 채로 이 분보다 오래된 것, 한 번에 이 개수까지
+STALE_MINUTES = 2
+STALE_LIMIT = 20
+
 # Storage 버킷 이름 (apps/web의 RECORDS_BUCKET과 같다)
 RECORDS_BUCKET = "records"
 
@@ -75,6 +79,32 @@ def ai_model(task: str) -> str:
     return os.environ.get(AI_TASK_MODEL_ENV[task]) or AI_DEFAULT_MODELS.get(
         ai_provider(), ""
     )
+
+
+# 벡터 색인 (Qdrant). 컬렉션 하나에 요약본·원문 조각을 함께 두고 vector_kind로 나눈다 (docs/database.md Qdrant)
+QDRANT_COLLECTION = "records"
+# 임베딩 모델(OpenAI)과 차원. 웹(apps/web)의 EMBEDDING_MODEL과 같아야 한다. 바꾸면 벡터를 모두 다시 만든다
+DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
+EMBEDDING_DIM = 1536
+# 한 번에 임베딩 API로 보내는 조각 수
+EMBEDDING_BATCH = 100
+
+
+def qdrant_credentials() -> tuple[str, str]:
+    """비어 있으면 Qdrant에 저장하지 않는다 (NullIndex)."""
+    return os.environ.get("QDRANT_URL", ""), os.environ.get("QDRANT_API_KEY", "")
+
+
+def embedding_model() -> str:
+    return os.environ.get("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL
+
+
+def embedding_api_key() -> str:
+    """임베딩은 AI_PROVIDER와 상관없이 OpenAI로 한다. 비우면 AI_PROVIDER가 openai일 때 AI_API_KEY를 쓴다."""
+    key = os.environ.get("EMBEDDING_API_KEY", "")
+    if key:
+        return key
+    return ai_api_key() if ai_provider() == "openai" else ""
 
 
 def supabase_credentials() -> tuple[str, str]:

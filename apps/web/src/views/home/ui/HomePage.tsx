@@ -1,11 +1,119 @@
-import { LogoutButton } from '@/features/logout';
+import Link from 'next/link';
+import { PeriodBar } from '@/features/select-period';
+import { SearchBox } from '@/features/search-records';
+import {
+  parsePeriod,
+  periodRange,
+  toTimeRange,
+  type DayRange,
+  type Period,
+} from '@/shared/lib/period';
+import { RecordList } from '@/widgets/record-list';
+import { getUserName } from '../api/getUserName';
+import { listGroups } from '../api/listGroups';
+import { listRecords } from '../api/listRecords';
+import { MAX_QUERY } from '../lib/searchFilter';
+import { HomeActions } from './HomeActions';
+import { HomeShell } from './HomeShell';
 
-// shortcut: 서버가 떠 있는지 확인하고 로그인·로그아웃을 시험하는 임시 화면, 홈 List/Space(B16) 작업 때 교체
-export function HomePage() {
+type SearchParams = Record<string, string | string[] | undefined>;
+
+const first = (v: string | string[] | undefined) =>
+  Array.isArray(v) ? v[0] : v;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function load(
+  period: Period,
+  custom: DayRange | null,
+  query: string,
+  groupId: string | null,
+) {
+  const range = periodRange(period, custom);
+  const time = range && toTimeRange(range);
+  const [groups, records] = await Promise.all([
+    listGroups(time, query),
+    listRecords({ time, groupId, query }),
+  ]);
+  return { range, groups, records };
+}
+
+/** 홈 List (screens/03-space.md, 06-record-list.md). 기간·그룹·검색어·보기는 주소 검색값에 둔다 */
+export async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const sp = await searchParams;
+  const parsed = parsePeriod({
+    period: first(sp.period),
+    from: first(sp.from),
+    to: first(sp.to),
+  });
+  const query = (first(sp.q) ?? '').trim().slice(0, MAX_QUERY);
+  const g = first(sp.group);
+  const groupId = g && UUID.test(g) ? g : null;
+  const byGroup = first(sp.by) === 'group';
+
+  const qs = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) {
+      const val = first(v);
+      if (val) next.set(k, val);
+    }
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    const s = next.toString();
+    return s ? `/?${s}` : '/';
+  };
+
+  let period: Period = parsed?.period ?? 'today';
+  let name: string;
+  let data: Awaited<ReturnType<typeof load>>;
+  try {
+    [name, data] = await Promise.all([
+      getUserName(),
+      load(period, parsed?.custom ?? null, query, groupId),
+    ]);
+    // 첫 진입(기간을 고르지 않음)은 '오늘', 오늘 기록이 0개면 '이번 주'로 연다 (안내 문구는 두지 않는다)
+    if (!parsed && !query && data.groups.every((x) => x.count === 0)) {
+      period = 'week';
+      data = await load('week', null, query, groupId);
+    }
+  } catch (e) {
+    console.error('[home] 목록 불러오기 실패:', e);
+    return (
+      <div className="grid min-h-dvh place-items-center px-4 text-center">
+        <p className="flex flex-col items-center gap-3 text-caption text-fg-muted">
+          기록을 불러오지 못했어요
+          <Link href={qs({})} className="font-semibold text-link">
+            다시 시도
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  const total = data.groups.reduce((sum, x) => sum + x.count, 0);
   return (
-    <main className="flex items-center gap-4 p-4">
-      Spacelog
-      <LogoutButton />
-    </main>
+    <HomeShell
+      userName={name}
+      groups={data.groups}
+      total={total}
+      search={<SearchBox />}
+      period={<PeriodBar period={period} range={data.range} />}
+    >
+      <RecordList
+        items={data.records.items}
+        truncated={data.records.truncated}
+        groups={data.groups}
+        groupId={groupId}
+        query={query}
+        byGroup={byGroup}
+        toggleHref={{ all: qs({ by: null }), group: qs({ by: 'group' }) }}
+      />
+      <HomeActions />
+    </HomeShell>
   );
 }

@@ -33,7 +33,7 @@ export interface CollectOptions {
   fetch?: typeof fetch;
 }
 
-/** 업로드 완료 알림 주소. shortcut: 웹 API가 아직 없어 잠정 약속이다, 웹 서버 경로가 정해지면 맞춘다 */
+/** 업로드 완료 알림 주소 (apps/web/src/app/api/records/[id]/uploaded/route.ts) */
 export const uploadedPath = (recordId: string) =>
   `/api/records/${recordId}/uploaded`;
 

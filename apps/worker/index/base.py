@@ -1,4 +1,4 @@
-"""벡터 저장의 약속. Qdrant 구현은 이 폴더에 파일 하나를 더하고 main.py의 get_index에서 고른다."""
+"""벡터 저장의 약속. Qdrant 구현은 qdrant.py, 저장하지 않는 자리 표시는 null.py. main.py의 get_index에서 고른다."""
 
 from dataclasses import dataclass
 from typing import Protocol
@@ -16,6 +16,9 @@ class Chunk:
 
 
 class VectorIndex(Protocol):
+    # 벡터를 만든 임베딩 모델. 저장하지 않는 색인(NullIndex)은 None
+    embedding_model: str | None
+
     def replace_chunks(self, record: Record, chunks: list[Chunk]) -> None:
         """그 기록의 기존 원문 조각 벡터를 지우고 새로 저장한다.
 

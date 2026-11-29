@@ -12,9 +12,12 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "tailwindcss": "4.3.5"
+    "tailwindcss": "4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "5.1.2"
   },
   "dependencies": {
+    "@qdrant/js-client-rest": "1.20.0",
     "@space-log/shared": "*",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",

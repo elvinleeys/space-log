@@ -1,3 +1,4 @@
+import type { CreateRecordRequest } from '@space-log/shared';
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { join } from 'node:path';
 // 원본은 docs/design/logo/desktop. icon-mac.png는 icon.icns에서 뽑았다 (Dock은 icns를 읽지 못한다)
@@ -10,6 +11,7 @@ import { clearTokens, loadTokens } from './auth/token-store';
 import { WEB_URL } from './auth/web';
 import { captureRegion, registerCaptureIpc } from './capture';
 import { readClipboard } from './clipboard';
+import { saveRecord } from './collect';
 import { pickFile, readPickedFile } from './files';
 import { createTray } from './tray';
 import {
@@ -18,7 +20,6 @@ import {
   moveBy,
 } from './window/character-window';
 
-// 웹이 배포되면 그 주소로 바꾼다
 const preload = join(__dirname, '../preload/index.js');
 
 function loadPage(win: BrowserWindow, hash = '') {
@@ -61,6 +62,11 @@ app.whenReady().then(() => {
   ipcMain.handle(IPC.captureStart, () => captureRegion(win, preload, loadPage));
   ipcMain.handle(IPC.filePick, () => pickFile());
   ipcMain.handle(IPC.fileRead, (_e, path: string) => readPickedFile(path));
+  ipcMain.handle(
+    IPC.recordSave,
+    (_e, request: CreateRecordRequest, files: Uint8Array[]) =>
+      saveRecord(request, files),
+  );
   ipcMain.on(IPC.webOpen, openWeb);
   ipcMain.on(IPC.appQuit, () => app.quit());
   ipcMain.on(IPC.windowResize, (e, layout: WindowLayout) => {

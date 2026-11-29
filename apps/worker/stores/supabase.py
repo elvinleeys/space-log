@@ -4,7 +4,7 @@
 로컬 Supabase를 띄운 뒤 기록 하나가 queued → done이 되는지 확인하고 이 주의를 지운다.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from supabase import Client, create_client
 
@@ -105,6 +105,23 @@ class SupabaseStore:
 
     def set_analysis_status(self, record_id: str, status: str) -> None:
         self._update_record(record_id, {"analysis_status": status})
+
+    def list_stale(self, older_than_minutes: int, limit: int) -> list[str]:
+        cutoff = (datetime.now(UTC) - timedelta(minutes=older_than_minutes)).isoformat()
+        rows = (
+            self.client.table("information_record")
+            .select("record_id")
+            .in_("status", ["queued", "processing"])
+            .lt("created_at", cutoff)
+            .order("created_at")
+            .limit(limit)
+            .execute()
+            .data
+        )
+        return [row["record_id"] for row in rows]
+
+    def set_embedding_model(self, record_id: str, model: str) -> None:
+        self._update_record(record_id, {"embedding_model": model})
 
     def _update_record(self, record_id: str, values: dict) -> None:
         (

@@ -239,3 +239,216 @@
 > 별도 터미널에서 로그인했고 대시보드 설정도 바꿨어
 
 > /daily 따로 가공해야 할 사항은 handoff에 포함시키고 현재 daily 스킬로 인한 prompt 나 여러 문서 수정은 열린 PR에 포함시켜
+
+> develop 브랜치로 옮겨서 pull 받아줘
+
+> npm install 해줘
+
+> 현재 #111 issue 관련 "
+>
+> <pasted_content id="f622">
+> 실제 Supabase에 가공 서버를 붙여 보니 기록을 읽지 못함
+> permission denied for table information_record (42501)
+> 호스팅 프로젝트는 새 public 테이블에 service_role 권한을 자동으로 주지 않음
+> (desktop_login_code migration에서 명시한 것과 같은 원인)
+> 그래서 지금은 가공이 돌지 않고 기록이 모두 queued에 머묾
+> </pasted_content id="f622">
+>
+> " 이러한 문제가 발생되고 있다. 실제 c:\teamp-project_2\docs\handoff\lys.md에서도 이러한 부분을 염두해 두고 경고한것으로 보인다. desktop 앱 개발자와 논의한 결과 내가 데스크톱앱의 로그인까지  맡아서 로그인 연동을 진행하기로 했다. 실제 데스크톱앱의 로그인 연동과 웹 로그인 연동이 가능하게 할 작업 계획을 보고하시오. 추가로 데스크톱앱의 경우 windows os와 mac os 2개 모두를 지원하니 계획을 보고할 때 참고하여 반영하시오.
+
+> 웹 배포의 경우 main branch를 적용할 예정이므로, develop 브랜치로 일단 PR 올려주고, merge 이후 내가 main branch로 PR 올려서 병합한 뒤에 적용할게. main branch 배포 이후 다시 알려줄테니  일단 PR 올려줘.
+
+> 다음과 같은 error가 build시 발생되는데 "
+>
+> <pasted_content id="f622">
+> npm error Lifecycle script `build` failed with error:
+> npm error code 1
+> npm error path /vercel/path0/apps/web
+> npm error workspace @space-log/web@0.0.0
+> npm error location /vercel/path0/apps/web
+> npm error command failed
+> npm error command sh -c next build
+> Error: [BUILD_UTILS_SPAWN_1] Command "npm run build" exited with 1
+> </pasted_content id="f622">
+>
+> " 무슨 문제인지 분석하고 어떻게 해결할지 계획을 세워줘
+
+> 일단 위 내용에 대해서 물어볼테니 코드 수정은 필요없고 보고만 해줘. 내가 이해했을 때 문제의 발생원인은 apps/web 내에서 패키지 설치가 이루어져야 하는데 현재 프로젝트는 해당 패키지를 root directory인 teamp-project_2에 설치해서 문제가 발생했다는 거니?
+
+> 일단 develop branch는 merge가 되었는데, main branch의 경우 pull request가 생성 안되는데
+
+> 배포가 성공했고 https://web-ten-delta-98.vercel.app/login 으로 경로가 설정됐어
+
+> google cloud console에 승인된 Javascript 원본에는  https://web-ten-delta-98.vercel.app을 넣고 리다이렉트 URI에는  https://web-ten-delta-98.vercel.app/auth/v1/callback을 넣으면 되나? 추가적으로 web.ts에 직접 두지 않고, .env 설정으로 value값을 적용할 수 있게 .env.example에 어떻게 작성할지 명시해줘
+
+> 빈칸으로 바꾼 거 맞아, 내가 직접 확인할 수 있도록 진행방법과 임시 id 비밀번호를 알려줘
+
+> powershell에서 
+>
+> <pasted_content id="f622">
+> PS C:\WINDOWS\System32> $env:SPACELOG_WEB_URL='https://web-ten-delta-98.vercel.app'; $env:VITE_SPACELOG_REAL_API='1'; npm run dev -w apps/desktop
+> npm : 이 시스템에서 스크립트를 실행할 수 없으므로 C:\Program Files\nodejs\npm.ps1 파일을 로드할 수 없습니다. 자세한 내
+> 용은 about_Execution_Policies(https://go.microsoft.com/fwlink/?LinkID=135170)를 참조하십시오.
+> 위치 줄:1 문자:95
+> + ... en-delta-98.vercel.app'; $env:VITE_SPACELOG_REAL_API='1'; npm run dev ...
+> +                                                               ~~~
+>     + CategoryInfo          : 보안 오류: (:) [], PSSecurityException
+>     + FullyQualifiedErrorId : UnauthorizedAccess
+> PS C:\WINDOWS\System32> $env:SPACELOG_WEB_URL='https://web-ten-delta-98.vercel.app'
+> PS C:\WINDOWS\System32> $env:VITE_SPACELOG_REAL_API='1'
+> PS C:\WINDOWS\System32> npm run dev -w apps/desktop
+> npm : 이 시스템에서 스크립트를 실행할 수 없으므로 C:\Program Files\nodejs\npm.ps1 파일을 로드할 수 없습니다. 자세한 내
+> 용은 about_Execution_Policies(https://go.microsoft.com/fwlink/?LinkID=135170)를 참조하십시오.
+> 위치 줄:1 문자:1
+> + npm run dev -w apps/desktop
+> + ~~~
+>     + CategoryInfo          : 보안 오류: (:) [], PSSecurityException
+>     + FullyQualifiedErrorId : UnauthorizedAccess
+> PS C:\WINDOWS\System32> $npm run dev -w apps/desktop
+> 위치 줄:1 문자:6
+> + $npm run dev -w apps/desktop
+> +      ~~~
+> 식 또는 문에서 예기치 않은 'run' 토큰입니다.
+>     + CategoryInfo          : ParserError: (:) [], ParentContainsErrorRecordException
+>     + FullyQualifiedErrorId : UnexpectedToken
+> </pasted_content id="f622">
+>
+>  이렇게 뜨는데
+
+> 그래도 이렇게 뜨는데 
+>
+> <pasted_content id="f622">
+> vite v8.4.0 building ssr environment for development...
+> ✓ 27 modules transformed.
+> out/main/index.js  29.33 kB
+>
+> ✓ built in 74ms
+>
+> electron main process built successfully
+>
+> -----
+>
+> vite v8.4.0 building ssr environment for development...
+> ✓ 3 modules transformed.
+> out/preload/index.js  2.15 kB
+>
+> ✓ built in 34ms
+>
+> electron preload scripts built successfully
+>
+> -----
+>
+> dev server running for the electron renderer process at:
+>
+>   ➜  Local:   http://localhost:5173/
+>   ➜  Network: use --host to expose
+> error during start dev server and electron app:
+> Error: Electron uninstall
+>     at getElectronPath (file:///C:/teamp-project_2/node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js:194:19)
+>     at startElectron (file:///C:/teamp-project_2/node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js:271:26)
+>     at createServer (file:///C:/teamp-project_2/node_modules/electron-vite/dist/chunks/lib-CLhLGLN3.js:73:14)
+>     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+>     at async CAC.<anonymous> (file:///C:/teamp-project_2/node_modules/electron-vite/dist/cli.js:67:9)
+> npm error Lifecycle script `dev` failed with error:
+> npm error code 1
+> npm error path C:\teamp-project_2\apps\desktop
+> npm error workspace @spacelog/desktop@0.0.0
+> npm error location C:\teamp-project_2\apps\desktop
+> npm error command failed
+> npm error command C:\WINDOWS\system32\cmd.exe /d /s /c electron-vite dev
+> </pasted_content id="f622">
+
+> 로그인을 마쳤는데도 데스크톱앱에서는 브라우저에서 로그인을 마쳐 주세요 창이 발생하는데
+
+> 일단 로그인되는 것까지 확인했고 변경사항 PR 진행해줘
+
+> 일단 하나 pdf 파일을 보낸뒤 저장됐어요까지 확인했는데 상태를 확인해줘
+
+> 시험 계정은 남겨두고 오늘 작업한 pdf 기록은 지워줘
+
+> /daily
+
+> 커밋하고 PR 올려줘
+
+> 일단 develop 브랜치로 옮겨서 github 변경사항 pull해주고, main branch 역시 마찬가지로 pull해줘. 최종적으로는 develop branch로 이동해
+
+> 118 이슈도 닫아줘. 관련 issue들도 연동 부탁해
+
+> 다음은 일단 web의 PRD를 참고해서 다음 작업에 대한 계획을 보고해줘
+
+> 현재 내가 로그인 한 이후 리스트 화면을 확인하려면 어떻게 해야되나? npm run dev 명령어가 안 통하는데
+
+> localhost:3000에서 실행시 test id와 비밀번호를 입력했지만 맞지 않는다는 안내가 나왔고 powershell 역시 
+>
+> <pasted_content id="f622">
+> Windows PowerShell 5.1
+> Copyright (C) Microsoft Corporation. All rights reserved.
+>
+> PS C:\WINDOWS\System32> cd C:\teamp-project_2
+> PS C:\teamp-project_2> git branch --show-current
+> elvinleeys/feat/web-home-list
+> PS C:\teamp-project_2> npm.cmd run dev -w apps/web
+>
+> > @space-log/web@0.0.0 dev
+> > next dev
+>
+> ⚠ Port 3000 is in use by process 29348, using available port 3001 instead.
+> ▲ Next.js 16.4.6 (Turbopack)
+> - Local:         http://localhost:3001
+> - Network:       http://192.168.35.91:3001
+> - Environments: .env.local
+> ✓ Ready in 982ms
+> ✓ Running next.config.ts took 58ms
+> ⨯ Another next dev server is already running.
+>
+> - Local:        http://localhost:3000
+> - PID:          29348
+> - Dir:          C:\teamp-project_2\apps\web
+> - Log:          .next\dev\logs\next-development.log
+>
+> You can access the existing server at http://localhost:3000,
+> or run taskkill /PID 29348 /F to stop it and start a new one.
+>
+> npm error Lifecycle script `dev` failed with error:
+> npm error code 1
+> npm error path C:\teamp-project_2\apps\web
+> npm error workspace @space-log/web@0.0.0
+> npm error location C:\teamp-project_2\apps\web
+> npm error command failed
+> npm error command C:\WINDOWS\system32\cmd.exe /d /s /c next dev
+> </pasted_content id="f622">
+>
+>  이런 에러가 발생하는데
+
+> 현재 c:\teamp-project_2\docs\design\spacelog-prototype.html 파일이 왜 live server로 켜지지 않는거지?
+
+> 현재 c:\teamp-project_2\docs\design\spacelog-prototype.html 시안과 리스트 화면을 비교했을 때, 옆에 그룹창을 닫았을 때 사이드 창을 여는 버튼은 동일한데 그아래 버튼이 현재는 문서 모양으로 시안과 동일하게 home 버튼으로 변경해야 되고, 오른쪽 상단에 직접 지정 버튼 클릭시 나타나는 모양이 다른데 우리쪽 만든 것은 직접지정클릭시 오른쪽에 날짜 지정이 나타나고, 그 지정 이후 직접지정버튼이 기간으로 나타나서 검색창이 밀려나지만, 시안은 직접 버튼 클릭시 클릭상태로 활성화되며 그 아래쪽에 기간지정이 나타난다. 따라서 직접지정이 활성화 됐을때 메뉴는 화면의 최상단 부분에서 있어야 한다. 이를 시안과 동일한 디자인 스타일로 적용하여 주시오
+
+> 일단 달력의 형태가 클릭했을 때 "c:\teamp-project_2\스크린샷 2026-11-29 192144.png" 이렇게 나와야 하고, 각 리스트에는 "c:\teamp-project_2\스크린샷 2026-11-29 192355.png" 이런 체크박스가 존재해서 클릭시에 "c:\teamp-project_2\스크린샷 2026-11-29 192400.png" 이렇게 나타날 수 있도록 변경해줘. 추가로 아무것도 선택되지 않았을 때 휴지통은 "c:\teamp-project_2\스크린샷 2026-11-29 192636.png" 이런 안내문구가 나타나야 하고, 체크하고 한 번 삭제 버튼을 눌렀으면 진짜 지울 것인지 "c:\teamp-project_2\스크린샷 2026-11-29 192628.png" 이런 상태로 들어가서 1번더 1개 지우기 클릭을 선택할 시 삭제 취소하면 원래 취소 상태로 돌아가게되. 일단 해당 이미지는 반영이 완료됐다 판단했을 때 삭제하는 것으로 해. 즉 커밋에는 들어가지 않도록 해
+
+> 일단 3가지 문제가 남았는데 직접 지정이 열리면 휴지통 가리는게 맞아. 즉 직접지정부터 전체, 오늘 이런 메뉴판 자체는 최상단에 있다고 보면 될 것 같아. 지금은 직접 지정시 날짜 지정하는 메뉴가 열리면 그룹 이동과 삭제버튼이 오히려 날짜지정을 가리는데 잘못된 거야. 추가로 현재 모바일 웹 화면은 준비가 안된 것 같은데 "c:\teamp-project_2\image (3).png"에 웹과 모바일 웹 화면이 준비되어있으니 참고하고 안되면 디자인 시안 사이트도 반응형 웹으로 모바일웹이 설정되어 있으니 참고해서 수정해줘. 추가로 문서를 전체 선택했을 때 체크 표시가 되어있는데 이것도 디자인 시안과 다르게 색깔자체가 불투명하게 되어있어서 그 부분을 수정해줘
+
+> image(3).png는 지워주되 지우기 전  3가지 문제를 해결해줘 
+> 1. 기록이 없을 때 기본 그룹이 나타나는 것은 "전체 보기"와 "분류 안된 기록" 그룹만 존재하고, 그룹 내 기록 표시에는 "조건에 맞는 기록이 없어요. 조건에 맞는 기간을 넓혀 보세요"라는 문구와 그 아래 "아직 기록이 없어요. 수집 앱이나 이 화면에 끌어다 놓으면 첫 기록이 생겨요" 라는 문구가 검은 바탕에 생기며 이것은 2줄로 나눠서 표시 하되 1번째 줄의 글씨가 더 굵다.
+> 2. 현재 모바일 웹 화면에서는 기록 리스트의 길이 때문에  화면 전체에 스크롤이 생기나 화면 전체 스크롤은 삭제해주고, 기록 리스트를 이루는 박스 내에 스크롤이 생성되도록 변경해주시오
+> 3. 모바일 웹 화면에서 기간 설정 메뉴("직접 지정", "전체", "오늘") 등 글자 크기에 의해 해당 메뉴에 가로 스크롤이 생성되나, font-size 등을 rem이나 반응형에 맞게 수치 조정을 통해 가로 스크롤을 없앨 수 있으면 좋겠어. 참고로, 이것은 디자인 시안과는 다른 방향이니 참고해줘
+
+> 빈상태 화면에서 아직 수정이 안된 부분이 있어. "c:\teamp-project_2\스크린샷 2026-11-29 202214.png" 이 회색 박스 내에는 "끌어다 놓으면 기록이 됩니다. 클립보드에서 바로 붙여넣을 수도 있어요"라는 문구가 있는데 이것을 "조건에 맞는 기록이 없어요. 위쪽 기간을 넓혀 보세요"로 수정하된 불투명한 회색으로 수정해주고, "오늘은 아직 기록이 없어서 이번주를 보여드려요" 는 삭제해줘. 추가로 "c:\teamp-project_2\스크린샷 2026-11-29 202225.png"에서 보면 회색 박스와 "기록넣기"버튼, "물어보기" 버튼 사이 검은 공간에 "아직 기록이 없어요. 수집앱이나 이 화면에 끌어다 놓으면 첫 기록이 생겨요"문구를 2줄로 사이 공간 내 정중앙에 배치해줘
+
+> 일단 스크린샷은 지우고 커밋만 진행해줘
+
+> 일단 삭제 버튼 옆에 있는 "그룹 이동" 버튼만 일단 작업할 예정인데, 아무것도 체크되지 않은 상태에서는 "옮긴 기록을 먼저 체크해 주세요"라는 안내문구가 "c:\teamp-project_2\스크린샷 2026-11-29 203650.png"와 같이 나타나야 하고, 체크가 된 상태에서는 "c:\teamp-project_2\스크린샷 2026-11-29 203702.png" 이미지와 같이 새 그룹으로 옮기기 버튼과 함께 기존 그룹들이 나타나며, 클릭 후 이동을 했을 때는 "c:\teamp-project_2\스크린샷 2026-11-29 203715.png" 이미지와 같이 "기록 {n}개를 '{그룹 이름}' 그룹으로 옮겼어요"라는 팝업 문구가 나타난다. 추가로 새 그룹으로 옮기기 버튼 클릭시 그룹 이름은 새 그룹으로 나타나며, 새 그룹은 '새 그룹1', '새 그룹2' 이런식으로 그룹 리스트에는 번호 순으로 나타난다.
+
+> 일단 스크린샷은 지우고 c:\teamp-project_2\apps\web\PRD.md 문서에서 진행한 것에 대해서는 체크해주고 커밋을 진행해줘. github에 변경사항이 존재하니 develop 브랜치로 옮겨서 pull 받은 뒤 merge를 진행하고, 지금의 변경사항을 PR 올려줘. 추가로 현재 있는 로컬 브랜치는 삭제해줘
+
+> 일단 변경사항 pull 받아와
+
+> 일단 develop 브랜치로 옮겨서 github 변경 내역 pull 받아와
+
+> 로컬 브랜치는 develop과 main을 제외한 모든 브랜치를 삭제해줘
+
+> 현재 새로운 브랜치로 이동해서 작업할 예정이고 현재 vector db가 필요한 곳에 연결해서 문서 수집할 준비를 해야하는데, qdrant vector db로 연결할 예정이고 그에 따른 계획을 세워줘
+
+> 일단 key 발급은 끝났고 모든 것을 넣었는데 테스트해줘
+
+> github 변경내역을 develop 브랜치로 이동해서 pull 받아와

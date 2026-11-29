@@ -1,6 +1,7 @@
 """가짜 저장소. 테스트와, Supabase 없이 서버만 띄워 볼 때 쓴다."""
 
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 from .base import Group, Record, RecordFile
 
@@ -19,6 +20,10 @@ class MemoryStore:
         # 기록마다 저장된 AI 정리글과 분석 상태
         self.analyses: dict[str, dict] = {}
         self.analysis_status: dict[str, str] = {}
+        # 기록마다 벡터를 만든 임베딩 모델
+        self.embedding_models: dict[str, str] = {}
+        # 기록을 넣은 시각 (DB의 created_at). 오래 멈춘 기록 찾기에 쓴다
+        self.created_at: dict[str, datetime] = {}
 
     def add(
         self,
@@ -26,6 +31,7 @@ class MemoryStore:
         files: list[tuple[RecordFile, bytes]] | None = None,
     ) -> None:
         self.records[record.record_id] = record
+        self.created_at.setdefault(record.record_id, datetime.now(UTC))
         self.files[record.record_id] = [f for f, _ in files or []]
         for f, data in files or []:
             self.blobs[f.file_path] = data
@@ -85,3 +91,19 @@ class MemoryStore:
         if record is None or record.status == "deleting":
             return
         self.analysis_status[record_id] = status
+
+    def list_stale(self, older_than_minutes: int, limit: int) -> list[str]:
+        cutoff = datetime.now(UTC) - timedelta(minutes=older_than_minutes)
+        stale = [
+            r.record_id
+            for r in self.records.values()
+            if r.status in ("queued", "processing")
+            and self.created_at[r.record_id] < cutoff
+        ]
+        return sorted(stale, key=lambda rid: self.created_at[rid])[:limit]
+
+    def set_embedding_model(self, record_id: str, model: str) -> None:
+        record = self.records.get(record_id)
+        if record is None or record.status == "deleting":
+            return
+        self.embedding_models[record_id] = model
