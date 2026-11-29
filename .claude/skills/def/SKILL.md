@@ -32,9 +32,14 @@ description: 화면정의서·시안을 Claude Design과 핸드오프하는 작�
 ## ask: 요청
 
 1. start의 답이 대화에 없으면 start의 질문부터 한다.
-2. `docs/screen-definition/README.md`의 '프롬프트' 코드 블록을 읽어 `[작업 요청]` 칸만 채워 한 덩어리로 보여 준다. 규칙 부분은 고치지 않는다. '바뀌는 점(이전 → 현재)'과 '근거'는 사용자에게 묻고, 추측해서 채우지 않는다.
-3. 같이 줄 파일 목록을 알려 준다: 저장소의 현재 `screen-definition.md`, `docs/design/README.md`, 시안을 고치는 작업이면 해당 시안 html.
-4. 다음 순서를 알려 준다: Claude Design에 붙여넣기 → 핸드오프용 파일 받기 → Download 폴더 같은 임시 폴더에 받아 두기 → `/def check`.
+2. `docs/screen-definition/README.md`의 '프롬프트' 코드 블록을 읽어 `[작업 요청]`과 `[참고 파일]` 칸만 채워 한 덩어리로 보여 준다. 규칙 부분은 고치지 않는다. '바뀌는 점(이전 → 현재)'과 '근거'는 사용자에게 묻고, 추측해서 채우지 않는다.
+3. `[참고 파일]` 칸에 커밋 주소를 넣는다. 대상은 `screen-definition.md`, `docs/design/README.md`, 시안을 고치는 작업이면 해당 시안 html이다. 먼저 확인한다.
+   - 대상 파일이 커밋돼 있나(`git status --short`에 안 보여야 한다)
+   - 현재 커밋이 push돼 있나(`git fetch` 후 HEAD가 `origin/<브랜치>`와 같은가)
+   - 저장소가 공개인가(`gh repo view --json visibility`)
+   - 모두 맞으면 `https://raw.githubusercontent.com/<소유자/저장소>/<HEAD 커밋 해시>/<경로>` 형식으로 넣는다. 브랜치 이름이 아니라 커밋 해시로 고정한다.
+   - 하나라도 아니면 무엇이 안 맞는지 알리고(커밋·push는 사용자가 요청할 때만 한다) 주소 대신 첨부할 파일 목록을 준다.
+4. 다음 순서를 알려 준다: 요청문만 Claude Design에 붙여넣기(주소를 읽지 못하면 같은 파일을 첨부) → 핸드오프용 파일 받기 → Download 폴더 같은 임시 폴더에 받아 두기 → `/def check`.
 
 ## check: 점검
 
