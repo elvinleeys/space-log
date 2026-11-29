@@ -4,6 +4,7 @@ import {
   type ServerResponse,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import logo from '../../../../../docs/design/logo/spacelog-logo.svg?raw';
 
 export interface Loopback {
   port: number;
@@ -18,8 +19,13 @@ type ExtraHandler = (
   url: URL,
 ) => boolean;
 
+// 브라우저에 그대로 보내는 페이지라 Tailwind를 쓸 수 없다. 색·글꼴은 웹 로그인 화면(apps/web globals.css)과 맞춘다
 const page = (message: string) =>
-  `<!doctype html><meta charset="utf-8"><title>Spacelog</title><p>${message}</p>`;
+  `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spacelog</title><style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;box-sizing:border-box;background:#000;color:#ccc;font:16px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center}
+svg{height:40px;width:auto}
+p{margin:0}
+</style>${logo}<p>${message}</p></html>`;
 
 /** 로그인 콜백을 받는 임시 서버. 127.0.0.1에만 연다 */
 export function startLoopback(
