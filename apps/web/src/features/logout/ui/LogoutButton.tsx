@@ -6,7 +6,7 @@ export function LogoutButton({ className = '' }: { className?: string }) {
     <form action={signOut}>
       <button
         type="submit"
-        className={`text-caption text-fg-soft hover:text-fg ${className}`}
+        className={`h-8 rounded-full border border-card-line px-3 text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95 ${className}`}
       >
         로그아웃
       </button>
