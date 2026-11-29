@@ -1,5 +1,9 @@
 // 실제 웹(apps/web) 로그인 연결. 약속은 docs/spec/screens/02-login.md '데스크톱 흐름'
-export const WEB_URL = process.env.SPACELOG_WEB_URL ?? 'http://localhost:3000';
+// 실행할 때 환경변수 → 빌드할 때 넣은 주소(apps/desktop/.env.production의 MAIN_VITE_WEB_URL) → 로컬 웹 순서
+export const WEB_URL =
+  process.env.SPACELOG_WEB_URL ??
+  import.meta.env.MAIN_VITE_WEB_URL ??
+  'http://localhost:3000';
 
 export interface Tokens {
   accessToken: string;
