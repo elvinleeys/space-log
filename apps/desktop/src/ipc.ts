@@ -1,3 +1,4 @@
+import type { CreateRecordRequest } from '@space-log/shared';
 // IPC 채널 이름과 주고받는 값은 이 파일에서만 정의한다 (main, preload, renderer가 함께 쓴다).
 
 export const IPC = {
@@ -12,6 +13,7 @@ export const IPC = {
   captureSelect: 'capture:select',
   filePick: 'file:pick',
   fileRead: 'file:read',
+  recordSave: 'record:save',
   webOpen: 'web:open',
   appQuit: 'app:quit',
   windowResize: 'window:resize',
@@ -77,6 +79,11 @@ export interface SpacelogBridge {
   pickFile(): Promise<PickedFile[]>;
   /** 파일선택으로 고른 파일의 내용. 고르지 않은 경로는 거절한다 */
   readPickedFile(path: string): Promise<Uint8Array>;
+  /** 기록을 실제 서버에 저장한다. files는 request.files와 같은 순서의 파일 내용 */
+  saveRecord(
+    request: CreateRecordRequest,
+    files: Uint8Array[],
+  ): Promise<{ recordId: string }>;
   openWeb(): void;
   quit(): void;
   resizeWindow(layout: WindowLayout): void;
