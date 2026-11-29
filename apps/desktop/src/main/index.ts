@@ -20,7 +20,6 @@ import {
   moveBy,
 } from './window/character-window';
 
-// 웹이 배포되면 그 주소로 바꾼다
 const preload = join(__dirname, '../preload/index.js');
 
 function loadPage(win: BrowserWindow, hash = '') {
