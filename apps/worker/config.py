@@ -77,6 +77,32 @@ def ai_model(task: str) -> str:
     )
 
 
+# 벡터 색인 (Qdrant). 컬렉션 하나에 요약본·원문 조각을 함께 두고 vector_kind로 나눈다 (docs/database.md Qdrant)
+QDRANT_COLLECTION = "records"
+# 임베딩 모델(OpenAI)과 차원. 웹(apps/web)의 EMBEDDING_MODEL과 같아야 한다. 바꾸면 벡터를 모두 다시 만든다
+DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
+EMBEDDING_DIM = 1536
+# 한 번에 임베딩 API로 보내는 조각 수
+EMBEDDING_BATCH = 100
+
+
+def qdrant_credentials() -> tuple[str, str]:
+    """비어 있으면 Qdrant에 저장하지 않는다 (NullIndex)."""
+    return os.environ.get("QDRANT_URL", ""), os.environ.get("QDRANT_API_KEY", "")
+
+
+def embedding_model() -> str:
+    return os.environ.get("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL
+
+
+def embedding_api_key() -> str:
+    """임베딩은 AI_PROVIDER와 상관없이 OpenAI로 한다. 비우면 AI_PROVIDER가 openai일 때 AI_API_KEY를 쓴다."""
+    key = os.environ.get("EMBEDDING_API_KEY", "")
+    if key:
+        return key
+    return ai_api_key() if ai_provider() == "openai" else ""
+
+
 def supabase_credentials() -> tuple[str, str]:
     # 웹(apps/web)의 .env를 그대로 붙여 써도 되게 Next.js용 이름도 받는다
     url = os.environ.get("SUPABASE_URL") or os.environ.get(

@@ -19,6 +19,8 @@ class MemoryStore:
         # 기록마다 저장된 AI 정리글과 분석 상태
         self.analyses: dict[str, dict] = {}
         self.analysis_status: dict[str, str] = {}
+        # 기록마다 벡터를 만든 임베딩 모델
+        self.embedding_models: dict[str, str] = {}
 
     def add(
         self,
@@ -85,3 +87,9 @@ class MemoryStore:
         if record is None or record.status == "deleting":
             return
         self.analysis_status[record_id] = status
+
+    def set_embedding_model(self, record_id: str, model: str) -> None:
+        record = self.records.get(record_id)
+        if record is None or record.status == "deleting":
+            return
+        self.embedding_models[record_id] = model
