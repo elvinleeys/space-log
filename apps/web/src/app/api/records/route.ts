@@ -24,6 +24,9 @@ import {
 } from '@/shared/api/supabase/server';
 import { requestProcessing } from '@/shared/api/worker';
 
+// 응답 뒤 가공 서버 요청(after)을 기다리는 시간(최대 60초, Render가 깨는 시간)까지 함수를 살려 둔다
+export const maxDuration = 90;
+
 const errorResponse = (code: ApiErrorCode, message: string) =>
   Response.json({ error: { code, message } } satisfies ApiErrorBody, {
     status: API_ERROR_STATUS[code],

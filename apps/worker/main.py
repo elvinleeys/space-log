@@ -2,6 +2,8 @@
 
 import hmac
 import logging
+import threading
+from contextlib import asynccontextmanager
 from functools import lru_cache
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
@@ -10,7 +12,7 @@ import config
 from index.base import VectorIndex
 from index.null import NullIndex
 from analysis import analyze_record
-from pipeline import process_record
+from pipeline import process_record, reprocess_stale
 from schemas import (
     AnalyzeAccepted,
     AnalyzeRequest,
@@ -23,7 +25,23 @@ from stores.base import RecordStore
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Spacelog 가공 서버")
+def _reprocess_on_start() -> None:
+    """켜질 때 오래 멈춘 기록을 다시 처리한다. 실패해도 서버는 그대로 떠 있다."""
+    try:
+        reprocess_stale(get_store(), get_index())
+    except Exception:
+        logger.exception("멈춘 기록 다시 처리 실패")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Supabase 기록만 대상 (memory는 서버를 띄울 때 비어 있다). 시작과 /health 응답을 막지 않게 따로 돌린다
+    if config.store_kind() != "memory":
+        threading.Thread(target=_reprocess_on_start, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Spacelog 가공 서버", lifespan=lifespan)
 
 
 @lru_cache

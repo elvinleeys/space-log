@@ -30,6 +30,10 @@ OCR_LANGUAGES = "kor+eng"
 # 유튜브 자막을 찾을 언어 순서
 TRANSCRIPT_LANGUAGES = ("ko", "en")
 
+# 가공 서버가 켜질 때 다시 처리할 기록: queued·processing인 채로 이 분보다 오래된 것, 한 번에 이 개수까지
+STALE_MINUTES = 2
+STALE_LIMIT = 20
+
 # Storage 버킷 이름 (apps/web의 RECORDS_BUCKET과 같다)
 RECORDS_BUCKET = "records"
 
