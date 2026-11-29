@@ -118,11 +118,12 @@ export function Character({
     d.y = e.screenY;
     ipc.moveWindow(dx, dy);
   };
-  const onPointerUp = () => {
+  // 끌지 않고 놓았을 때만 누른 것으로 본다
+  const onPointerUp = (click?: () => void) => {
     if (!drag.current) return;
     const moved = drag.current.moved;
     drag.current = null;
-    if (!moved) onClick?.();
+    if (!moved) click?.();
   };
 
   const onDrop = (e: DragEvent) => {
@@ -148,8 +149,14 @@ export function Character({
         data-character
         aria-label={TEXT.show}
         title={TEXT.show}
-        onClick={() => setHidden(false)}
-        className="bg-panel text-ink border-line-button shadow-float flex size-5 items-center justify-center rounded-full border"
+        // 내려 둔 상태에서도 끌어서 옮길 수 있다. 끌지 않고 놓으면 다시 보인다
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={() => onPointerUp(() => setHidden(false))}
+        onKeyDown={(e) =>
+          (e.key === 'Enter' || e.key === ' ') && setHidden(false)
+        }
+        className="bg-panel text-ink border-line-button shadow-float flex size-5 cursor-grab items-center justify-center rounded-full border active:cursor-grabbing"
       >
         <Plus className="size-3" aria-hidden="true" />
       </button>
@@ -209,7 +216,7 @@ export function Character({
         } ${busy ? 'animate-pulse' : ''}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
+        onPointerUp={() => onPointerUp(onClick)}
         onContextMenu={(e) => {
           e.preventDefault();
           onContextMenu?.();
