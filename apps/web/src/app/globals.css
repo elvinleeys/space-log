@@ -208,6 +208,20 @@
       opacity: 1;
     }
   }
+  /* 기록 넣기 '준비 중' 점 3개: 1.2s, 점마다 0.16s 늦게, 위로 3px 튄다 (시안 slDot) */
+  --animate-dot-bounce: dot-bounce 1.2s infinite ease-in-out;
+  @keyframes dot-bounce {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+      transform: translateY(0);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
 }
 
 /* --font-roboto는 로그인 화면의 next/font가 그 화면 요소에 만든다. :root에서 풀면 값이 비므로 inline으로 쓰는 곳에서 푼다 */

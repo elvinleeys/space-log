@@ -24,6 +24,7 @@ export function RecordList({
   groups,
   groupId,
   query,
+  noRecords,
   byGroup,
   truncated,
   toggleHref,
@@ -33,6 +34,8 @@ export function RecordList({
   /** 목록 창에서 고른 그룹 */
   groupId: string | null;
   query: string;
+  /** 기록이 하나도 없음 (N1·N3) */
+  noRecords: boolean;
   byGroup: boolean;
   truncated: boolean;
   toggleHref: { all: string; group: string };
@@ -193,69 +196,79 @@ export function RecordList({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-window border border-line-strong bg-table max-wide:min-h-0 max-wide:overflow-y-auto max-wide:overscroll-contain">
-        <div
-          className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel-2 ${n === 0 ? 'max-wide:hidden' : ''}`}
-        >
-          <span className="flex w-10 flex-none items-center">
-            {n > 0 && (
+      {n > 0 && (
+        <div className="overflow-hidden rounded-window border border-line-strong bg-table max-wide:min-h-0 max-wide:overflow-y-auto max-wide:overscroll-contain">
+          <div
+            className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel-2`}
+          >
+            <span className="flex w-10 flex-none items-center">
               <SelectBox checked={all} onChange={toggleAll} label="전체 선택" />
-            )}
-          </span>
-          <span className="flex-1 max-wide:hidden">제목 · 종류</span>
-          <span className="w-40 max-wide:hidden">그룹</span>
-          <span className="w-[84px] max-wide:hidden">넣은 날</span>
-          {/* 1100px 미만: 머리줄이 '전체 선택' 줄이 되고 체크하면 오른쪽에 'n개 선택 · 취소' (시안 모바일) */}
-          <span className="flex-1 text-small font-semibold text-fg wide:hidden">
-            {n > 0 && '전체 선택'}
-          </span>
-          {selected.length > 0 && (
-            <span className="flex items-center gap-3 wide:hidden">
-              <span className="text-small font-semibold whitespace-nowrap text-fg">
-                {selected.length}개 선택
-              </span>
-              <button
-                type="button"
-                onClick={cancel}
-                className={`${toolBtn} text-fg`}
-              >
-                취소
-              </button>
             </span>
+            <span className="flex-1 max-wide:hidden">제목 · 종류</span>
+            <span className="w-40 max-wide:hidden">그룹</span>
+            <span className="w-[84px] max-wide:hidden">넣은 날</span>
+            {/* 1100px 미만: 머리줄이 '전체 선택' 줄이 되고 체크하면 오른쪽에 'n개 선택 · 취소' (시안 모바일) */}
+            <span className="flex-1 text-small font-semibold text-fg wide:hidden">
+              전체 선택
+            </span>
+            {selected.length > 0 && (
+              <span className="flex items-center gap-3 wide:hidden">
+                <span className="text-small font-semibold whitespace-nowrap text-fg">
+                  {selected.length}개 선택
+                </span>
+                <button
+                  type="button"
+                  onClick={cancel}
+                  className={`${toolBtn} text-fg`}
+                >
+                  취소
+                </button>
+              </span>
+            )}
+          </div>
+
+          {byGroup ? (
+            sections.map(({ g, rows }) => (
+              <div key={g.group_id}>
+                <div className="flex h-10 items-center gap-2 border-b border-line-soft bg-card px-4 text-small font-semibold">
+                  <GroupDot color={g.color} isDefault={g.is_default} />
+                  <span className="truncate">{g.name}</span>
+                  <span className="font-normal text-fg-muted tabular-nums">
+                    {rows.length}
+                  </span>
+                </div>
+                <ul>{rows.map(row)}</ul>
+              </div>
+            ))
+          ) : (
+            <ul>{items.map(row)}</ul>
           )}
         </div>
+      )}
 
-        {n === 0 ? (
-          <p className="px-4 py-16 text-center text-caption text-fg-faint">
-            조건에 맞는 기록이 없어요. 위쪽 기간을 넓혀 보세요.
-          </p>
-        ) : byGroup ? (
-          sections.map(({ g, rows }) => (
-            <div key={g.group_id}>
-              <div className="flex h-10 items-center gap-2 border-b border-line-soft bg-card px-4 text-small font-semibold">
-                <GroupDot color={g.color} isDefault={g.is_default} />
-                <span className="truncate">{g.name}</span>
-                <span className="font-normal text-fg-muted tabular-nums">
-                  {rows.length}
-                </span>
-              </div>
-              <ul>{rows.map(row)}</ul>
-            </div>
-          ))
-        ) : (
-          <ul>{items.map(row)}</ul>
-        )}
-      </div>
-
-      {/* 기록 안내: 표와 하단 버튼(기록 넣기·물어보기) 사이 검은 공간 정중앙에 두 줄, 첫 줄이 더 굵다 (화면정의서 N3).
-          아래 여백 안으로 늘려(-mb) 버튼 바로 위까지를 가운데 맞춤 범위로 삼는다. 검색 중에는 두지 않는다 */}
-      {n === 0 && !query && (
+      {/* 빈 상태: 표 대신 표와 하단 버튼(기록 넣기·물어보기) 사이 검은 공간 정중앙에 두 줄, 첫 줄이 더 굵다.
+          기록이 아예 없으면 N1·N3, 기간·검색에 없으면 N5 (화면정의서). 아래 여백 안으로 늘려(-mb) 버튼 바로 위까지를 가운데 맞춤 범위로 삼는다 */}
+      {n === 0 && (
         <div className="-mb-3 flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center break-keep max-wide:-mb-4">
-          <p className="text-body font-semibold">아직 기록이 없어요.</p>
-          <p className="text-caption text-fg-muted">
-            수집 앱이나 이 화면에 끌어다 <br className="wide:hidden" />
-            놓으면 첫 기록이 생겨요.
-          </p>
+          {noRecords ? (
+            <>
+              <p className="text-body font-semibold">아직 기록이 없어요.</p>
+              <p className="text-caption text-fg-muted">
+                수집 앱이나 이 화면에 끌어다 <br className="wide:hidden" />
+                놓으면 첫 기록이 생겨요.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-body font-semibold">
+                조건에 맞는 <br className="wide:hidden" />
+                기록이 없어요.
+              </p>
+              <p className="text-caption text-fg-muted">
+                위쪽 기간을 넓혀 보세요.
+              </p>
+            </>
+          )}
         </div>
       )}
 
