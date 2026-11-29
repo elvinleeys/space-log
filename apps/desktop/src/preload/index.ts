@@ -20,6 +20,9 @@ const bridge: SpacelogBridge = {
   readPickedFile: (path) => ipcRenderer.invoke(IPC.fileRead, path),
   saveRecord: (request, files) =>
     ipcRenderer.invoke(IPC.recordSave, request, files),
+  getRecordStatus: (recordId) => ipcRenderer.invoke(IPC.recordStatus, recordId),
+  listGroups: () => ipcRenderer.invoke(IPC.groupList),
+  createGroup: (name) => ipcRenderer.invoke(IPC.groupCreate, name),
   openWeb: () => ipcRenderer.send(IPC.webOpen),
   quit: () => ipcRenderer.send(IPC.appQuit),
   resizeWindow: (layout) => ipcRenderer.send(IPC.windowResize, layout),

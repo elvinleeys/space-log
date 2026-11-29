@@ -1,4 +1,9 @@
-import type { CreateRecordRequest } from '@space-log/shared';
+import type {
+  CreateGroupResponse,
+  CreateRecordRequest,
+  ListGroupsResponse,
+  RecordStatus,
+} from '@space-log/shared';
 // IPC 채널 이름과 주고받는 값은 이 파일에서만 정의한다 (main, preload, renderer가 함께 쓴다).
 
 export const IPC = {
@@ -14,6 +19,9 @@ export const IPC = {
   filePick: 'file:pick',
   fileRead: 'file:read',
   recordSave: 'record:save',
+  recordStatus: 'record:status',
+  groupList: 'group:list',
+  groupCreate: 'group:create',
   webOpen: 'web:open',
   appQuit: 'app:quit',
   windowResize: 'window:resize',
@@ -84,6 +92,12 @@ export interface SpacelogBridge {
     request: CreateRecordRequest,
     files: Uint8Array[],
   ): Promise<{ recordId: string }>;
+  /** 저장한 기록의 처리 상태 */
+  getRecordStatus(recordId: string): Promise<RecordStatus>;
+  /** 내 그룹. 만든 순서, '분류 안 된 기록'은 맨 아래 */
+  listGroups(): Promise<ListGroupsResponse['groups']>;
+  /** 그룹을 만든다. 실패하면 화면에 보일 메시지를 error로 준다 */
+  createGroup(name: string): Promise<CreateGroupResponse | { error: string }>;
   openWeb(): void;
   quit(): void;
   resizeWindow(layout: WindowLayout): void;

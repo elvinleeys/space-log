@@ -11,7 +11,12 @@ import { clearTokens, loadTokens } from './auth/token-store';
 import { WEB_URL } from './auth/web';
 import { captureRegion, registerCaptureIpc } from './capture';
 import { readClipboard } from './clipboard';
-import { saveRecord } from './collect';
+import {
+  createGroup,
+  getRecordStatus,
+  listGroups,
+  saveRecord,
+} from './collect';
 import { pickFile, readPickedFile } from './files';
 import { createTray } from './tray';
 import {
@@ -67,6 +72,11 @@ app.whenReady().then(() => {
     (_e, request: CreateRecordRequest, files: Uint8Array[]) =>
       saveRecord(request, files),
   );
+  ipcMain.handle(IPC.recordStatus, (_e, recordId: string) =>
+    getRecordStatus(recordId),
+  );
+  ipcMain.handle(IPC.groupList, () => listGroups());
+  ipcMain.handle(IPC.groupCreate, (_e, name: string) => createGroup(name));
   ipcMain.on(IPC.webOpen, openWeb);
   ipcMain.on(IPC.appQuit, () => app.quit());
   ipcMain.on(IPC.windowResize, (e, layout: WindowLayout) => {
