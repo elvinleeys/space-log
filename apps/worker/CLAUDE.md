@@ -14,6 +14,15 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 - pytest: 테스트
 - 새 패키지는 requirements.txt에 버전과 함께 추가
 
+# 배포
+- Render의 Web Service(Docker, Free)에 올린다. 이미지는 `Dockerfile`로 만든다 (Tesseract 한국어·영어, cairo 포함)
+- Render 설정: 저장소 https://github.com/elvinleeys/space-log (공개 주소로 연결, 자동 배포 없음 → 'Manual Deploy'), 브랜치 main, Root Directory `apps/worker`, Health Check Path `/health`
+- Render 환경변수: `WORKER_SECRET`(운영용 값, 로컬과 다르게), `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. AI를 쓰게 되면 `AI_PROVIDER`·`AI_API_KEY`. 값은 Render 화면에만 넣는다
+- 웹(Vercel)에는 `WORKER_URL`(Render 주소)과 같은 `WORKER_SECRET`을 넣는다 (웹 담당)
+- 내 컴퓨터에서 이미지 확인: `docker build -t spacelog-worker apps/worker` → `docker run -e WORKER_STORE=memory -e WORKER_SECRET=test -p 8000:8000 spacelog-worker` → http://localhost:8000/health
+- 시스템 프로그램이 필요한 패키지를 더하면 `Dockerfile`의 apt 목록도 함께 고친다
+- 무료 플랜 한계: 15분 요청이 없으면 잠들고 깨어나는 데 30초~1분 걸린다. 웹은 5초만 기다리므로 그 사이 가공 요청은 실패하고 기록은 queued로 남는다 (아래 '재처리'가 생기기 전에는 다시 처리되지 않는다). 메모리 512MB
+
 # 처리 흐름
 1. apps/web에서 가공 요청 수신. X-Worker-Secret 헤더가 다르면 거부
 2. 즉시 응답하고 백그라운드에서 처리
