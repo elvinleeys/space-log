@@ -1,4 +1,12 @@
-import { collectRecord, type CreateRecordRequest } from '@space-log/shared';
+import {
+  collectRecord,
+  type ApiErrorBody,
+  type CreateGroupResponse,
+  type CreateRecordRequest,
+  type ListGroupsResponse,
+  type RecordStatus,
+  type RecordStatusResponse,
+} from '@space-log/shared';
 import { accessToken } from '../auth/token-store';
 import { WEB_URL } from '../auth/web';
 
@@ -19,3 +27,47 @@ export async function saveRecord(
   );
   return { recordId: record.record_id };
 }
+
+/** 토큰을 실어 웹 API를 부른다. 실패 응답이면 서버가 준 메시지로 던진다 */
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = await accessToken();
+  if (!token) throw new Error('로그인이 필요해요');
+  const res = await fetch(`${WEB_URL}${path}`, {
+    ...init,
+    headers: { ...init?.headers, Authorization: `Bearer ${token}` },
+  });
+  const body = (await res.json().catch(() => null)) as T | ApiErrorBody | null;
+  if (!res.ok || !body)
+    throw new Error(
+      (body as ApiErrorBody | null)?.error?.message ??
+        '서버에 연결하지 못했어요',
+    );
+  return body as T;
+}
+
+export const listGroups = async () =>
+  (await call<ListGroupsResponse>('/api/groups')).groups;
+
+/** 화면에 보일 실패 메시지(같은 이름 등)는 던지지 않고 값으로 돌려준다: IPC를 건너면 오류 글자에 접두어가 붙는다 */
+export async function createGroup(
+  name: string,
+): Promise<CreateGroupResponse | { error: string }> {
+  try {
+    return await call<CreateGroupResponse>('/api/groups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+export const getRecordStatus = async (
+  recordId: string,
+): Promise<RecordStatus> =>
+  (
+    await call<RecordStatusResponse>(
+      `/api/records/${encodeURIComponent(recordId)}`,
+    )
+  ).record.status;
