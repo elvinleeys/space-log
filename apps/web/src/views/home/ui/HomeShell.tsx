@@ -17,15 +17,21 @@ export function HomeShell({
   userName,
   groups,
   total,
+  noRecords,
   search,
   period,
+  notice,
   children,
 }: {
   userName: string;
   groups: GroupSummary[];
   total: number;
+  /** 기록이 하나도 없음 (N1·N3) */
+  noRecords: boolean;
   search: ReactNode;
   period: ReactNode;
+  /** 기간 바 아래 왼쪽 끝 안내 (N7) */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -42,12 +48,13 @@ export function HomeShell({
         userName={userName}
         groups={groups}
         total={total}
+        noRecords={noRecords}
         collapsed={collapsed}
         onToggle={() => setCollapsed((v) => !v)}
         drawerOpen={drawer}
         onDrawerClose={() => setDrawer(false)}
       />
-      <main className="flex min-w-0 flex-col gap-6 max-wide:min-h-0 max-wide:flex-1 wide:min-h-[calc(100dvh-116px)]">
+      <main className="relative flex min-w-0 flex-col gap-6 max-wide:min-h-0 max-wide:flex-1 wide:min-h-[calc(100dvh-116px)]">
         <nav aria-label="상단바" className="flex gap-1 wide:hidden">
           <button
             type="button"
@@ -92,6 +99,12 @@ export function HomeShell({
             {period}
           </div>
         </div>
+        {/* 넓은 화면: 기간 바(오른쪽 465px) 아래 왼쪽 끝에 띄운다. 모바일: 상단바 아래 */}
+        {notice && (
+          <div className="z-30 max-wide:-mt-3 wide:absolute wide:top-[66px] wide:right-0 wide:w-[465px]">
+            {notice}
+          </div>
+        )}
         {children}
       </main>
     </div>
