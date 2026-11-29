@@ -1,6 +1,6 @@
 # 홈 · List / Space (웹)
 담당: 웹 · 우선순위: P0 · 요구사항: R3, R5, R9, R10 · 기능: F3, F5, F6
-화면정의서: S-01, S-02, F-01 ~ F-04, F-09, F-25 (docs/screen-definition/screen-definition-v1.md)
+화면정의서: S-01, S-02, F-01 ~ F-04, F-09, F-25 (docs/screen-definition/screen-definition.md)
 
 첫 화면. 보기 방식은 List(문서 목록)와 Space(우주 공간) 두 가지이고, 목록 창에서 바꾼다. 다크 모드만 쓴다.
 

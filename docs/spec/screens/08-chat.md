@@ -1,6 +1,6 @@
 # 물어보기 (웹)
 담당: 웹 · 우선순위: P0 · 요구사항: R3, R4, R6 · 기능: F3, F4, F9
-화면정의서: S-05, S-05a, F-18 ~ F-23 (docs/screen-definition/screen-definition-v1.md)
+화면정의서: S-05, S-05a, F-18 ~ F-23 (docs/screen-definition/screen-definition.md)
 
 AI 챗봇 '우주먼지'에 물어 그룹에 넣지 않은 기록까지 찾는다. 답은 내 기록 안에서만 하고 근거 기록을 함께 보여 준다.
 기록 분석을 요청하고, 분류 안 된 기록의 그룹 추천(AI 추천)도 받을 수 있다.
