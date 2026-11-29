@@ -489,3 +489,69 @@
 > develop 브랜치로 옮겨서 변경사항 pull 받아줘
 
 > 로컬 브랜치는 develop과 main 제외하고 모두 삭제해줘
+
+## 2026-11-30
+
+> 일단 모달 창의 크기나 background의 불투명도, 그리고 파일을 넣으려고 할 때 화면 변화, 추가로 파일을 넣었을 때의 로딩 화면, 파일을 넣거나, 메모 쓰기를 선택했을 때 그 다음 입력창(모달 창)의 크기 등 앞선 무엇을 넣을까요?로 파일 올리기, 메모 쓰기를 제외하고는 c:\teamp-project_2\docs\design\spacelog-prototype.html에 있는 디자인 시안을 따라서 구성해줘
+
+> 일단 커밋과 PR develop 브랜치로 올려줘
+
+> develop 브랜치로 옮겨서 변경사항 pull 받아줘
+
+> 로컬 브랜치는 develop과 main 제외하고 모두 삭제해줘
+
+> 일단 디자인 시안에 대해 많은 것들이 변경되었고, c:\teamp-project_2\docs\design\design.md, c:\teamp-project_2\docs\design\README.md, c:\teamp-project_2\docs\design\screen-map.md, c:\teamp-project_2\docs\design\spacelog-login.html,
+> c:\teamp-project_2\docs\design\spacelog-prototype.html,
+> c:\teamp-project_2\docs\design\tokens.md, 이 존재한다.
+> 현재까지 완료된 web의 페이지와 globals.css, 그리고 문서에서 반영이 되지 않은 항목들을 전체적으로 수정하는 계획을 보고한다.
+
+> 분류 안된 기록은 왜 갑자기 사라졌지? 그리고 전체 보기에서는 "기록 11개" 옆에 그룹별 보기와 전체 보기 버튼이 존재하지만 특정 그룹에서는 기록 {n}개·{그룹 이름}으로만 표시되고, 그룹별 보기와 전체 보기 버튼이 존재하지 않는데 그 부분도 반영해줘
+
+> 파일 넣어서 문서 수집을 진행했을 때와 space 선택을 했을 때  토스트 팝업이 상단에 뜨는데 기본적으로 이전에 기록 넣기, 물어보기 버튼 위에 떴었고, c:\teamp-project_2\docs\design\spacelog-prototype.html 이 디자인 시안 역시 그런데 수정해줘
+
+> 일단 커밋과 PR 진행해줘
+
+> supabase db push 는 그냥 터미널에 이대로 명령하면 되는 거야?
+
+> 일단 develop 브랜치로 돌아와서 pull을 받고, 현재 배포가 main branch에서 진행되는데 그럼 main branch로 pr 보내서 merge를 진행한다음에 적용해야 하는 걸까?
+
+> 현재 merge는 진행됐고 터미널에서 실행했지만 error가 발생한다. 
+>
+> <pasted_content id="f622">
+> C:\teamp-project_2>npx supabase db push --dry-run
+> Target: local stack (127.0.0.1:54322) · default; pass --remote for space-log (yfkgtyslzyzgdlkvtaqh)
+> DRY RUN: migrations will *not* be pushed to the database.
+> failed to connect to postgres: failed to connect to `host=127.0.0.1 user=postgres database=postgres`: dial error (connect ECONNREFUSED 127.0.0.1:54322)
+> Make sure Docker is running, then run: supabase start
+> To use the linked project instead, pass --remote.
+>
+> C:\teamp-project_2>npx supabase db push
+> Target: local stack (127.0.0.1:54322) · default; pass --remote for space-log (yfkgtyslzyzgdlkvtaqh)
+> failed to connect to postgres: failed to connect to `host=127.0.0.1 user=postgres database=postgres`: dial error (connect ECONNREFUSED 127.0.0.1:54322)
+> Make sure Docker is running, then run: supabase start
+> To use the linked project instead, pass --remote.
+> </pasted_content id="f622">
+>
+>  원인을 분석하고 수정하여 주시오
+
+> db push는 진행됐어
+
+> 이제 space 모드를 진행할 예정인데, 여러 행성과 우주인 관련된 png와 webp 파일이 c:\teamp-project_2\docs\design\assets 경로 내에 존재하고 c:\teamp-project_2\docs\design\spacelog-prototype.html에 실제 디자인 시안으로 만들어진 html 파일이 존재하는데 실제 web에 적용하기 위한 계획을 세워 보고해주세요
+
+> db push 진행했어
+
+> 일단 현재 디자인 시안인 c:\teamp-project_2\docs\design\spacelog-prototype.html와 다른 부분이 첫째로 스페이스 모드에서 오른쪽 아래 맞춤으로 + - 확대 가능하도록 되어있는데 원래 시안에 없기 때문에 제거해주고, 둘째로 기록 리스트 창인데 "c:\teamp-project_2\스크린샷 2026-11-30 021513.png" 해당 이미지로 현재 구현된 웹 화면과 다르고, 오늘이 default로 설정되어 있는 것으로 보여. "c:\teamp-project_2\스크린샷 2026-11-30 021522.png" 이 이미지는 이름 변경을 클릭했을 때의 모습이야. 추가로 이미지에서는 보이지 않지만 오른쪽 아래 그룹 수정이나 다른 그룹과 합치기 등 메뉴들이 모여있는 버튼이 있으니 디자인 시안을 참고해서 웹 페이지를 수정해줘
+
+> 이제 "새 그룹 만들기" 버튼 동작을 만들어 보자. list 모드나 space 모드 모두 새 그룹 만들기는 존재하고 클릭했을 때는 이러한 "c:\teamp-project_2\스크린샷 2026-11-30 023233.png" 이미지가 상단에 나타나. 디자인 시안인 c:\teamp-project_2\docs\design\spacelog-prototype.html에도 있으니 참고해서 수정해줘. 추가로 space 모드에서는 왼쪽 아래 "처음이면 이렇게 날아요"에서 "c:\teamp-project_2\스크린샷 2026-11-30 023323.png" 이런 이미지처럼 나타나는데 현재 그냥 글자만 나타나고 있어 이를 수정해줘
+
+> 일단 몇가지가 문제인데, 첫째로 새그룹 만들기에서 고리 행성에서 고리가 다른 행성에 닿는데 시안에서는 살짝 여유가 있는 편이고, 둘째로 탐사선은 원 내부에 이미지가 존재해야하는데 원 밖에 존재하고 있어. 마지막으로 처음이라면 이렇게 날아요는 시안대로라면 그룹 분류가 위로 올라가고 처음이라면 이렇게 날아요가 아래로 확장하는듯이 나아가야되는데 지금은 처음이라면 이렇게 날아요 창이 그룹분류를 덮고 있는 것 같아. 모두 c:\teamp-project_2\docs\design\spacelog-prototype.html 디자인 시안에 있는 것들이니 참고해서 구현해줘
+
+> 일단 커밋만 진행해줘
+
+> 추가로 현재 스페이스 모드나, 새 그룹 생성 등에서 이미지들을 사용하고 있는 것 같은데 이대로 pr 올려서 merger를 하고 배포할 경우 이미지 용량이 커서 부하가 클 것 같은데 cloudinary에 올리는 방법은 어떤지 검토만 해줘
+
+> 일단 PR 진행해줘
+
+> develop 브랜치로 옮겨서 pull 받아줘
+
+> /daily
