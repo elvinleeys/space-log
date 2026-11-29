@@ -78,7 +78,10 @@ def ai_model(task: str) -> str:
 
 
 def supabase_credentials() -> tuple[str, str]:
-    url = os.environ.get("SUPABASE_URL", "")
+    # 웹(apps/web)의 .env를 그대로 붙여 써도 되게 Next.js용 이름도 받는다
+    url = os.environ.get("SUPABASE_URL") or os.environ.get(
+        "NEXT_PUBLIC_SUPABASE_URL", ""
+    )
     key = os.environ.get("SUPABASE_SECRET_KEY", "")
     if not url or not key:
         raise RuntimeError(
