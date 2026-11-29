@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ChevronDown,
   House,
   PanelLeftClose,
   PanelLeftOpen,
@@ -8,10 +9,22 @@ import {
   Settings,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useCallback, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { GroupDot, type GroupSummary } from '@/entities/group';
 import { LogoutButton } from '@/features/logout';
-import { ViewSwitch } from '@/features/switch-view';
+import { NewGroupForm } from '@/features/manage-group';
+import { ViewSwitch, type HomeView } from '@/features/switch-view';
+import { Toast } from '@/shared/ui/Toast';
+
+// Space 비행 안내 (시안 flyTips)
+const FLY_TIPS = [
+  ['← ↑ ↓ →', '앞뒤 · 좌우로 날기'],
+  ['Space / Shift', '위로 · 아래로'],
+  ['드래그', '시점 돌리기'],
+  ['휠', '앞뒤로 다가가기'],
+  ['E', '가까운 그룹에 착륙'],
+] as const;
 
 const iconBtn =
   'grid size-9 flex-none place-items-center rounded-full transition-transform duration-200 ease-press hover:bg-hover active:scale-95';
@@ -25,6 +38,8 @@ export function ListPanel({
   groups,
   total,
   noRecords,
+  view,
+  dimmed,
   collapsed,
   onToggle,
   drawerOpen,
@@ -36,6 +51,9 @@ export function ListPanel({
   total: number;
   /** 기록이 하나도 없으면 '분류 안 된 기록'을 숨긴다 (N1·N3) */
   noRecords: boolean;
+  view: HomeView;
+  /** Space에서 그룹 창이 열리면 50%로 흐리게 (마우스를 올리면 100%) */
+  dimmed: boolean;
   /** 1100px 이상: 접힌 세로 줄 */
   collapsed: boolean;
   onToggle: () => void;
@@ -44,6 +62,10 @@ export function ListPanel({
   onDrawerClose: () => void;
 }) {
   const params = useSearchParams();
+  const [newOpen, setNewOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
   const shown = noRecords ? groups.filter((g) => !g.is_default) : groups;
   const selected = params.get('group');
   // 검색 중이면 숫자 대신 'n개 일치' (screens/03-space.md)
@@ -95,7 +117,7 @@ export function ListPanel({
       )}
 
       <aside
-        className={`flex flex-col gap-2 border border-line bg-float p-4 backdrop-blur-[20px] backdrop-saturate-180 wide:fixed wide:top-6 wide:bottom-6 wide:left-6 wide:z-30 wide:w-[300px] wide:rounded-window ${collapsed ? 'wide:hidden' : ''} max-wide:fixed max-wide:inset-y-0 max-wide:left-0 max-wide:z-50 max-wide:w-[335px] max-wide:max-w-[86vw] max-wide:rounded-r-window max-wide:transition-transform max-wide:duration-200 ${drawerOpen ? '' : 'max-wide:invisible max-wide:-translate-x-full'}`}
+        className={`flex flex-col gap-2 border border-line bg-float p-4 transition-opacity duration-200 ${dimmed ? 'wide:opacity-50 wide:hover:opacity-100' : ''} backdrop-blur-[20px] backdrop-saturate-180 wide:fixed wide:top-6 wide:bottom-6 wide:left-6 wide:z-30 wide:w-[300px] wide:rounded-window ${collapsed ? 'wide:hidden' : ''} max-wide:fixed max-wide:inset-y-0 max-wide:left-0 max-wide:z-50 max-wide:w-[335px] max-wide:max-w-[86vw] max-wide:rounded-r-window max-wide:transition-transform max-wide:duration-200 ${drawerOpen ? '' : 'max-wide:invisible max-wide:-translate-x-full'}`}
       >
         <div className="flex items-center gap-1 pb-1 max-wide:pt-safe">
           <span className="flex h-9 flex-1 items-center px-2 text-logo font-semibold tracking-[0.18em]">
@@ -135,12 +157,14 @@ export function ListPanel({
             <Settings aria-hidden="true" className="size-3.5" />
           </button>
         </div>
-        <ViewSwitch />
+        <ViewSwitch view={view} />
         <div className="my-1 h-px bg-line" />
 
         <nav
+          ref={navRef}
           aria-label="그룹 바로가기"
-          className="-mx-4 -mb-4 flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-2 overflow-y-auto px-4 pb-4"
+          // Space는 아래에 비행 안내가 붙어 그룹 목록 칸이 그만큼 줄어든다 (안내가 목록을 덮지 않게 아래로 넘치지 않는다)
+          className={`-mx-4 flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-2 overflow-y-auto px-4 ${view === 'space' ? 'wide:pb-1' : ''} ${view === 'space' ? 'max-wide:-mb-4 max-wide:pb-4' : '-mb-4 pb-4'}`}
         >
           <div className="flex h-10 flex-none items-center gap-2 px-2 text-caption">
             <span className="flex-1">그룹 바로가기</span>
@@ -150,15 +174,25 @@ export function ListPanel({
             <li className="mb-1">
               <button
                 type="button"
-                disabled
-                title="새 그룹은 준비 중이에요"
-                className="flex h-10 w-full items-center gap-2 rounded-[11px] border border-dashed border-field-line px-2 text-caption disabled:opacity-60"
+                aria-expanded={newOpen}
+                onClick={() => setNewOpen((v) => !v)}
+                className="flex h-10 w-full items-center gap-2 rounded-[11px] border border-dashed border-field-line px-2 text-caption hover:bg-hover"
               >
                 <Plus aria-hidden="true" className="size-3.5 opacity-85" />새
                 그룹
               </button>
             </li>
-            <li>
+            {/* 새 그룹 만들기: '+ 새 그룹' 바로 아래에 열린다 (시안) */}
+            {newOpen && (
+              <li>
+                <NewGroupForm
+                  onClose={() => setNewOpen(false)}
+                  onDone={(m) => setToast(m)}
+                />
+              </li>
+            )}
+            {/* Space에는 '전체 보기' 줄이 없다 (행성을 누르면 그 그룹으로 날아간다) */}
+            <li className={view === 'space' ? 'hidden' : ''}>
               <Link
                 href={hrefFor(null)}
                 onClick={onDrawerClose}
@@ -207,7 +241,48 @@ export function ListPanel({
             </p>
           )}
         </nav>
+        {view === 'space' && (
+          <>
+            <div
+              aria-hidden="true"
+              className="my-1 h-px flex-none bg-line max-wide:hidden"
+            />
+            <details
+              className="group/guide flex-none max-wide:hidden"
+              // 안내가 펼쳐지면 그룹 목록 칸이 줄어드니 목록 끝을 안내 바로 위에 붙여 위로 밀려 올라가 보이게 한다 (시안)
+              onToggle={(e) => {
+                if (e.currentTarget.open)
+                  requestAnimationFrame(() => {
+                    const n = navRef.current;
+                    if (n) n.scrollTop = n.scrollHeight;
+                  });
+              }}
+            >
+              <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-[11px] px-2 hover:bg-hover">
+                <span className="flex-1 text-caption">
+                  처음이라면 이렇게 날아요
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-3.5 opacity-60 transition-transform duration-200 group-open/guide:rotate-180"
+                />
+              </summary>
+              {/* 키 칸 + 설명 (시안 flyTips) */}
+              <dl className="flex flex-col gap-1.5 px-2 pb-1">
+                {FLY_TIPS.map(([k, d]) => (
+                  <div key={k} className="flex items-center gap-2.5">
+                    <dt className="flex h-6 min-w-[84px] flex-none items-center justify-center rounded-[6px] border border-[rgba(255,255,255,0.2)] px-2 text-tiny whitespace-nowrap">
+                      {k}
+                    </dt>
+                    <dd className="text-caption text-fg-muted">{d}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </>
+        )}
       </aside>
+      <Toast message={toast} onDone={clearToast} />
     </>
   );
 }

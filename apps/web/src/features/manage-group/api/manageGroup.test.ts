@@ -1,0 +1,119 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const G1 = '11111111-1111-4111-8111-111111111111';
+const G2 = '22222222-2222-4222-8222-222222222222';
+const DEF = '33333333-3333-4333-8333-333333333333';
+const R1 = '44444444-4444-4444-8444-444444444444';
+
+const calls: string[] = [];
+let records = [{ record_id: R1 }];
+const groups = [
+  { group_id: G1, name: '제품 기획', is_default: false },
+  { group_id: G2, name: '읽은 것들', is_default: false },
+  { group_id: DEF, name: '분류 안 된 기록', is_default: true },
+];
+
+function table(name: string) {
+  let op = 'select';
+  const q = {
+    select: () => q,
+    update: (v: Record<string, unknown>) => (
+      (op = `update:${name}:${JSON.stringify(v)}`),
+      q
+    ),
+    delete: () => ((op = `delete:${name}`), q),
+    eq: () => {
+      if (op !== 'select') {
+        calls.push(op);
+        return Promise.resolve({ error: null });
+      }
+      return q;
+    },
+    returns: async () =>
+      name === 'record_group'
+        ? { data: groups, error: null }
+        : { data: records, error: null },
+  };
+  return q;
+}
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@/shared/api/supabase/server', () => ({
+  createSessionClient: async () => ({ from: table }),
+}));
+vi.mock('@/shared/api/qdrant', () => ({
+  setRecordVectorsGroup: async (ids: string[], g: string) =>
+    calls.push(`qdrant:${ids.join(',')}>${g}`),
+}));
+vi.mock('@/shared/api/removeRecords', () => ({
+  removeRecords: async (_s: unknown, ids: string[]) => {
+    calls.push(`remove:${ids.join(',')}`);
+    return { ok: true, deleted: ids.length };
+  },
+}));
+
+const { updateGroup } = await import('./updateGroup');
+const { removeGroup } = await import('./removeGroup');
+
+beforeEach(() => {
+  calls.length = 0;
+  records = [{ record_id: R1 }];
+});
+
+describe('그룹 수정', () => {
+  it('이름·색·모양을 저장한다', async () => {
+    const res = await updateGroup(G1, {
+      name: ' 새 이름 ',
+      color: 'red',
+      shape: 'ring',
+    });
+    expect(res).toEqual({ ok: true });
+    expect(calls).toEqual([
+      'update:record_group:{"color":"red","shape":"ring","name":"새 이름"}',
+    ]);
+  });
+
+  it('같은 이름, 분류 안 된 기록 이름 바꾸기, 모르는 색은 막는다', async () => {
+    expect(await updateGroup(G1, { name: '읽은 것들' })).toMatchObject({
+      ok: false,
+      message: '같은 이름의 그룹이 이미 있어요',
+    });
+    expect(await updateGroup(DEF, { name: '바꾼 이름' })).toMatchObject({
+      ok: false,
+    });
+    expect(await updateGroup(G1, { color: 'cyan' })).toMatchObject({
+      ok: false,
+    });
+    // 기본 그룹도 색·모양은 바꿀 수 있다
+    expect(await updateGroup(DEF, { shape: 'earth' })).toEqual({ ok: true });
+  });
+});
+
+describe('그룹 지우기·합치기', () => {
+  it('합치기: 기록을 옮기고(Qdrant 포함) 그룹을 지운다', async () => {
+    expect(await removeGroup(G1, { moveTo: G2 })).toEqual({ ok: true });
+    expect(calls).toEqual([
+      `update:information_record:{"group_id":"${G2}"}`,
+      `qdrant:${R1}>${G2}`,
+      'delete:record_group',
+    ]);
+  });
+
+  it('기록까지 지우기: 기록 삭제 절차 뒤 그룹을 지운다', async () => {
+    expect(await removeGroup(G1, { withRecords: true })).toEqual({ ok: true });
+    expect(calls).toEqual([`remove:${R1}`, 'delete:record_group']);
+  });
+
+  it('기록이 있는데 방법이 없거나, 분류 안 된 기록이면 지우지 않는다', async () => {
+    expect((await removeGroup(G1)).ok).toBe(false);
+    expect((await removeGroup(DEF, { withRecords: true })).ok).toBe(false);
+    expect((await removeGroup(G1, { moveTo: G1 })).ok).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it('빈 그룹은 바로 지운다', async () => {
+    records = [];
+    expect(await removeGroup(G2)).toEqual({ ok: true });
+    expect(calls).toEqual(['delete:record_group']);
+  });
+});

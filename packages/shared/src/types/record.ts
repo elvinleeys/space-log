@@ -109,11 +109,22 @@ export type GroupColor =
 export const nextGroupColor = (groupCount: number): GroupColor =>
   GROUP_COLORS[groupCount % GROUP_COLORS.length];
 
+/** 그룹 모양 5가지 (화면정의서 3절, Space에서 행성 그림). '분류 안 된 기록'은 성운 */
+export const GROUP_SHAPES = [
+  'basic',
+  'ring',
+  'nebula',
+  'earth',
+  'probe',
+] as const;
+export type GroupShape = (typeof GROUP_SHAPES)[number];
+
 export interface RecordGroup {
   group_id: string;
   owner_id: string;
   name: string;
   color: GroupColor;
+  shape: GroupShape;
   is_default: boolean;
   ai_search_excluded: boolean;
   created_at: string;
