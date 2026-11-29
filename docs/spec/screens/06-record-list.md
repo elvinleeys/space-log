@@ -1,6 +1,6 @@
 # 기록 목록 · List (웹)
 담당: 웹 · 우선순위: P0 · 요구사항: R5 · 기능: F6, F7
-화면정의서: F-06, F-07, F-08 (docs/screen-definition/screen-definition-v1.md)
+화면정의서: F-06, F-07, F-08 (docs/screen-definition/screen-definition.md)
 
 List 보기의 가운데 목록. 기록을 표로 펼쳐 놓고 그룹·기간·검색으로 거르고, 체크해서 한꺼번에 옮기거나 지운다. Space에서는 그룹 창 목록(screens/04-planet-panel.md)이 이 역할을 한다.
 
