@@ -21,7 +21,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 - 웹(Vercel)에는 `WORKER_URL`(Render 주소)과 같은 `WORKER_SECRET`을 넣는다 (웹 담당)
 - 내 컴퓨터에서 이미지 확인: `docker build -t spacelog-worker apps/worker` → `docker run -e WORKER_STORE=memory -e WORKER_SECRET=test -p 8000:8000 spacelog-worker` → http://localhost:8000/health
 - 시스템 프로그램이 필요한 패키지를 더하면 `Dockerfile`의 apt 목록도 함께 고친다
-- 무료 플랜 한계: 15분 요청이 없으면 잠들고 깨어나는 데 30초~1분 걸린다. 웹은 5초만 기다리므로 그 사이 가공 요청은 실패하고 기록은 queued로 남는다 (아래 '재처리'가 생기기 전에는 다시 처리되지 않는다). 메모리 512MB
+- 무료 플랜 한계: 15분 요청이 없으면 잠들고 깨어나는 데 30초~1분 걸린다. 웹은 응답을 돌려준 뒤(after) 최대 60초까지 기다린다(apps/web/src/shared/api/worker.ts). 그래도 놓친 기록은 아래 '재처리'로 다음에 켜질 때 처리된다. 메모리 512MB
 
 # 처리 흐름
 1. apps/web에서 가공 요청 수신. X-Worker-Secret 헤더가 다르면 거부
@@ -64,7 +64,8 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 - Supabase 저장이 먼저, Qdrant 저장은 그 다음. Qdrant에만 있는 데이터를 만들지 말 것
 
 # 재처리
-- 주기적으로 오래 queued 또는 processing인 기록을 찾아 다시 처리. deleting인 기록은 가공 대상에서 뺀다
+- 지금: 가공 서버가 켜질 때(잠에서 깰 때 포함) 2분 넘게 queued·processing인 기록을 오래된 것부터 20개까지 다시 처리한다 (main.py lifespan → pipeline.reprocess_stale, config.STALE_MINUTES·STALE_LIMIT). 시작과 /health를 막지 않게 따로 돌린다. deleting인 기록은 대상이 아니다
+- 주기적 재처리(켜져 있는 동안 몇 분마다)는 아직 없다 [확인 필요: 백그라운드 실행 방식]
 - 같은 기록을 여러 번 처리해도 결과가 같아야 한다 (멱등성)
 
 # 파일 규칙

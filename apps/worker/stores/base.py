@@ -77,6 +77,13 @@ class RecordStore(Protocol):
         """deleting인 기록은 바꾸지 않는다."""
         ...
 
+    def list_stale(self, older_than_minutes: int, limit: int) -> list[str]:
+        """queued·processing인 채로 older_than_minutes분보다 오래된 기록 id. 오래된 것부터 limit개까지.
+
+        가공 요청을 놓쳤거나(서버가 잠든 사이 등) 처리 중에 서버가 꺼진 기록을 다시 처리할 때 쓴다.
+        """
+        ...
+
     def set_embedding_model(self, record_id: str, model: str) -> None:
         """벡터를 만든 임베딩 모델을 남긴다 (Qdrant 재생성 때 확인). deleting인 기록은 바꾸지 않는다."""
         ...

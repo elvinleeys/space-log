@@ -210,3 +210,31 @@ def test_두_번_처리해도_결과가_같다(store, index):
     store.records["r1"].status = "queued"
     process_record("r1", store, index)
     assert index.saved["r1"] == first and store.records["r1"].status == "done"
+
+
+def _age(store, record_id, minutes):
+    from datetime import UTC, datetime, timedelta
+
+    store.created_at[record_id] = datetime.now(UTC) - timedelta(minutes=minutes)
+
+
+def test_오래_멈춘_queued_processing만_오래된_것부터_찾는다(store):
+    store.add(record(record_id="old", status="queued"))
+    store.add(record(record_id="older", status="processing"))
+    store.add(record(record_id="new", status="queued"))
+    store.add(record(record_id="done", status="done"))
+    store.add(record(record_id="del", status="deleting"))
+    for rid, m in (("old", 10), ("older", 30), ("done", 30), ("del", 30)):
+        _age(store, rid, m)
+    assert store.list_stale(2, 20) == ["older", "old"]
+    assert store.list_stale(2, 1) == ["older"]
+
+
+def test_켜질_때_멈춘_기록을_다시_처리해_done으로_만든다(store, index):
+    store.add(record(record_id="stuck", status="queued"))
+    store.add(record(record_id="fresh", status="queued"))
+    _age(store, "stuck", 10)
+    assert pipeline.reprocess_stale(store, index) == 1
+    assert store.records["stuck"].status == "done"
+    # 방금 들어온 기록은 웹 요청이 곧 처리하므로 건드리지 않는다
+    assert store.records["fresh"].status == "queued"
