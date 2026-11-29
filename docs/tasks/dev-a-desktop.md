@@ -24,7 +24,7 @@
 - [ ] A11. 실제 서버 연결: 가짜 응답(`shared/api/mock.ts`)을 실제 구현으로 교체
   - 된 것: 저장을 실제 서버로 보내는 통로 (화면 → IPC → `src/main/collect` → `collectRecord`, 토큰은 `accessToken()`). 개발용 스위치 `VITE_SPACELOG_REAL_API=1`로만 켠다
   - 그룹 만들기 API는 생김: `POST /api/groups` (이름만 받고 색은 서버가 정한다, 같은 이름은 409 `GROUP_NAME_TAKEN`). 그룹 목록 API가 오면 함께 붙인다
-  - 기다리는 것 (웹 API): 그룹 목록, 기록 상태 조회. 생기면 `shared/api/real.ts`에 더하고 스위치를 없앤다 (업로드 완료 알림은 웹에 구현됨)
+  - 조회 API도 생김: 그룹 목록 `GET /api/groups`, 기록 상태 `GET /api/records/{id}` (처리 상태·오류 메시지·추천 그룹). 남은 것: `shared/api/real.ts`에 셋을 붙이고 스위치와 가짜 응답을 없앤다. 그룹 색은 이름(`blue` 등)으로 오므로 색상 코드로 바꿔 칠한다
 
 ## 다른 담당과 맞물리는 곳
 - 웹 B3의 수집 API가 있어야 실제 저장이 된다. API 완성 전에는 함께 정한 요청·응답 타입으로 개발한다

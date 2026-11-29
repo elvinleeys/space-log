@@ -1,11 +1,13 @@
+// GET /api/groups — 내 그룹 목록 (수집앱 저장 창의 그룹 선택)
 // POST /api/groups — 그룹 만들기 (수집앱 저장 창의 '새 그룹 만들기')
-// 이름만 받는다. 색은 '새 그룹으로 옮기기'와 같은 규칙으로 돌려 쓴다 (색·모양 고르기는 그룹 관리 화면 B7)
+// 만들기는 이름만 받는다. 색은 '새 그룹으로 옮기기'와 같은 규칙으로 돌려 쓴다 (색·모양 고르기는 그룹 관리 화면 B7)
 import {
   API_ERROR_STATUS,
   validateGroupName,
   type ApiErrorBody,
   type ApiErrorCode,
   type CreateGroupResponse,
+  type ListGroupsResponse,
 } from '@space-log/shared';
 import { nextGroupColor } from '@/entities/group';
 import { getAuthedClient } from '@/shared/api/supabase/server';
@@ -14,6 +16,26 @@ const errorResponse = (code: ApiErrorCode, message: string) =>
   Response.json({ error: { code, message } } satisfies ApiErrorBody, {
     status: API_ERROR_STATUS[code],
   });
+
+export async function GET(request: Request) {
+  const authed = await getAuthedClient(request);
+  if (!authed) return errorResponse('UNAUTHORIZED', '로그인이 필요해요');
+
+  // RLS로 본인 그룹만 조회된다. 열과 정렬은 웹 홈(views/home/api/listGroups.ts)과 같게 둔다
+  const { data, error } = await authed.supabase
+    .from('record_group')
+    .select('group_id, name, color, shape, is_default')
+    .order('created_at')
+    .returns<ListGroupsResponse['groups']>();
+  if (error || !data)
+    return internalError('그룹 목록 조회', error, '그룹을 불러오지 못했어요');
+
+  // 만든 순서, '분류 안 된 기록'은 맨 아래
+  const groups = [...data].sort(
+    (a, b) => Number(a.is_default) - Number(b.is_default),
+  );
+  return Response.json({ groups } satisfies ListGroupsResponse);
+}
 
 export async function POST(request: Request) {
   const authed = await getAuthedClient(request);
@@ -56,10 +78,14 @@ export async function POST(request: Request) {
   });
 }
 
-function internalError(step: string, error: unknown) {
-  console.error(`[POST /api/groups] ${step} 실패:`, error);
+function internalError(
+  step: string,
+  error: unknown,
+  message = '그룹을 만들지 못했어요',
+) {
+  console.error(`[/api/groups] ${step} 실패:`, error);
   return errorResponse(
     'INTERNAL_ERROR',
-    '그룹을 만들지 못했어요. 잠시 후 다시 시도해 주세요',
+    `${message}. 잠시 후 다시 시도해 주세요`,
   );
 }
