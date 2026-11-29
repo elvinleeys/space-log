@@ -12,6 +12,11 @@
 - `docs/design/README.md`에 캡처 `-390` 규칙, 에셋 이름 규칙(2-1절), `screen-map.md`·`tokens.md`·`assets/` 표 행 추가 (커밋 전)
 - 새 `spacelog-prototype.html`(22MB) 오류 점검 후 `docs/design/`에 덮어씀: 이미지 38·svg 68·스크립트 8(3D 엔진 포함), Space 전환·행성·Tweaks ①~④·붙여넣기 동작 확인 (커밋 전)
 - 기록 넣기 붙여넣기: 링크·붙여넣은 글을 메모 칸이 아니라 파일 목록 별도 항목으로 담기로 정하고 `screen-definition.md` F-17·F-11·5절 12번·7절에 반영, 붙여넣은 글은 개발팀이 반려해도 된다고 명시, 캡처 7장 교체 (커밋 전)
+- `screen-definition.html`을 새로 받지 않고 직접 md와 같은 내용(붙여넣은 글 3곳, F-17 범례·흐름·규칙·문구, F-11 `담은 글`, 7절 행)으로 고침
+- `design.md`·`docs/spec/screens/05-add-record.md`의 "메모 칸에 링크" 옛 문구를 링크·붙여넣은 글 별도 항목으로 수정
+- 새 `spacelog-login.html`(번쩍임 수정)을 열어 정상 확인 후 `docs/design/`에 덮어씀. 사용자가 번쩍임 없음을 확인함
+- `origin/develop`을 합치고(충돌 없음) lint·test(27개 파일 198개 통과) 후 브랜치를 푸시해 PR #149를 `develop`으로 생성, `Closes #112` 연결
+- 이슈 #112용 로컬 커밋 4개: `e44ea9e`(화면정의서·캡처·에셋), `9c4cce7`(기록 문서), `377e6ce`(붙여넣기 문구), `8974e9e`(로그인 시안)
 
 ### 막힌 곳
 - ④ P0 최종 제안의 시안 html·캡처가 아직 없어 `screen-definition.md` F-17의 ④ 칸은 흐름 설명만 있고 캡처 링크가 없음 (`docs/screen-definition/screen-definition.md:688`) → 디자인팀이 새 `spacelog-prototype.html`과 `f17-add-4.jpg` 업로드 필요 → 해결: 새 프로토타입과 캡처 107장(`f17-add-1~4`, `f17-memo-4` 포함)을 저장소에 반영
@@ -22,9 +27,9 @@
 - 390 캡처·f25는 250×540(폭 390 화면을 줄인 크기)이라 본문 글자가 작게 보임 (`docs/screen-definition/images/f01-list-390.jpg`) → 개발자에게 이 크기로 충분한지 확인 필요
 - `screen-definition.md`가 이미지를 48장만 링크하고 390·N 캡처 59장은 파일 이름만 적혀 있어 클릭해도 안 열림 → md에 이미지 링크로 바꿀지 결정 필요
 - 데스크톱 앱 명세 `docs/spec/screens/01-desktop-collector.md:34`는 "URL·메모·클립보드 글은 추천하지 않는다"인데 웹 기록 넣기는 링크·글도 추천 흐름을 탐 (`screen-definition.md` 5절 12번) → 개발자에게 웹·데스크톱을 맞출지 확인 필요
-- 행성 이미지는 요청한 2배율이 아니라 원본 크기(640~1672px)이고 svg는 없음 → 개발자에게 안내 코멘트 필요(원본으로 충분한지, 2배율 시기)
-- `design.md`·`docs/spec/screens/05-add-record.md`에 "메모 칸에 링크를 붙여 넣어도 된다"는 옛 문구가 남음 (`05-add-record.md:8`) → 링크·글 별도 항목 결정에 맞춰 수정 필요
-- 새로 받는 `screen-definition.html`에 오늘 md 반영(붙여넣은 글 3곳, F-17 범례·흐름, F-11 `담은 글`, 7절 새 행)이 들어갔는지 확인 필요 → 오면 확인
+- 행성 이미지는 요청한 2배율이 아니라 원본 크기(640~1672px)이고 svg는 없음 → 개발자에게 안내 코멘트 필요(원본으로 충분한지, 2배율 시기) → 해결: PR #149 본문 `개발자 확인 사항`에 적음(개발자 응답은 대기 중)
+- `design.md`·`docs/spec/screens/05-add-record.md`에 "메모 칸에 링크를 붙여 넣어도 된다"는 옛 문구가 남음 (`05-add-record.md:8`) → 링크·글 별도 항목 결정에 맞춰 수정 필요 → 해결: 두 문서의 옛 문구를 수정해 커밋 `377e6ce`에 반영
+- 새로 받는 `screen-definition.html`에 오늘 md 반영(붙여넣은 글 3곳, F-17 범례·흐름, F-11 `담은 글`, 7절 새 행)이 들어갔는지 확인 필요 → 오면 확인 → 해결: 새로 받지 않기로 하고 같은 문장을 `screen-definition.html`에 직접 넣어 PR #149에 포함
 - 리마인드 추가 화면에도 붙여넣기 수정이 같이 적용됐다고 보고됨 → 팀원이 제작 중이라 겹치지 않는지 확인 필요
 
 ### 실패한 접근
@@ -51,3 +56,7 @@
 - 개발자에게 전달: 행성은 원본 크기(2배율은 추후), svg 없음, jpg는 기본 행성만, 390 캡처 크기, 붙여넣은 글은 반려 가능, 데스크톱·웹 추천 차이
 - 내일 중간 점검 회의에서 P1·P2 우선순위와 일정 논의(저장소에는 P2 정의가 없음, P1은 `docs/tasks/dev-b-web.md` B13~B15)
 - `git merge origin/develop`은 develop보다 46개 커밋 뒤처져 있어 PR 전에 필요
+- PR #149(`develop` 대상)는 팀 합의 전까지 머지되지 않게 팀원에게 리뷰·확인을 요청하고, 개발자 확인 사항(행성 원본 크기·svg 없음, 붙여넣은 글 반려 가능, 데스크톱·웹 추천 차이, 390 캡처 크기, 에셋 62MB 용량) 응답을 기다림 (`docs/git.md`: docs 수정은 팀 합의 후 PR, 리뷰 없이 누구나 머지 가능)
+- PR #149가 머지되면 로컬 브랜치를 정리하고 #112가 닫혔는지, 보드에서 Done으로 갔는지 확인
+- 위 "다음 할 일" 중 `git merge origin/develop`, `design.md`·`05-add-record.md` 문구 수정, `screen-definition.html` 반영, PR 생성은 완료됨
+- 남은 결정: `screen-definition.md`가 이미지를 48장만 링크하는 문제(390·N 캡처 링크화), F-17·F-11 `[수정]` 표시와 7절 설명 문장 정리, 리마인드 화면 겹침 확인(팀원)
