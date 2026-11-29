@@ -1,40 +1,3 @@
-## 2026-11-27
-
-### 오늘 한 일
-- 가공 서버 FastAPI 전환 문서와 develop 브랜치 전략 Git 규칙(docs/git.md) 머지 (#15)
-- Prettier·ESLint 설정, Claude 코드 수정 시 자동 포맷 hook, 세션 시작 상태 hook 추가 및 main 단일 브랜치 전략으로 변경 머지 (#17)
-- GitHub develop 브랜치 생성 후 삭제, 저장소에는 main만 유지
-- /handoff·/daily 스킬 추가 PR 생성 (#18)
-- /log 위임로그 양식을 목표·프롬프트·결과·검증·수정·배운점으로 변경 (#20)
-- README AI 사용 지도를 스킬 표·훅 표로 정리 (#22, #24)
-- plan 승인 시 본인 담당 이슈를 보드 In progress에 만드는 plan-issue hook, /issue 스킬, issue_적용방법.md·작업지침서.md 추가 (#24)
-- PR 템플릿 Closes 칸·docs/git.md 이슈 연결 규칙 추가, PR 머지 시 이슈 Done 이동 확인 (#28)
-- main(배포)·develop(개발 통합, 기본 브랜치)·hotfix 전략과 GitHub ruleset 적용, PR 승인 필수 해제 (#34, #37)
-- 팀 문서 변경 PR 반영: 검색 제외 설정(#21), 적용방법.md 삭제(#25), AI 정리글 양식(#33), 기록 삭제 절차·연관 기록(#35)
-- Supabase CLI 3.4.0 루트 devDependency 고정 (#41)
-- 기록 생성 API POST /api/records와 로컬 Supabase 기본 테이블·RLS·records 버킷 (#43)
-- 기록 1개에 파일 최대 10개(record_file), 화면 이름 '제목1…', 큰 jpg·png 클라이언트 축소 함수 (#45)
-
-### 막힌 곳
-- PR #18(/handoff·/daily 스킬) 머지 대기 → 팀원 1명 승인 필요 → 해결: 머지됨 (#18)
-- main 브랜치 보호 규칙(직접 push 금지·PR 승인 필수) 적용 여부 보류 → 팀 결정 필요 → 해결: main·develop ruleset 적용(삭제·강제 푸시 금지, PR 필수), 승인 필수는 해제 (#34, #37)
-- 가공 서버 백그라운드 실행 방식과 동시 처리 개수 미정(docs/open-questions.md) → 팀 결정 필요
-- 가공 서버 요청 형식 POST {WORKER_URL}/process { record_id }는 잠정(apps/web/src/lib/worker.ts) → apps/worker Pydantic 모델 정할 때 확정 필요
-- compressImageIfNeeded 실제 이미지 축소는 브라우저 Canvas가 필요해 자동 테스트 못 함 → 웹 기록 넣기 화면 연결 때 실제 큰 이미지로 확인 필요
-- 쿠키 세션 로그인 경로(getAuthedClient) 미확인 → 웹 구글 로그인(B2) 구현 후 확인
-- 데스크톱 수집 화면(screens/01)의 여러 파일 넣기 동작과 API 응답 형식 변경(files·uploads 배열) → 데스크톱 담당 확인 필요
-- AI 그룹 추천 '버튼 + 가공 후' 방식이 PRD 원칙 1과 다름 → PRD 작성자 합의 필요(docs/open-questions.md)
-
-### 다음 할 일
-- PR #18 리뷰 요청 후 머지
-- 이슈 #1 기획 및 설문조사 준비 진행
-- apps/web Next.js·Tailwind 설치 시 .prettierrc.json의 tailwindStylesheet 경로 확인(src 폴더 미사용 시 ./apps/web/app/globals.css)과 eslint.config.mjs에 eslint-config-next 추가
-- main 브랜치 보호 규칙 적용 여부를 팀과 결정
-- 업로드 완료 알림 API: 모든 record_file이 Storage에 있을 때만 queued로 바꾸고 가공 요청 (dev-b-web.md B3 남은 항목)
-- 웹 구글 로그인·첫 로그인 기본 그룹·데스크톱 로그인 콜백 (B2)
-- 데스크톱 담당에게 POST /api/records 요청·응답 형식(packages/shared create-record.ts) 공유
-- 팀원 안내: develop 받은 뒤 npx supabase migration up
-
 ## 2026-11-28
 
 ### 오늘 한 일
@@ -147,3 +110,35 @@
 - Qdrant 다음 단계: 챗봇 검색(B11, 질문 임베딩 + user_id·제외 그룹 필터), 연관 기록, 이미 done인 기록 벡터 채우기(재가공), 주기적 재처리
 - Vercel·Render 재배포 후 확인: 멈춘 기록 6개 done, Render 잠든 상태에서 저장 → `POST /process 202` → done → Qdrant 점 (이슈 #142)
 - 팀 안내: 비밀값은 채팅에 붙이지 말고 `****`로 가리기 (/prompt가 비밀값 든 prompt는 건너뜀)
+
+## 2026-11-30
+
+### 오늘 한 일
+- 홈 빈 상태 N1·N3·N5·N7(hasAnyRecord, '분류 안 된 기록' 숨김, 이번 주 안내 토스트, 물어보기 말풍선)과 웹 기록 넣기 창 features/add-record (#154 머지, 이슈 #147)
+- 새 디자인 기준 반영: 그룹 색 sky·gray·red(migration 20261130100000, 호스팅 적용), 토스트 하단 76px·말풍선 위·body 포털, 기록 넣기 F-17 ④(링크·글 항목, 뒤로 가기로 닫기), 명세 03·05·06·08 (#159 머지, 이슈 #157)
+- 그룹을 고르면 [전체 보기 | 그룹별 보기] 숨김, 토스트가 Space 버튼(목록 창 안)에서도 화면 기준 자리에 뜨게 수정 (#159)
+- 홈 Space 보기: three.js 엔진(widgets/space-view/lib/engine.ts), 행성·기록 점·우주인, 착륙·E·검색 결과·빈 상태, 보기 기억 쿠키, record_group.shape migration 20261130120000(호스팅 적용) (#164 머지, 이슈 #162)
+- Space 그룹 창(이름·기간 칩·체크 이동/삭제·수정·합치기·삭제), 새 그룹 만들기(NewGroupForm), 비행 안내 키 칸, features/manage-group·shared/api/removeRecords (#164)
+- 이미지 용량 검토: Cloudinary 대신 쓰는 크기로 미리 줄인 파일 + /space 장기 캐시 권장 (코드 변경 없음)
+- PR #156(11-29 daily 기록) 머지 확인, 로컬 브랜치 정리
+
+### 막힌 곳
+- 형식·크기 초과 파일 안내 방식이 화면정의서에서 미정 (지금은 빨간 글자로 넣기 막음, docs/spec/screens/05-add-record.md [확인 필요]) → 디자인 담당 결정
+- Space 처리 중 기록 표시·휴대폰 이동 방식은 시안대로 두고 [확인 필요] 유지 (docs/spec/screens/03-space.md) → 디자인 담당 결정
+- design.md와 tokens.md 값 차이(로딩 점 1s/0.15s vs 1.2s/0.16s, 글자·모서리 단계), tokens.md에 없는 panel-left-open·close 아이콘 (PR #159에 질문) → 디자인 담당 답변
+
+### 실패한 접근
+- 시안 엔진처럼 행성 색을 canvas `ctx.filter`로 칠하려 함 → Safari(macOS)가 canvas filter를 지원하지 않아 미리 칠한 webp 파일로 바꿈 (apps/web/src/widgets/space-view/lib/engine.ts)
+- 이름표를 Tailwind `-translate-x-[9999px]`로 숨긴 뒤 style.transform으로 위치를 씀 → Tailwind v4 translate 속성과 transform이 함께 적용돼 화면 밖에 남음 (engine.ts 이름표) → style.transform으로만 숨김
+- 기록 넣기 뒤로 가기를 deps가 있는 useEffect popstate 리스너로 처리 → Next가 popstate를 먼저 처리하며 리렌더해 리스너가 빠져 창이 안 닫힘 (apps/web/src/views/home/ui/HomeActions.tsx) → 저장 후 동작을 ref로 읽고 deps를 seed만
+- 토스트를 tokens.md 문구대로 기간 바 아래로 옮김 → 일반 토스트는 시안상 하단이라 사용자 지적 (apps/web/src/shared/ui/Toast.tsx) → 하단 76px로 되돌림
+- `npx supabase db push` → `failed to connect to postgres: ... dial error (connect ECONNREFUSED 127.0.0.1:54322)` (CLI 3.4.0 기본 대상이 로컬, supabase/migrations/20261130100000_group_color.sql 적용 중) → `--remote` 붙여 실행
+- 새 그룹 색상 칸에 그룹 창 머리 썸네일 비율을 그대로 씀 → 고리가 옆 칸에 닿고 탐사선이 원 밖으로 나감 (apps/web/src/entities/group/ui/PlanetThumb.tsx) → 시안 npLooks 값의 swatch 비율 추가
+
+### 다음 할 일
+- 이미지 최적화: 행성·우주인을 쓰는 크기로 미리 줄인 파일(3D 512px·썸네일 96px)과 next.config headers로 /space 장기 캐시
+- B7 남은 것: 목록 창 그룹 행 메뉴(…·꾹 누르기), 끌어다 놓아 그룹에 넣기
+- B10 기록 상세(그룹 창 기록 줄 '>' 연결), B9 빠른 분류 카드, B11 챗봇
+- 저장 창 AI 그룹 추천(2순위)을 붙일 때 준비 화면 문구를 '알맞은 그룹을 찾고 있어요'로
+- 시험으로 넣은 유튜브 링크가 '처리 실패' → 가공 서버(Render) 영상 자막 처리 원인 확인
+- 그룹 창은 그룹 기록 200개까지만 불러옴 → 기록이 많은 그룹의 개수 표시 보완
