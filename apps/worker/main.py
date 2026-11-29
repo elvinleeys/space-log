@@ -21,6 +21,7 @@ from schemas import (
 from stores.base import RecordStore
 
 logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Spacelog 가공 서버")
 
@@ -38,8 +39,20 @@ def get_store() -> RecordStore:
 
 @lru_cache
 def get_index() -> VectorIndex:
-    # Qdrant 구현이 생기면 여기서 고른다
-    return NullIndex()
+    """QDRANT_URL이 있으면 Qdrant에 저장하고, 없으면 저장하지 않는다 (Qdrant 없이 로컬에서 띄울 때)."""
+    url, api_key = config.qdrant_credentials()
+    if not url:
+        logger.warning("QDRANT_URL이 없어 벡터를 저장하지 않음 (NullIndex)")
+        return NullIndex()
+    if not config.embedding_api_key():
+        # 키 값은 남기지 않는다. 이 상태로 가공하면 임베딩 단계에서 failed가 된다
+        logger.warning("QDRANT_URL은 있는데 임베딩 키가 없음 (EMBEDDING_API_KEY)")
+    from qdrant_client import QdrantClient
+
+    from ai.embed import embed_texts
+    from index.qdrant import QdrantIndex
+
+    return QdrantIndex(QdrantClient(url=url, api_key=api_key or None), embed_texts)
 
 
 def require_secret(x_worker_secret: str | None = Header(default=None)) -> None:

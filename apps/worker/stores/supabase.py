@@ -106,6 +106,9 @@ class SupabaseStore:
     def set_analysis_status(self, record_id: str, status: str) -> None:
         self._update_record(record_id, {"analysis_status": status})
 
+    def set_embedding_model(self, record_id: str, model: str) -> None:
+        self._update_record(record_id, {"embedding_model": model})
+
     def _update_record(self, record_id: str, values: dict) -> None:
         (
             self.client.table("information_record")

@@ -17,7 +17,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 # 배포
 - Render의 Web Service(Docker, Free)에 올린다. 이미지는 `Dockerfile`로 만든다 (Tesseract 한국어·영어, cairo 포함)
 - Render 설정: 저장소 https://github.com/elvinleeys/space-log (공개 주소로 연결, 자동 배포 없음 → 'Manual Deploy'), 브랜치 main, Root Directory `apps/worker`, Health Check Path `/health`
-- Render 환경변수: `WORKER_SECRET`(운영용 값, 로컬과 다르게), `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. AI를 쓰게 되면 `AI_PROVIDER`·`AI_API_KEY`. 값은 Render 화면에만 넣는다
+- Render 환경변수: `WORKER_SECRET`(운영용 값, 로컬과 다르게), `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. AI를 쓰게 되면 `AI_PROVIDER`·`AI_API_KEY`. 벡터 색인은 `QDRANT_URL`·`QDRANT_API_KEY`·`EMBEDDING_API_KEY` (`EMBEDDING_MODEL`은 기본값, 웹과 같게). 값은 Render 화면에만 넣는다
 - 웹(Vercel)에는 `WORKER_URL`(Render 주소)과 같은 `WORKER_SECRET`을 넣는다 (웹 담당)
 - 내 컴퓨터에서 이미지 확인: `docker build -t spacelog-worker apps/worker` → `docker run -e WORKER_STORE=memory -e WORKER_SECRET=test -p 8000:8000 spacelog-worker` → http://localhost:8000/health
 - 시스템 프로그램이 필요한 패키지를 더하면 `Dockerfile`의 apt 목록도 함께 고친다
@@ -54,6 +54,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 - [확인 필요: 백그라운드 실행 방식과 동시 처리 개수. BackgroundTasks, 프로세스 풀, DB의 queued 상태를 대기열로 쓰는 방식 중 선택]
 
 # Qdrant 규칙
+- 구현: index/qdrant.py, 임베딩은 ai/embed.py. `QDRANT_URL`이 있으면 main.get_index가 Qdrant를 고르고, 없으면 저장하지 않는 index/null.py (컬렉션·차원·payload 색인은 docs/database.md Qdrant)
 - 기록 1개에서 벡터가 여러 개 나온다. 벡터 식별값을 기록 식별값과 같게 쓰지 말 것
 - payload 필수: user_id, record_id, group_id, vector_kind(summary 또는 chunk). chunk는 chunk_index도 저장
 - group_id는 Qdrant에 저장하기 직전에 DB에서 현재 값을 다시 읽어 넣는다 (가공 중 그룹이 바뀌어도 옛 값이 들어가지 않게)
@@ -79,7 +80,5 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 # 미정 — 구현 전에 사용자에게 선택지를 주고 물어볼 것
 - 재시도 방식, 원문을 가져올 수 없는 링크(인스타그램, 유료 기사) 처리
 - 자막이 없는 영상의 음성 변환 방법, 영상 길이 제한
-- 요약본 벡터와 원문 조각 벡터를 둘 컬렉션 구성 (하나 또는 둘)
 - 요약본이 없는 하이라이트·메모의 벡터 재료
 - 메모도 요약할지
-- 임베딩 모델 이름을 웹과 함께 쓰는 설정 위치

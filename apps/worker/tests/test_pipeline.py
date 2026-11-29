@@ -16,6 +16,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 class RecordingIndex:
     """받은 조각을 기억하는 가짜 벡터 저장. 실제처럼 기존 조각을 지우고 새로 넣는다."""
 
+    embedding_model = "test-embedding"
+
     def __init__(self):
         self.saved: dict[str, list[Chunk]] = {}
         self.group_ids: dict[str, str] = {}
@@ -54,6 +56,8 @@ def test_메모_기록은_queued에서_processing을_거쳐_done이_된다(store
     assert store.history["r1"] == ["processing", "done"]
     assert [c.text for c in index.saved["r1"]] == ["메모 본문"]
     assert index.saved["r1"][0].file_id is None
+    # 벡터를 만든 모델을 DB에 남긴다
+    assert store.embedding_models["r1"] == "test-embedding"
 
 
 def test_없는_기록과_가공_대상이_아닌_상태는_건드리지_않는다(store, index):

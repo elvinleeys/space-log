@@ -43,6 +43,8 @@ def process_record(record_id: str, store: RecordStore, index: VectorIndex) -> No
             logger.info("record %s: 가공 중 삭제되어 멈춤", record_id)
             return
         index.replace_chunks(current, chunks)
+        if index.embedding_model:
+            store.set_embedding_model(record_id, index.embedding_model)
         store.set_status(record_id, "done")
     except ProcessingError as e:
         store.set_status(record_id, "failed", str(e))

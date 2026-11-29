@@ -26,7 +26,14 @@ function table() {
   return q;
 }
 
+let qdrantError: unknown = null;
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@/shared/api/qdrant', () => ({
+  deleteRecordVectors: async (ids: string[]) => {
+    calls.push(`qdrant:${ids.join(',')}`);
+    if (qdrantError) throw qdrantError;
+  },
+}));
 vi.mock('@/shared/api/supabase/server', () => ({
   RECORDS_BUCKET: 'records',
   createSessionClient: async () => ({ from: table }),
@@ -47,6 +54,7 @@ const { deleteRecords } = await import('./deleteRecords');
 beforeEach(() => {
   calls.length = 0;
   storageError = null;
+  qdrantError = null;
   rows = [
     { record_id: ID1, record_file: [{ file_path: 'u/r1/a.pdf' }] },
     { record_id: ID2, record_file: [] },
@@ -54,13 +62,25 @@ beforeEach(() => {
 });
 
 describe('기록 지우기', () => {
-  it('deleting 표시 → Storage 파일 → DB 순서로 지운다', async () => {
+  it('deleting 표시 → Qdrant 벡터 → Storage 파일 → DB 순서로 지운다', async () => {
     expect(await deleteRecords([ID1, ID2])).toEqual({ ok: true, deleted: 2 });
     expect(calls).toEqual([
       'select',
       'update:deleting',
+      `qdrant:${ID1},${ID2}`,
       'storage:u/r1/a.pdf',
       'delete',
+    ]);
+  });
+
+  it('Qdrant 삭제가 실패하면 Storage·DB를 지우지 않고 deleting으로 남긴다', async () => {
+    qdrantError = new Error('qdrant down');
+    const res = await deleteRecords([ID1, ID2]);
+    expect(res.ok).toBe(false);
+    expect(calls).toEqual([
+      'select',
+      'update:deleting',
+      `qdrant:${ID1},${ID2}`,
     ]);
   });
 
