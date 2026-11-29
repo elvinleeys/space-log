@@ -186,3 +186,27 @@
 - 검증: Chrome으로 로컬·호스팅에서 가입·로그인·로그아웃·중복 이메일·next 복귀, 로컬 Mailpit 재설정 링크로 새 비밀번호까지, 가짜 데스크톱 스크립트로 코드·토큰·Bearer 저장 201·갱신, 시안과 계산된 스타일 비교, Vitest 145개
 - 수정: 콜백이 localhost로 보내 세션 쿠키가 빠지던 버그, 로그아웃 뒤 만료 안내가 뜨던 버그, Roboto 미적용 버그 수정, 사용자 지적으로 보조 버튼 호버 밑줄 제거와 손가락 커서 추가, 호스팅 시험 계정 삭제
 - 배운점: 시안 HTML의 글꼴 이름이 묶음 안 글꼴과 달라 운영체제 글꼴로 보일 수 있어, 시안 비교는 글꼴을 맞춘 뒤 계산된 스타일로 해야 한다
+
+### 데스크톱·웹 로그인 연동 계획과 업로드 완료 API (#111, #118)
+- 목표: 가공 서버가 호스팅에서 `permission denied for table information_record`로 멈춘 문제(#111)를 마무리하고, 데스크톱 로그인까지 맡아 Windows·macOS 설치본이 실제 웹으로 로그인·저장하게 함
+- 프롬프트: "데스크톱앱의 로그인 연동과 웹 로그인 연동이 가능하게 할 작업 계획을 보고하시오 … windows os와 mac os 2개 모두를 지원하니 … 반영하시오", "mac os는 코드 수정이 필요할 때만 고려하고 test에는 적용하지 않는다 … 임시 아이디를 생성하여 확인한다"
+- 결과: 권한 migration이 호스팅에 미적용인 것을 찾음(사용자가 db push), POST /api/records/{id}/uploaded + 오류 코드 RECORD_NOT_FOUND·UPLOAD_INCOMPLETE (#119), 데스크톱 웹 주소를 빌드 때 넣는 MAIN_VITE_WEB_URL (#120)
+- 검증: 라우트 테스트 4개 포함 Vitest 164개·린트·데스크톱 typecheck·build, 빌드 결과물에 주소가 들어가는지 확인
+- 수정: 운영 DB db push는 자동 권한 검사가 막아 사용자가 직접 실행, macOS 확인 항목은 사용자 지시로 문서 안내로만 바꿈
+- 배운점: migration이 머지돼도 호스팅 DB에는 따로 push해야 적용되니, `supabase migration list --remote`로 먼저 확인한다
+
+### Vercel 웹 빌드 실패 수정 (#123)
+- 목표: main을 Vercel에 배포할 때 `next build`가 exit 1로 실패하는 원인을 찾고 고침
+- 프롬프트: "build시 발생되는데 … 무슨 문제인지 분석하고 어떻게 해결할지 계획을 세워줘", 추가 로그 "16 packages are looking for funding … 이 또한 반영해서 검토해주시오"
+- 결과: Vercel이 apps/web에서만 npm install을 해서 루트 devDependency(typescript·vitest)가 빠지고, 웹 테스트 파일 타입 검사에서 `Cannot find module 'vitest'`로 실패하는 것을 재현. apps/web devDependencies에 두 패키지 추가 (#123)
+- 검증: 임시 폴더에서 apps/web만 `npm ci` → `npm run build`로 수정 전 실패·수정 후 성공 확인, 배포 성공
+- 수정: npm install이 섞은 package-lock.json의 peer 줄 변경을 빼고 apps/web 두 줄만 직접 넣음
+- 배운점: npm workspaces에서 워크스페이스 폴더 안의 npm install은 그 워크스페이스 의존성만 설치한다
+
+### 배포 웹으로 데스크톱 로그인·저장 실제 확인 (#125)
+- 목표: 배포 웹(https://web-ten-delta-98.vercel.app)과 데스크톱 개발 실행으로 시험 계정 로그인·PDF 저장까지 확인
+- 프롬프트: "web.ts에 직접 두지 않고, .env 설정으로 value값을 적용할 수 있게 .env.example에 어떻게 작성할지 명시해줘", "내가 직접 확인할 수 있도록 진행방법과 임시 id 비밀번호를 알려줘"
+- 결과: apps/desktop/.env.example(MAIN_VITE_WEB_URL, 값은 사용자가 비움) (#125), 호스팅에 임시 시험 계정 생성, Vercel에 SUPABASE_SECRET_KEY가 빠진 것을 찾아 해결, PDF 기록 queued까지 확인 후 기록 삭제
+- 검증: 배포 API에 가짜 코드를 보내 500(키 없음)인 것 확인, 사용자가 데스크톱 로그인 성공 확인, 호스팅 DB·Storage에서 PDF 크기 257,635바이트 일치·queued 확인
+- 수정: .env.production 커밋을 block-env hook이 막아 web.ts 상수로 바꿨다가, 사용자 요청으로 .env.example 방식으로 되돌림. Electron 실행 파일이 없어 `node node_modules/electron/install.js`로 내려받음
+- 배운점: 공개키만 쓰는 화면이 동작해도 비밀키 환경변수 누락은 드러나지 않으니, 비밀키를 쓰는 API를 따로 찔러 확인한다

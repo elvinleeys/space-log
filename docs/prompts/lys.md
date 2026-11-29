@@ -239,3 +239,131 @@
 > 별도 터미널에서 로그인했고 대시보드 설정도 바꿨어
 
 > /daily 따로 가공해야 할 사항은 handoff에 포함시키고 현재 daily 스킬로 인한 prompt 나 여러 문서 수정은 열린 PR에 포함시켜
+
+> develop 브랜치로 옮겨서 pull 받아줘
+
+> npm install 해줘
+
+> 현재 #111 issue 관련 "
+>
+> <pasted_content id="f622">
+> 실제 Supabase에 가공 서버를 붙여 보니 기록을 읽지 못함
+> permission denied for table information_record (42501)
+> 호스팅 프로젝트는 새 public 테이블에 service_role 권한을 자동으로 주지 않음
+> (desktop_login_code migration에서 명시한 것과 같은 원인)
+> 그래서 지금은 가공이 돌지 않고 기록이 모두 queued에 머묾
+> </pasted_content id="f622">
+>
+> " 이러한 문제가 발생되고 있다. 실제 c:\teamp-project_2\docs\handoff\lys.md에서도 이러한 부분을 염두해 두고 경고한것으로 보인다. desktop 앱 개발자와 논의한 결과 내가 데스크톱앱의 로그인까지  맡아서 로그인 연동을 진행하기로 했다. 실제 데스크톱앱의 로그인 연동과 웹 로그인 연동이 가능하게 할 작업 계획을 보고하시오. 추가로 데스크톱앱의 경우 windows os와 mac os 2개 모두를 지원하니 계획을 보고할 때 참고하여 반영하시오.
+
+> 웹 배포의 경우 main branch를 적용할 예정이므로, develop 브랜치로 일단 PR 올려주고, merge 이후 내가 main branch로 PR 올려서 병합한 뒤에 적용할게. main branch 배포 이후 다시 알려줄테니  일단 PR 올려줘.
+
+> 다음과 같은 error가 build시 발생되는데 "
+>
+> <pasted_content id="f622">
+> npm error Lifecycle script `build` failed with error:
+> npm error code 1
+> npm error path /vercel/path0/apps/web
+> npm error workspace @space-log/web@0.0.0
+> npm error location /vercel/path0/apps/web
+> npm error command failed
+> npm error command sh -c next build
+> Error: [BUILD_UTILS_SPAWN_1] Command "npm run build" exited with 1
+> </pasted_content id="f622">
+>
+> " 무슨 문제인지 분석하고 어떻게 해결할지 계획을 세워줘
+
+> 일단 위 내용에 대해서 물어볼테니 코드 수정은 필요없고 보고만 해줘. 내가 이해했을 때 문제의 발생원인은 apps/web 내에서 패키지 설치가 이루어져야 하는데 현재 프로젝트는 해당 패키지를 root directory인 teamp-project_2에 설치해서 문제가 발생했다는 거니?
+
+> 일단 develop branch는 merge가 되었는데, main branch의 경우 pull request가 생성 안되는데
+
+> 배포가 성공했고 https://web-ten-delta-98.vercel.app/login 으로 경로가 설정됐어
+
+> google cloud console에 승인된 Javascript 원본에는  https://web-ten-delta-98.vercel.app을 넣고 리다이렉트 URI에는  https://web-ten-delta-98.vercel.app/auth/v1/callback을 넣으면 되나? 추가적으로 web.ts에 직접 두지 않고, .env 설정으로 value값을 적용할 수 있게 .env.example에 어떻게 작성할지 명시해줘
+
+> 빈칸으로 바꾼 거 맞아, 내가 직접 확인할 수 있도록 진행방법과 임시 id 비밀번호를 알려줘
+
+> powershell에서 
+>
+> <pasted_content id="f622">
+> PS C:\WINDOWS\System32> $env:SPACELOG_WEB_URL='https://web-ten-delta-98.vercel.app'; $env:VITE_SPACELOG_REAL_API='1'; npm run dev -w apps/desktop
+> npm : 이 시스템에서 스크립트를 실행할 수 없으므로 C:\Program Files\nodejs\npm.ps1 파일을 로드할 수 없습니다. 자세한 내
+> 용은 about_Execution_Policies(https://go.microsoft.com/fwlink/?LinkID=135170)를 참조하십시오.
+> 위치 줄:1 문자:95
+> + ... en-delta-98.vercel.app'; $env:VITE_SPACELOG_REAL_API='1'; npm run dev ...
+> +                                                               ~~~
+>     + CategoryInfo          : 보안 오류: (:) [], PSSecurityException
+>     + FullyQualifiedErrorId : UnauthorizedAccess
+> PS C:\WINDOWS\System32> $env:SPACELOG_WEB_URL='https://web-ten-delta-98.vercel.app'
+> PS C:\WINDOWS\System32> $env:VITE_SPACELOG_REAL_API='1'
+> PS C:\WINDOWS\System32> npm run dev -w apps/desktop
+> npm : 이 시스템에서 스크립트를 실행할 수 없으므로 C:\Program Files\nodejs\npm.ps1 파일을 로드할 수 없습니다. 자세한 내
+> 용은 about_Execution_Policies(https://go.microsoft.com/fwlink/?LinkID=135170)를 참조하십시오.
+> 위치 줄:1 문자:1
+> + npm run dev -w apps/desktop
+> + ~~~
+>     + CategoryInfo          : 보안 오류: (:) [], PSSecurityException
+>     + FullyQualifiedErrorId : UnauthorizedAccess
+> PS C:\WINDOWS\System32> $npm run dev -w apps/desktop
+> 위치 줄:1 문자:6
+> + $npm run dev -w apps/desktop
+> +      ~~~
+> 식 또는 문에서 예기치 않은 'run' 토큰입니다.
+>     + CategoryInfo          : ParserError: (:) [], ParentContainsErrorRecordException
+>     + FullyQualifiedErrorId : UnexpectedToken
+> </pasted_content id="f622">
+>
+>  이렇게 뜨는데
+
+> 그래도 이렇게 뜨는데 
+>
+> <pasted_content id="f622">
+> vite v8.4.0 building ssr environment for development...
+> ✓ 27 modules transformed.
+> out/main/index.js  29.33 kB
+>
+> ✓ built in 74ms
+>
+> electron main process built successfully
+>
+> -----
+>
+> vite v8.4.0 building ssr environment for development...
+> ✓ 3 modules transformed.
+> out/preload/index.js  2.15 kB
+>
+> ✓ built in 34ms
+>
+> electron preload scripts built successfully
+>
+> -----
+>
+> dev server running for the electron renderer process at:
+>
+>   ➜  Local:   http://localhost:5173/
+>   ➜  Network: use --host to expose
+> error during start dev server and electron app:
+> Error: Electron uninstall
+>     at getElectronPath (file:///C:/teamp-project_2/node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js:194:19)
+>     at startElectron (file:///C:/teamp-project_2/node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js:271:26)
+>     at createServer (file:///C:/teamp-project_2/node_modules/electron-vite/dist/chunks/lib-CLhLGLN3.js:73:14)
+>     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+>     at async CAC.<anonymous> (file:///C:/teamp-project_2/node_modules/electron-vite/dist/cli.js:67:9)
+> npm error Lifecycle script `dev` failed with error:
+> npm error code 1
+> npm error path C:\teamp-project_2\apps\desktop
+> npm error workspace @spacelog/desktop@0.0.0
+> npm error location C:\teamp-project_2\apps\desktop
+> npm error command failed
+> npm error command C:\WINDOWS\system32\cmd.exe /d /s /c electron-vite dev
+> </pasted_content id="f622">
+
+> 로그인을 마쳤는데도 데스크톱앱에서는 브라우저에서 로그인을 마쳐 주세요 창이 발생하는데
+
+> 일단 로그인되는 것까지 확인했고 변경사항 PR 진행해줘
+
+> 일단 하나 pdf 파일을 보낸뒤 저장됐어요까지 확인했는데 상태를 확인해줘
+
+> 시험 계정은 남겨두고 오늘 작업한 pdf 기록은 지워줘
+
+> /daily
