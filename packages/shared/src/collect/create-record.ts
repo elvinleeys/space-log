@@ -70,6 +70,14 @@ export type ApiErrorCode =
   | 'GROUP_NAME_TAKEN'
   | 'INTERNAL_ERROR';
 
+/** GET /api/records/{id} 응답. 저장 뒤 처리 상태와 추천 그룹 확인용 */
+export interface RecordStatusResponse {
+  record: Pick<
+    InformationRecord,
+    'record_id' | 'status' | 'error_message' | 'suggested_group_id'
+  >;
+}
+
 export interface ApiErrorBody {
   error: { code: ApiErrorCode; message: string };
 }

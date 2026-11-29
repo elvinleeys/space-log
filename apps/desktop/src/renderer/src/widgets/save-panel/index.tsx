@@ -17,17 +17,22 @@ export function SavePanel({ item, onSave, onCancel }: Props) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [newGroup, setNewGroup] = useState('');
+  const [groupError, setGroupError] = useState('');
   const [sourceUrl, setSourceUrl] = useState(
     item.kind === 'highlight' ? (item.sourceUrl ?? '') : '',
   );
 
   useEffect(() => {
     let alive = true;
-    api.listGroups().then((list) => {
-      if (!alive) return;
-      setGroups(list);
-      setSelectedId((list.find((g) => g.isDefault) ?? list[0])?.id ?? '');
-    });
+    api
+      .listGroups()
+      .then((list) => {
+        if (!alive) return;
+        setGroups(list);
+        setSelectedId((list.find((g) => g.isDefault) ?? list[0])?.id ?? '');
+      })
+      // 못 불러와도 저장은 된다: 그룹 없이 보내면 서버가 '분류 안 된 기록'에 넣는다
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -37,10 +42,15 @@ export function SavePanel({ item, onSave, onCancel }: Props) {
   const addGroup = async () => {
     const name = newGroup.trim();
     if (!name) return;
-    const group = await api.createGroup(name);
-    setGroups((list) => [...list, group]);
-    setSelectedId(group.id);
-    setNewGroup('');
+    try {
+      const group = await api.createGroup(name);
+      setGroups((list) => [...list, group]);
+      setSelectedId(group.id);
+      setNewGroup('');
+      setGroupError('');
+    } catch (e) {
+      setGroupError((e as Error).message);
+    }
   };
 
   const submit = () => {
@@ -102,6 +112,11 @@ export function SavePanel({ item, onSave, onCancel }: Props) {
           <Plus className="size-3.5" aria-hidden="true" />
         </IconButton>
       </div>
+      {groupError && (
+        <p role="alert" className="text-ink-sub text-fine">
+          {groupError}
+        </p>
+      )}
 
       {item.kind === 'highlight' && (
         <TextInput
@@ -115,7 +130,7 @@ export function SavePanel({ item, onSave, onCancel }: Props) {
 
       <div className="flex justify-end gap-2">
         <Button onClick={onCancel}>{TEXT.save.cancel}</Button>
-        <Button variant="primary" onClick={submit} disabled={!selectedId}>
+        <Button variant="primary" onClick={submit}>
           {TEXT.save.submit}
         </Button>
       </div>

@@ -16,6 +16,11 @@ export interface CreateGroupResponse {
   >;
 }
 
+/** GET /api/groups 응답. 만든 순서, '분류 안 된 기록'은 맨 아래 */
+export interface ListGroupsResponse {
+  groups: CreateGroupResponse['group'][];
+}
+
 /** 이름의 앞뒤 공백을 떼고 1~GROUP_NAME_MAX자인지 본다 */
 export function validateGroupName(
   input: unknown,

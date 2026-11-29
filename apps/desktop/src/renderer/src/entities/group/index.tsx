@@ -1,3 +1,17 @@
+import type { GroupColor } from '@space-log/shared';
+
+/** 서버가 주는 색 이름 → 다크 모드 밝은 단계 색 (docs/design/tokens.md 1절) */
+export const GROUP_HEX: Record<GroupColor, string> = {
+  blue: '#8fb4ff',
+  orange: '#ffb07a',
+  purple: '#c4a8ff',
+  pink: '#ff8fcf',
+  green: '#6fdcaa',
+  red: '#ff8f7a',
+  sky: '#7fe3ff',
+  gray: '#cfd6e6',
+};
+
 export interface Group {
   id: string;
   name: string;
@@ -11,7 +25,7 @@ export interface Group {
 export function GroupDot({ color }: { color?: string }) {
   return (
     <svg viewBox="0 0 8 8" aria-hidden="true" className="size-2 shrink-0">
-      <circle cx="4" cy="4" r="4" fill={color ?? '#cfd6e6'} />
+      <circle cx="4" cy="4" r="4" fill={color ?? GROUP_HEX.gray} />
     </svg>
   );
 }
