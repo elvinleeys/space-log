@@ -1,0 +1,270 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useState } from 'react';
+import { GroupDot, type GroupSummary } from '@/entities/group';
+import { RecordRow, type RecordListItem } from '@/entities/record';
+import { DeleteRecordsButton } from '@/features/delete-records';
+import { MoveRecordsMenu } from '@/features/move-records';
+import { addedDateLabel } from '@/shared/lib/period';
+import { SelectBox } from '@/shared/ui/SelectBox';
+import { Toast } from '@/shared/ui/Toast';
+
+const toggleBtn = (on: boolean) =>
+  `flex h-8 items-center rounded-full px-3.5 text-small no-underline whitespace-nowrap ${on ? 'bg-switch-on font-semibold text-fg' : 'text-fg-dim hover:text-fg'}`;
+const toolBtn =
+  'flex h-9 items-center gap-1.5 rounded-full border border-line-control px-3.5 text-small whitespace-nowrap transition-transform duration-200 ease-press hover:bg-hover active:scale-95';
+
+/**
+ * List 가운데 기록 목록 (screens/06-record-list.md, 시안 '기록 목록 · 문서').
+ * 체크는 그룹·보기·기간을 바꿔도 풀리지 않는다 (같은 화면이 다시 그려져도 이 컴포넌트 상태가 남는다)
+ */
+export function RecordList({
+  items,
+  groups,
+  groupId,
+  query,
+  byGroup,
+  truncated,
+  toggleHref,
+}: {
+  items: RecordListItem[];
+  groups: GroupSummary[];
+  /** 목록 창에서 고른 그룹 */
+  groupId: string | null;
+  query: string;
+  byGroup: boolean;
+  truncated: boolean;
+  toggleHref: { all: string; group: string };
+}) {
+  const [selected, setSelected] = useState<string[]>([]);
+  const [armed, setArmed] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
+
+  const byId = new Map(groups.map((g) => [g.group_id, g]));
+  const picked = groupId ? byId.get(groupId) : undefined;
+  const n = items.length;
+  const title = query
+    ? `'${query}' 검색 결과 ${n}개`
+    : `기록 ${n}개${picked ? ` · ${picked.name}` : ''}`;
+
+  // 고른 것을 바꾸면 '지우기 대기'는 풀린다
+  const choose = (next: string[]) => {
+    setSelected(next);
+    setArmed(false);
+  };
+  const toggle = (id: string) =>
+    choose(
+      selected.includes(id)
+        ? selected.filter((x) => x !== id)
+        : [...selected, id],
+    );
+  const visible = items.map((i) => i.record_id);
+  const onPage = visible.filter((id) => selected.includes(id)).length;
+  const all: boolean | 'mixed' =
+    onPage === 0 ? false : onPage === visible.length ? true : 'mixed';
+  const toggleAll = () =>
+    choose(
+      all === true
+        ? selected.filter((id) => !visible.includes(id))
+        : [...new Set([...selected, ...visible])],
+    );
+  // 취소: 지우기 대기 중이면 대기만 풀고, 아니면 체크를 모두 푼다
+  const cancel = () => (armed ? setArmed(false) : choose([]));
+
+  const row = (item: RecordListItem) => {
+    const g = byId.get(item.group_id);
+    return (
+      <RecordRow
+        key={item.record_id}
+        item={item}
+        query={query}
+        dateLabel={addedDateLabel(item.created_at)}
+        groupName={g?.name}
+        leading={
+          <SelectBox
+            checked={selected.includes(item.record_id)}
+            onChange={() => toggle(item.record_id)}
+            label={`${item.title} 선택`}
+          />
+        }
+        group={
+          g && (
+            <>
+              <GroupDot color={g.color} isDefault={g.is_default} size="sm" />
+              <span className="truncate">{g.name}</span>
+            </>
+          )
+        }
+      />
+    );
+  };
+
+  // 그룹별 보기: 목록 창 순서대로, 기록이 있는 그룹만
+  const sections = byGroup
+    ? groups
+        .map((g) => ({
+          g,
+          rows: items.filter((i) => i.group_id === g.group_id),
+        }))
+        .filter((s) => s.rows.length > 0)
+    : [];
+
+  return (
+    <section
+      aria-label="기록 목록"
+      className="flex flex-1 flex-col gap-3 max-wide:min-h-0"
+    >
+      <div className="flex min-h-[42px] flex-none flex-wrap items-center gap-2">
+        <h1 className="mr-2 text-body-lg font-semibold max-wide:basis-full max-wide:pb-2">
+          {title}
+        </h1>
+        {/* 1100px 미만: [전체 보기 | 그룹별 보기] 대신 '그룹별' 스위치 (시안 모바일) */}
+        <Link
+          href={byGroup ? toggleHref.all : toggleHref.group}
+          role="switch"
+          aria-checked={byGroup}
+          className="flex h-9 items-center gap-2 rounded-full border border-line-control pr-1.5 pl-3 text-small font-semibold whitespace-nowrap text-fg no-underline wide:hidden"
+        >
+          그룹별
+          <span
+            aria-hidden="true"
+            className={`relative block h-[22px] w-9 flex-none rounded-full transition-colors duration-200 ${byGroup ? 'bg-accent' : 'bg-secondary'}`}
+          >
+            <i
+              className={`absolute top-0.5 block size-[18px] rounded-full bg-fg transition-[left] duration-200 ${byGroup ? 'left-4' : 'left-0.5'}`}
+            />
+          </span>
+        </Link>
+        <nav
+          aria-label="보기"
+          className="flex h-[42px] gap-0.5 rounded-full border border-line bg-field p-1 max-wide:hidden"
+        >
+          <Link
+            href={toggleHref.all}
+            aria-current={!byGroup || undefined}
+            className={toggleBtn(!byGroup)}
+          >
+            전체 보기
+          </Link>
+          <Link
+            href={toggleHref.group}
+            aria-current={byGroup || undefined}
+            className={toggleBtn(byGroup)}
+          >
+            그룹별 보기
+          </Link>
+        </nav>
+        <span className="flex-1 max-wide:hidden" />
+
+        {selected.length > 0 && (
+          <span className="text-small font-semibold whitespace-nowrap max-wide:hidden">
+            {selected.length}개 선택
+          </span>
+        )}
+        <MoveRecordsMenu
+          ids={selected}
+          groups={groups}
+          onMoved={(m) => {
+            choose([]);
+            setToast(m);
+          }}
+          onError={setToast}
+        />
+        <DeleteRecordsButton
+          ids={selected}
+          armed={armed}
+          onArm={setArmed}
+          onDone={() => choose([])}
+          onError={(m) => {
+            setArmed(false);
+            setToast(m);
+          }}
+        />
+        {selected.length > 0 && (
+          <button
+            type="button"
+            onClick={cancel}
+            className={`${toolBtn} max-wide:hidden`}
+          >
+            취소
+          </button>
+        )}
+      </div>
+
+      <div className="overflow-hidden rounded-window border border-line-strong bg-table max-wide:min-h-0 max-wide:overflow-y-auto max-wide:overscroll-contain">
+        <div
+          className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel-2 ${n === 0 ? 'max-wide:hidden' : ''}`}
+        >
+          <span className="flex w-10 flex-none items-center">
+            {n > 0 && (
+              <SelectBox checked={all} onChange={toggleAll} label="전체 선택" />
+            )}
+          </span>
+          <span className="flex-1 max-wide:hidden">제목 · 종류</span>
+          <span className="w-40 max-wide:hidden">그룹</span>
+          <span className="w-[84px] max-wide:hidden">넣은 날</span>
+          {/* 1100px 미만: 머리줄이 '전체 선택' 줄이 되고 체크하면 오른쪽에 'n개 선택 · 취소' (시안 모바일) */}
+          <span className="flex-1 text-small font-semibold text-fg wide:hidden">
+            {n > 0 && '전체 선택'}
+          </span>
+          {selected.length > 0 && (
+            <span className="flex items-center gap-3 wide:hidden">
+              <span className="text-small font-semibold whitespace-nowrap text-fg">
+                {selected.length}개 선택
+              </span>
+              <button
+                type="button"
+                onClick={cancel}
+                className={`${toolBtn} text-fg`}
+              >
+                취소
+              </button>
+            </span>
+          )}
+        </div>
+
+        {n === 0 ? (
+          <p className="px-4 py-16 text-center text-caption text-fg-faint">
+            조건에 맞는 기록이 없어요. 위쪽 기간을 넓혀 보세요.
+          </p>
+        ) : byGroup ? (
+          sections.map(({ g, rows }) => (
+            <div key={g.group_id}>
+              <div className="flex h-10 items-center gap-2 border-b border-line-soft bg-card px-4 text-small font-semibold">
+                <GroupDot color={g.color} isDefault={g.is_default} />
+                <span className="truncate">{g.name}</span>
+                <span className="font-normal text-fg-muted tabular-nums">
+                  {rows.length}
+                </span>
+              </div>
+              <ul>{rows.map(row)}</ul>
+            </div>
+          ))
+        ) : (
+          <ul>{items.map(row)}</ul>
+        )}
+      </div>
+
+      {/* 기록 안내: 표와 하단 버튼(기록 넣기·물어보기) 사이 검은 공간 정중앙에 두 줄, 첫 줄이 더 굵다 (화면정의서 N3).
+          아래 여백 안으로 늘려(-mb) 버튼 바로 위까지를 가운데 맞춤 범위로 삼는다. 검색 중에는 두지 않는다 */}
+      {n === 0 && !query && (
+        <div className="-mb-3 flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center break-keep max-wide:-mb-4">
+          <p className="text-body font-semibold">아직 기록이 없어요.</p>
+          <p className="text-caption text-fg-muted">
+            수집 앱이나 이 화면에 끌어다 <br className="wide:hidden" />
+            놓으면 첫 기록이 생겨요.
+          </p>
+        </div>
+      )}
+
+      {truncated && (
+        <p className="text-center text-small text-fg-muted">
+          최근 {n}개만 보여요. 기간이나 검색어로 좁혀 보세요.
+        </p>
+      )}
+      <Toast message={toast} onDone={clearToast} />
+    </section>
+  );
+}
