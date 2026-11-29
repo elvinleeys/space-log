@@ -442,3 +442,13 @@
 > 일단 스크린샷은 지우고 c:\teamp-project_2\apps\web\PRD.md 문서에서 진행한 것에 대해서는 체크해주고 커밋을 진행해줘. github에 변경사항이 존재하니 develop 브랜치로 옮겨서 pull 받은 뒤 merge를 진행하고, 지금의 변경사항을 PR 올려줘. 추가로 현재 있는 로컬 브랜치는 삭제해줘
 
 > 일단 변경사항 pull 받아와
+
+> 일단 develop 브랜치로 옮겨서 github 변경 내역 pull 받아와
+
+> 로컬 브랜치는 develop과 main을 제외한 모든 브랜치를 삭제해줘
+
+> 현재 새로운 브랜치로 이동해서 작업할 예정이고 현재 vector db가 필요한 곳에 연결해서 문서 수집할 준비를 해야하는데, qdrant vector db로 연결할 예정이고 그에 따른 계획을 세워줘
+
+> 일단 key 발급은 끝났고 모든 것을 넣었는데 테스트해줘
+
+> github 변경내역을 develop 브랜치로 이동해서 pull 받아와
