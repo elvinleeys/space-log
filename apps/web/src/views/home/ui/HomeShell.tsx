@@ -43,7 +43,10 @@ export function HomeShell({
 
   return (
     // 목록 창을 접어도 본문은 움직이지 않는다 (시안과 같음)
-    <div className="flex flex-col gap-6 px-4 pt-[max(22px,env(safe-area-inset-top))] pb-24 max-wide:h-dvh max-wide:overflow-hidden wide:pt-6 wide:pr-6 wide:pb-[92px] wide:pl-[348px]">
+    <div
+      data-drawer={drawer || undefined}
+      className="group/shell flex flex-col gap-6 px-4 pt-[max(22px,env(safe-area-inset-top))] pb-24 max-wide:h-dvh max-wide:overflow-hidden wide:pt-6 wide:pr-6 wide:pb-[92px] wide:pl-[348px]"
+    >
       <ListPanel
         userName={userName}
         groups={groups}
@@ -101,7 +104,7 @@ export function HomeShell({
         </div>
         {/* 넓은 화면: 기간 바(오른쪽 465px) 아래 왼쪽 끝에 띄운다. 모바일: 상단바 아래 */}
         {notice && (
-          <div className="z-30 max-wide:-mt-3 wide:absolute wide:top-[66px] wide:right-0 wide:w-[465px]">
+          <div className="z-30 max-wide:-mt-3 wide:absolute wide:top-[70px] wide:right-0 wide:w-[465px]">
             {notice}
           </div>
         )}

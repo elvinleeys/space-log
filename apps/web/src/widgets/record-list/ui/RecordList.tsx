@@ -104,8 +104,9 @@ export function RecordList({
     );
   };
 
-  // 그룹별 보기: 목록 창 순서대로, 기록이 있는 그룹만
-  const sections = byGroup
+  // 그룹별 보기: 목록 창 순서대로, 기록이 있는 그룹만. 그룹 하나를 고르면 보기 전환 없이 그 그룹 목록만 (시안)
+  const grouped = byGroup && !picked;
+  const sections = grouped
     ? groups
         .map((g) => ({
           g,
@@ -123,42 +124,46 @@ export function RecordList({
         <h1 className="mr-2 text-body-lg font-semibold max-wide:basis-full max-wide:pb-2">
           {title}
         </h1>
-        {/* 1100px 미만: [전체 보기 | 그룹별 보기] 대신 '그룹별' 스위치 (시안 모바일) */}
-        <Link
-          href={byGroup ? toggleHref.all : toggleHref.group}
-          role="switch"
-          aria-checked={byGroup}
-          className="flex h-9 items-center gap-2 rounded-full border border-line-control pr-1.5 pl-3 text-small font-semibold whitespace-nowrap text-fg no-underline wide:hidden"
-        >
-          그룹별
-          <span
-            aria-hidden="true"
-            className={`relative block h-[22px] w-9 flex-none rounded-full transition-colors duration-200 ${byGroup ? 'bg-accent' : 'bg-secondary'}`}
-          >
-            <i
-              className={`absolute top-0.5 block size-[18px] rounded-full bg-fg transition-[left] duration-200 ${byGroup ? 'left-4' : 'left-0.5'}`}
-            />
-          </span>
-        </Link>
-        <nav
-          aria-label="보기"
-          className="flex h-[42px] gap-0.5 rounded-full border border-line bg-field p-1 max-wide:hidden"
-        >
-          <Link
-            href={toggleHref.all}
-            aria-current={!byGroup || undefined}
-            className={toggleBtn(!byGroup)}
-          >
-            전체 보기
-          </Link>
-          <Link
-            href={toggleHref.group}
-            aria-current={byGroup || undefined}
-            className={toggleBtn(byGroup)}
-          >
-            그룹별 보기
-          </Link>
-        </nav>
+        {!picked && (
+          <>
+            {/* 1100px 미만: [전체 보기 | 그룹별 보기] 대신 '그룹별' 스위치 (시안 모바일) */}
+            <Link
+              href={byGroup ? toggleHref.all : toggleHref.group}
+              role="switch"
+              aria-checked={byGroup}
+              className="flex h-9 items-center gap-2 rounded-full border border-line-control pr-1.5 pl-3 text-small font-semibold whitespace-nowrap text-fg no-underline wide:hidden"
+            >
+              그룹별
+              <span
+                aria-hidden="true"
+                className={`relative block h-[22px] w-9 flex-none rounded-full transition-colors duration-200 ${byGroup ? 'bg-accent' : 'bg-secondary'}`}
+              >
+                <i
+                  className={`absolute top-0.5 block size-[18px] rounded-full bg-fg transition-[left] duration-200 ${byGroup ? 'left-4' : 'left-0.5'}`}
+                />
+              </span>
+            </Link>
+            <nav
+              aria-label="보기"
+              className="flex h-[42px] gap-0.5 rounded-full border border-line bg-field p-1 max-wide:hidden"
+            >
+              <Link
+                href={toggleHref.all}
+                aria-current={!byGroup || undefined}
+                className={toggleBtn(!byGroup)}
+              >
+                전체 보기
+              </Link>
+              <Link
+                href={toggleHref.group}
+                aria-current={byGroup || undefined}
+                className={toggleBtn(byGroup)}
+              >
+                그룹별 보기
+              </Link>
+            </nav>
+          </>
+        )}
         <span className="flex-1 max-wide:hidden" />
 
         {selected.length > 0 && (
@@ -196,10 +201,11 @@ export function RecordList({
         )}
       </div>
 
-      {n > 0 && (
+      {/* 검색 결과가 0개면 표 안에 한 줄 (시안), 그 밖의 0개는 표 대신 가운데 안내 */}
+      {(n > 0 || query) && (
         <div className="overflow-hidden rounded-window border border-line-strong bg-table max-wide:min-h-0 max-wide:overflow-y-auto max-wide:overscroll-contain">
           <div
-            className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel-2`}
+            className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel ${n === 0 ? 'hidden' : ''}`}
           >
             <span className="flex w-10 flex-none items-center">
               <SelectBox checked={all} onChange={toggleAll} label="전체 선택" />
@@ -227,7 +233,11 @@ export function RecordList({
             )}
           </div>
 
-          {byGroup ? (
+          {n === 0 ? (
+            <p className="py-12 text-center text-caption break-keep text-fg-muted">
+              조건에 맞는 기록이 없어요. 위쪽 기간을 넓혀 보세요.
+            </p>
+          ) : grouped ? (
             sections.map(({ g, rows }) => (
               <div key={g.group_id}>
                 <div className="flex h-10 items-center gap-2 border-b border-line-soft bg-card px-4 text-small font-semibold">
@@ -248,23 +258,23 @@ export function RecordList({
 
       {/* 빈 상태: 표 대신 표와 하단 버튼(기록 넣기·물어보기) 사이 검은 공간 정중앙에 두 줄, 첫 줄이 더 굵다.
           기록이 아예 없으면 N1·N3, 기간·검색에 없으면 N5 (화면정의서). 아래 여백 안으로 늘려(-mb) 버튼 바로 위까지를 가운데 맞춤 범위로 삼는다 */}
-      {n === 0 && (
+      {n === 0 && !query && (
         <div className="-mb-3 flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center break-keep max-wide:-mb-4">
           {noRecords ? (
             <>
-              <p className="text-body font-semibold">아직 기록이 없어요.</p>
-              <p className="text-caption text-fg-muted">
+              <p className="text-tagline font-semibold">아직 기록이 없어요.</p>
+              <p className="text-body-lg text-fg-muted">
                 수집 앱이나 이 화면에 끌어다 <br className="wide:hidden" />
                 놓으면 첫 기록이 생겨요.
               </p>
             </>
           ) : (
             <>
-              <p className="text-body font-semibold">
+              <p className="text-tagline font-semibold">
                 조건에 맞는 <br className="wide:hidden" />
                 기록이 없어요.
               </p>
-              <p className="text-caption text-fg-muted">
+              <p className="text-body-lg text-fg-muted">
                 위쪽 기간을 넓혀 보세요.
               </p>
             </>

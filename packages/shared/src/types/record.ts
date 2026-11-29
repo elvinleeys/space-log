@@ -90,11 +90,30 @@ export const CAPTURE_FILE_TYPES: readonly SupportedFileType[] = [
 /** 파일이 있는 기록 형식. 나머지는 생성과 동시에 queued가 된다 */
 export const FILE_RECORD_TYPES: readonly RecordType[] = ['file', 'capture'];
 
+/** 그룹 색 7가지 (docs/design/tokens.md 1절). 새 그룹은 이 순서로 돌려 가며 고른다 */
+export const GROUP_COLORS = [
+  'blue',
+  'orange',
+  'purple',
+  'pink',
+  'green',
+  'red',
+  'sky',
+] as const;
+/** '분류 안 된 기록' 전용 색 */
+export const DEFAULT_GROUP_COLOR = 'gray';
+export type GroupColor =
+  (typeof GROUP_COLORS)[number] | typeof DEFAULT_GROUP_COLOR;
+
+/** 새 그룹 색: 기본 그룹을 뺀 그룹 수로 돌려 가며 고른다 */
+export const nextGroupColor = (groupCount: number): GroupColor =>
+  GROUP_COLORS[groupCount % GROUP_COLORS.length];
+
 export interface RecordGroup {
   group_id: string;
   owner_id: string;
   name: string;
-  color: string | null;
+  color: GroupColor;
   is_default: boolean;
   ai_search_excluded: boolean;
   created_at: string;

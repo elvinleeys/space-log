@@ -165,7 +165,7 @@ export function ListPanel({
                 aria-current={!selected || undefined}
                 className={row(!selected)}
               >
-                <GroupDot color="slate" isDefault />
+                <GroupDot color="gray" isDefault />
                 <span className="min-w-0 flex-1 truncate text-caption">
                   전체 보기
                 </span>
@@ -200,6 +200,12 @@ export function ListPanel({
               );
             })}
           </ul>
+          {/* 기록은 있는데 이 기간에 없을 때 (시안 목록 창) */}
+          {total === 0 && !noRecords && !params.get('q') && (
+            <p className="px-2 py-4 text-caption text-fg-muted">
+              이 기간에 넣은 기록이 없어요.
+            </p>
+          )}
         </nav>
       </aside>
     </>
