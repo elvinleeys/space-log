@@ -6,6 +6,7 @@
 
 import logging
 
+import config
 from chunking import split_chunks
 from index.base import Chunk, VectorIndex
 from processors import ProcessingError, extract_file_text
@@ -66,6 +67,20 @@ def process_record(record_id: str, store: RecordStore, index: VectorIndex) -> No
         recommend_group(current, sources, store)
     except Exception:
         logger.exception("record %s: 그룹 추천 실패 (기록은 done)", record_id)
+
+
+def reprocess_stale(store: RecordStore, index: VectorIndex) -> int:
+    """오래 queued·processing에 멈춘 기록을 다시 처리한다. 가공 서버가 켜질 때(잠에서 깰 때 포함) 한 번 부른다.
+
+    웹의 가공 요청은 서버가 잠든 사이 놓칠 수 있고, 처리 중에 서버가 꺼지면 processing으로 남는다.
+    process_record는 같은 기록을 여러 번 처리해도 결과가 같다 (멱등). 처리한 개수를 돌려준다
+    """
+    ids = store.list_stale(config.STALE_MINUTES, config.STALE_LIMIT)
+    if ids:
+        logger.info("멈춘 기록 %d개 다시 처리", len(ids))
+    for record_id in ids:
+        process_record(record_id, store, index)
+    return len(ids)
 
 
 Source = tuple[RecordFile | None, str]

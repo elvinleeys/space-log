@@ -226,3 +226,11 @@
 - 검증: 삭제·이동 서버 액션 테스트(순서, Storage 실패 시 DB 보존, 남의 그룹 거절), 시험 계정으로 실제 삭제·이동, 모바일 페이지 scrollHeight=화면 높이와 카드 내부 스크롤 측정, 빈 상태 중심 좌표 일치(591=591, 549=549)
 - 수정: 머리줄 체크 아이콘이 회색 글자색을 물려받아 흰색 고정, 모바일 제목 줄이 눌려 카드와 겹쳐 flex-none, Qdrant 단계는 색인이 빈 구현이라 주석만 남김
 - 배운점: flex 세로 배치에서 min-h-0으로 안쪽 스크롤을 만들면, 줄어들면 안 되는 줄(min-h 지정)도 같이 눌리니 flex-none을 붙인다
+
+### Qdrant 벡터 색인 연결 (#137, 이슈 #136)
+- 목표: 가공 서버의 빈 벡터 저장(NullIndex)을 Qdrant로 바꿔 문서 수집 준비를 하고, 웹 삭제·그룹 이동 때 Qdrant도 맞춘다
+- 프롬프트: "vector db가 필요한 곳에 연결해서 문서 수집할 준비 … qdrant vector db로 연결할 예정이고 그에 따른 계획을 세워줘", "api key만 넣으면 바로 사용할 수 있게 .env.example에 어떻게 넣을지도 수정해줘", "key 발급은 끝났고 모든 것을 넣었는데 테스트해줘"
+- 결과: 사용자 결정(OpenAI text-embedding-3-small, 컬렉션 records 하나, Qdrant Cloud)대로 apps/worker ai/embed.py·index/qdrant.py(자동 컬렉션 생성, uuid5 점 id, payload에 글 없음), embedding_model 기록, apps/web shared/api/qdrant.ts로 삭제·이동 동기화, .env.example·database.md·decisions.md
+- 검증: pytest(QdrantClient(":memory:")와 가짜 임베딩), Vitest(Qdrant 실패 시 동작), 실제 Qdrant Cloud + 호스팅 Supabase로 메모 2개 queued → done·점 1·2개·group_id 갱신·삭제 0개·404 확인 후 시험 기록 삭제
+- 수정: lockfile peer 줄 변경을 빼고 새 항목만 반영, 포맷 hook이 let을 const로 바꾼 테스트 변수 복구, 사용자 .env는 고치지 않고 임시 환경변수(WORKER_SECRET)로 시험
+- 배운점: 사용자가 넣은 .env를 확인할 때는 값 대신 이름과 비었는지만 출력해 키가 기록에 남지 않게 한다

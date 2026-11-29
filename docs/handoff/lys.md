@@ -92,6 +92,7 @@
 - 배포 웹 + 데스크톱 개발 실행으로 임시 시험 계정 로그인 성공, PDF 저장이 queued까지 가는 것 확인 후 PDF 기록 삭제 (시험 계정 spacelog-test-20261129@example.com은 남김, 비밀번호는 문서에 안 씀)
 - 웹 홈 List와 공통 틀: 목록 창·검색·기간 바(직접 지정 달력)·기록 표·빈 상태, 체크·두 번 눌러 지우기·그룹 이동('새 그룹 N'), 1100px 미만 모바일 형식 (#132 머지, 이슈 #129)
 - apps/web/PRD.md 기능 표에 진행 칸, docs/tasks/dev-b-web.md B3 완료·B16·B17·B19 진행 기록 (#132)
+- Qdrant 벡터 색인 연결: 가공 서버 OpenAI 임베딩·Qdrant 저장(컬렉션 records 자동 생성), 웹 삭제·그룹 이동 때 Qdrant 동기화, 실제 Qdrant Cloud로 저장·이동·삭제 확인 (#137 머지, 이슈 #136)
 
 ### 막힌 곳
 - 호스팅에서 비밀키(service_role)로 app_user·record_group·information_record·record_file을 읽으면 `403` (REST /rest/v1/app_user, apps/worker/stores/supabase.py가 비밀키로 기록 상태를 바꿈) → 2026-04 Data API 변경으로 새 테이블 기본 권한 없음, service_role 권한 migration 필요 → 해결: 20261129130000_worker_service_role_grants(#111)를 호스팅에 db push (app_user는 쓰는 곳이 없어 권한 안 줌)
@@ -99,7 +100,9 @@
 - 호스팅에서 비밀번호 재설정 메일과 Google 계정 로그인은 직접 확인하지 않음 → 무료 플랜 기본 메일 발송 제한이 있어 SMTP 연결 결정 필요
 - 배포 웹에서 기록이 queued에서 더 진행하지 않음 (가공 서버 미배포, Vercel에 WORKER_URL·WORKER_SECRET 없음, apps/web/src/shared/api/worker.ts가 값이 없으면 요청을 건너뜀) → 가공 서버 배포 주소 필요
 - macOS 설치본(키체인 복호화, 공증 없는 dmg 첫 실행) 미확인 → 맥 사용자 확인 필요 (docs/tasks/dev-a-desktop.md A2)
-- 기록 삭제·그룹 이동 때 Qdrant 벡터 삭제·group_id 갱신을 못 함 (apps/web/src/features/delete-records/api/deleteRecords.ts, move-records/api/moveRecords.ts에 주석만, 가공 서버 색인이 apps/worker/index/null.py 빈 구현) → Qdrant 색인 구현과 웹 서버 Qdrant 연결 필요
+- 기록 삭제·그룹 이동 때 Qdrant 벡터 삭제·group_id 갱신을 못 함 (apps/web/src/features/delete-records/api/deleteRecords.ts, move-records/api/moveRecords.ts에 주석만, 가공 서버 색인이 apps/worker/index/null.py 빈 구현) → Qdrant 색인 구현과 웹 서버 Qdrant 연결 필요 → 해결: apps/worker/index/qdrant.py와 apps/web/src/shared/api/qdrant.ts (#137)
+- 로컬 설정이 덜 채워짐: apps/web/.env.local에 QDRANT_URL·QDRANT_API_KEY 없음, apps/worker/.env의 WORKER_SECRET 비어 있음, 웹 WORKER_URL은 Render(이번 코드 전 버전) → 사용자 설정 필요
+- 배포본에 Qdrant가 없음 → main 반영 후 Render에 QDRANT_URL·QDRANT_API_KEY·EMBEDDING_API_KEY, Vercel에 QDRANT_URL·QDRANT_API_KEY 넣고 재배포 필요
 - 그룹 색 저장 형식 미정 (docs/database.md color [확인 필요: 지정 방식], 새 그룹은 6색 돌려쓰기 apps/web/src/features/move-records/lib/newGroup.ts) → 새 그룹 만들기(B7) 때 결정 필요
 - 명세 "기간이 '오늘'이면 목록 안 날짜 줄을 숨긴다"가 시안(오늘에도 넣은 날 칸 표시)과 달라 시안을 따름 (docs/spec/screens/06-record-list.md) → 뜻 확인 필요
 
@@ -119,6 +122,9 @@
 - 달력 팝업 바깥 클릭을 fixed 덮개로 처리 → 기간 바의 backdrop-filter 때문에 덮개가 바 안에만 깔림 (apps/web/src/features/select-period/ui/DateField.tsx) → document pointerdown으로 바꿈
 - 모바일 카드 안 스크롤을 min-h-0로 만든 뒤 → 제목 줄(min-h-[42px])이 눌려 카드와 겹침 (apps/web/src/widgets/record-list/ui/RecordList.tsx) → 제목 줄에 flex-none
 - 사용자 요청 없이 참고 스크린샷 삭제 시도 → `Permission for this action was denied by the Claude Code auto mode classifier` (프로젝트 루트 스크린샷 png) → 사용자 확인 후 삭제
+- `npm install -w apps/web @qdrant/js-client-rest`로 lockfile 갱신 → 새 패키지와 무관한 `"peer": true` 줄 29개가 바뀜 (package-lock.json) → HEAD lockfile에 새 항목 3개와 apps/web 의존성만 합침
+- 테스트 변수를 `let qdrantError`로 추가 → 첫 수정 직후 포맷 hook이 `const`로 바꿔 `error TS2588: Cannot assign to 'qdrantError' because it is a constant` (apps/web/src/features/delete-records/api/deleteRecords.test.ts:57) → let으로 되돌림
+- Bash에서 `python - <<'PY' … || node -e` 로 문서 수정 → Windows python 실행 파일이 표준 입력을 기다리며 120초 멈춤 (apps/worker/CLAUDE.md 수정 중) → Edit 도구로 수정
 
 ### 다음 할 일
 - service_role 권한 migration 추가 후 db push --remote (가공 서버가 호스팅에서 기록 상태를 바꿀 수 있게)
@@ -132,3 +138,4 @@
 - 팀 안내: 데스크톱 첫 실행 `Error: Electron uninstall`이면 `node node_modules/electron/install.js`, 설치본 빌드 전 apps/desktop/.env.production 만들기
 - 다음 웹 작업 후보: 기록 넣기 창(B8), 빠른 분류 카드(B9), 기록 상세(B10), 새 그룹 만들기(B7)
 - 시험 계정의 시험 그룹·기록(새 그룹 1·2·3 등) 정리
+- Qdrant 다음 단계: 챗봇 검색(B11, 질문 임베딩 + user_id·제외 그룹 필터), 연관 기록, 이미 done인 기록 벡터 채우기(재가공), 주기적 재처리
