@@ -1,0 +1,16 @@
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+beautifulsoup4==4.15.0
+pypdf==7.2.0
+pytesseract==0.3.13
+pillow==13.0.0
+youtube-transcript-api==1.2.5
+supabase==2.34.1
+# 그림 설명·그룹 추천·AI 분석에 쓸 AI. 어느 것을 쓸지 정해지면 나머지 둘은 지워도 된다 (AI_PROVIDER)
+openai==3.60.0
+anthropic==2.14.0
+google-genai==3.6.1
+pytest==9.2.0
+# svg를 그림으로 바꾼다 (svg의 그림 설명과 svg OCR). 서버에 cairo 라이브러리도 있어야 한다
+cairosvg==2.9.1

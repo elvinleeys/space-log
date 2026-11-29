@@ -1,0 +1,323 @@
+@import 'tailwindcss';
+
+/*
+ * 디자인 토큰 (docs/design/design.md, 시안 v3 기준). 다크 모드만 쓴다.
+ * 사용 예: bg-panel, text-fg-muted, border-line, rounded-window, shadow-float, text-caption
+ * 떠 있는 창은 bg-float + backdrop-blur-[20px] backdrop-saturate-180 + shadow-float
+ *
+ * 반응형: 모바일 먼저 쓰고 넓은 화면은 접두어로 덮는다.
+ *   narrow:  480px 이상 (로그인 페이지: 그 아래는 로고 28px)
+ *   compact: 760px 이상 (그 아래는 창이 화면 가득)
+ *   wide:    1100px 이상 (그 아래는 모바일 형식: 사이드바, 상단 아이콘, 호버 없음)
+ *   xl:      1280px 이상 (Tailwind 기본. Space에서 그룹 창이 열려도 목록 창 유지)
+ * 입력칸 글자는 16px(text-body) 이상: iOS는 그보다 작은 입력칸을 누르면 화면을 확대한다
+ * hover:는 Tailwind v4에서 호버 되는 기기에서만 동작한다 (모바일 호버 없음과 일치)
+ * PWA: 홈 화면에 추가해 앱처럼 열면(standalone) 브라우저 주소창이 없다. standalone: 접두어로 그때만 다른 값을 줄 수 있다
+ */
+@custom-variant standalone (@media (display-mode: standalone));
+
+@theme {
+  /* 화면 폭 기준 (기본 sm·md·lg·xl·2xl은 그대로 둔다) */
+  --breakpoint-narrow: 480px;
+  --breakpoint-compact: 760px;
+  --breakpoint-wide: 1100px;
+
+  /* 글꼴: Pretendard Variable 하나 (layout.tsx에서 pretendard 패키지의 나눠 받기 CSS를 불러온다) */
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+
+  /* 바탕과 면 */
+  --color-space: #000000; /* Space 우주 바탕, List 문서 바탕 */
+  --color-float: rgba(37, 37, 39, 0.78); /* 떠 있는 창: 목록 창·기간 바·검색 */
+  --color-panel: rgb(24, 24, 26); /* 패널·상세·챗봇·기록 넣기 창 */
+  --color-panel-2: rgb(30, 30, 32);
+  --color-card: rgba(255, 255, 255, 0.04); /* 창 안 카드·행 */
+  --color-card-2: rgba(255, 255, 255, 0.05);
+  --color-preview: rgb(38, 38, 40); /* 미리보기 칸 */
+
+  /* 상태 */
+  --color-hover: rgba(255, 255, 255, 0.08); /* 호버 (행 전체 폭) */
+  --color-selected: rgba(255, 255, 255, 0.1); /* 선택된 행 */
+  --color-switch-on: #48484a; /* 선택된 스위치 칸 (List/Space, 기간) */
+  --color-secondary: rgba(255, 255, 255, 0.18); /* 보조 버튼 면 (연동하기 등) */
+  --color-secondary-hover: rgba(255, 255, 255, 0.26);
+
+  /* 강조·링크·포커스 */
+  --color-accent: #0066cc; /* 화면 공통 강조, 주 버튼, 체크박스 켜짐 */
+  --color-link: #2997ff;
+  --color-focus: #0071e3;
+
+  /* 글자 */
+  --color-fg: #ffffff;
+  --color-fg-muted: #cccccc;
+  --color-fg-disabled: #7a7a7a;
+  --color-fg-soft: rgba(255, 255, 255, 0.72); /* 텍스트 버튼 */
+  --color-fg-pending: rgba(255, 255, 255, 0.4); /* 준비중 항목 제목 */
+  --color-fg-pending-sub: rgba(255, 255, 255, 0.32); /* 준비중 항목 미리보기 */
+  --color-ink: #1d1d1f; /* 흰 버튼 위 글자 */
+  --color-fg-strong: rgba(
+    255,
+    255,
+    255,
+    0.86
+  ); /* 보조 텍스트 링크 ('다른 방법으로 로그인') */
+  --color-fg-faint: rgba(
+    255,
+    255,
+    255,
+    0.56
+  ); /* 약관 문구, '(필수)', 아직 확인 안 한 조건 */
+
+  /* 선 */
+  --color-line: rgba(255, 255, 255, 0.08); /* 구분선 */
+  --color-line-strong: rgba(255, 255, 255, 0.12); /* 창 테두리 */
+  --color-line-control: rgba(255, 255, 255, 0.16); /* 버튼·칩 테두리 */
+  --color-checkbox: rgba(
+    255,
+    255,
+    255,
+    0.32
+  ); /* 체크박스 끔 테두리, 테두리 버튼('이메일로 로그인') */
+  --color-checkbox-strong: rgba(
+    255,
+    255,
+    255,
+    0.4
+  ); /* 로그인 화면 체크박스 끔 테두리 */
+  --color-checkbox-error: rgba(
+    255,
+    107,
+    91,
+    0.8
+  ); /* 동의하지 않고 제출했을 때 체크박스 테두리 */
+  --color-card-line: rgba(255, 255, 255, 0.14); /* 메일 보냄 카드 테두리 */
+  --color-card-divider: rgba(255, 255, 255, 0.1); /* 메일 보냄 카드 안 구분선 */
+  --color-link-tile: rgba(41, 151, 255, 0.14); /* 링크 색 아이콘 타일 면 */
+
+  /* 입력칸 (로그인·회원가입, 기록 넣기) */
+  --color-field: rgba(255, 255, 255, 0.06); /* 입력칸 면 */
+  --color-field-line: rgba(255, 255, 255, 0.24); /* 입력칸 테두리 */
+  --color-field-line-error: rgba(255, 107, 91, 0.6); /* 오류 난 입력칸 테두리 */
+  --color-field-hint: rgba(255, 255, 255, 0.64); /* 칸 아래 안내 글자 */
+  --color-placeholder: rgba(255, 255, 255, 0.36);
+  --color-focus-ring: rgba(
+    41,
+    151,
+    255,
+    0.25
+  ); /* 입력칸·검색 포커스 링 (테두리는 link 색) */
+
+  /* Google 로그인 버튼 (Google 브랜드 규정 다크 버튼, 바꾸지 않는다) */
+  --color-google: #131314;
+  --color-google-line: #8e918f;
+  --color-google-fg: #e3e3e3;
+
+  /* 오류·성공 */
+  --color-error: #ff9f8f; /* 오류 글자·아이콘 */
+  --color-error-surface: rgba(255, 107, 91, 0.1); /* 오류 박스 면 */
+  --color-error-line: rgba(255, 107, 91, 0.4); /* 오류 박스 테두리 */
+  --color-error-toast: #2a1a18;
+  --color-success: #30d158; /* 비밀번호 조건 충족 */
+
+  /* 그룹 색 7쌍: base(면·주 버튼) / light(다크 바탕 위 글자·점·선) */
+  --color-group-blue: #2f6fe0;
+  --color-group-blue-light: #8fb4ff;
+  --color-group-orange: #c2561f;
+  --color-group-orange-light: #ffb07a;
+  --color-group-purple: #7a4fd6;
+  --color-group-purple-light: #c4a8ff;
+  --color-group-pink: #b8327f;
+  --color-group-pink-light: #ff8fcf;
+  --color-group-green: #1f7a55;
+  --color-group-green-light: #6fdcaa;
+  --color-group-cyan: #0d7490;
+  --color-group-cyan-light: #7fe3ff;
+  --color-group-slate: #3d4456; /* 분류 안 된 기록 */
+  --color-group-slate-light: #cfd6e6;
+
+  /* 글자 크기 (크기 / 줄높이) */
+  --text-display-sm: 28px; /* 로그인 로고 SPACELOG, 480px 미만 (text-display-sm narrow:text-display) */
+  --text-display: 40px; /* 로그인 로고 SPACELOG */
+  --text-title: 28px; /* 상세 제목 */
+  --text-title--line-height: 1.2;
+  --text-logo: 21px; /* 목록 창 로고 */
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 1.5;
+  --text-body: 16px; /* 본문·입력 */
+  --text-body--line-height: 1.5;
+  --text-row: 15px; /* 목록 행 제목 (600), 로그인 부제 */
+  --text-row--line-height: 1.5;
+  --text-caption: 14px; /* 캡션·버튼 */
+  --text-caption--line-height: 1.43;
+  --text-small: 13px;
+  --text-tiny: 12px;
+  --tracking-logo: 0.08em;
+  /* 시안 기본 글자 리듬: 줄 높이 1.47, 자간 -0.022em(17px 기준 -0.374px). body가 정하고 글자들이 물려받는다 */
+  --leading-body: 1.47;
+  --tracking-body: -0.022em;
+
+  /* 모서리 */
+  --radius-window: 18px; /* 창·패널·큰 카드 */
+  --radius-card-lg: 14px; /* 창 안 카드·입력·미리보기 */
+  --radius-card: 12px; /* 창 안 카드, 오류 박스 */
+  --radius-row: 10px; /* 목록 행·썸네일 */
+  --radius-checkbox: 6px;
+  /* 알약(버튼·칩·탭·검색)은 rounded-full, 원(아이콘 버튼·행성·색 점)도 rounded-full */
+
+  /* 높이: 버튼·입력칸 (h-control, h-control-lg) */
+  --spacing-control: 44px; /* Google·이메일로 로그인 등 버튼 */
+  --spacing-control-lg: 48px; /* 흰 버튼(로그인·가입하기), 로그인 입력칸 */
+
+  /* 폭: 로그인 상자 (max-w-auth, 메일 보냄 화면 max-w-auth-wide) */
+  --container-auth: 360px;
+  --container-auth-wide: 420px;
+
+  /* 그림자 하나: 떠 있는 창·토스트에만 */
+  --shadow-float: 3px 5px 30px rgba(0, 0, 0, 0.22);
+  /* 입력칸·검색 포커스 링: border-link + shadow-focus-ring */
+  --shadow-focus-ring: 0 0 0 3px var(--color-focus-ring);
+
+  /* 움직임: 누름 scale(0.95) 200ms, 로딩 점 3개 (animate-dot, 점마다 0.15s 늦게) */
+  --ease-press: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --animate-dot: dot 1s infinite;
+  @keyframes dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+}
+
+/* --font-roboto는 로그인 화면의 next/font가 그 화면 요소에 만든다. :root에서 풀면 값이 비므로 inline으로 쓰는 곳에서 푼다 */
+@theme inline {
+  /* Google 로그인 버튼만 Google 규정상 Roboto 500 (font-google font-medium) */
+  --font-google: var(--font-roboto), Roboto, var(--font-sans);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-space);
+    color: var(--color-fg);
+    /* 시안 body: 17px · 줄 높이 1.47 · 자간 -0.022em (자간은 px로 계산돼 안쪽 글자에 그대로 물려진다) */
+    font-size: 17px;
+    line-height: var(--leading-body);
+    letter-spacing: var(--tracking-body);
+  }
+
+  /* 시안(브라우저 기본값)처럼 버튼·입력칸은 body 자간을 물려받지 않는다 */
+  button,
+  input,
+  textarea,
+  select {
+    letter-spacing: normal;
+    word-break: keep-all;
+    -webkit-font-smoothing: antialiased;
+    /* 누를 때 반짝이는 사각형 대신 버튼의 scale(0.95)로 눌림을 보여 준다 */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* PWA·모바일: 화면 끝에서 당겨도 새로고침·튕김이 일어나지 않게 (Space 끌기, 앱처럼 열었을 때) */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  /* 버튼·링크는 두 번 눌러 확대하지 않고 바로 반응 */
+  a,
+  button,
+  [role='button'],
+  label,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-placeholder);
+  }
+
+  /* 브라우저 자동 완성(Chrome·Safari)이 입력칸을 흰·노란 면으로 바꾸지 않게 */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-fg);
+    caret-color: var(--color-fg);
+    box-shadow: 0 0 0 1000px var(--color-panel) inset;
+    transition: background-color 9999s;
+  }
+
+  a {
+    color: var(--color-link);
+  }
+
+  /* 누를 수 있는 요소는 손가락 커서 (Tailwind v4는 버튼 커서를 기본값으로 둔다) */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  label:has(input[type='checkbox']),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* 포커스: 2px 실선을 2px 띄워서 */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* 움직임 줄이기를 켠 사용자: 누름·로딩 움직임을 거의 없앤다 */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* 터치 기기에서 입력칸이 16px보다 작으면 iOS가 화면을 확대한다.
+   레이어 밖에 두어 text-caption 같은 글자 크기 클래스보다 우선한다 */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* iPhone 노치·홈 막대 비켜 두기 (layout.tsx viewportFit: 'cover'와 함께 쓴다). 안드로이드·PC는 0 */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* 가로로 돌린 iPhone: 노치가 왼쪽·오른쪽에 온다 */
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+/* 위 고정 요소: 디자인 여백과 노치·상태 표시줄 중 큰 값 (예: top-safe-[24px], 앱처럼 열었을 때 특히 필요) */
+@utility top-safe-* {
+  top: max(--value([length]), env(safe-area-inset-top));
+}
+/* 아래 고정 요소: 디자인 여백과 홈 막대 중 큰 값 (예: bottom-safe-[24px], 토스트 bottom-safe-[76px]) */
+@utility bottom-safe-* {
+  bottom: max(--value([length]), env(safe-area-inset-bottom));
+}
