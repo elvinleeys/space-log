@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { deleteRecordVectors } from '@/shared/api/qdrant';
 import {
   RECORDS_BUCKET,
   createAdminClient,
@@ -45,8 +46,12 @@ export async function deleteRecords(ids: unknown): Promise<DeleteResult> {
     .in('record_id', mine);
   if (marked.error) return fail('deleting 표시', marked.error);
 
-  // 2. Qdrant 벡터
-  // shortcut: 가공 서버의 색인이 아직 빈 구현(apps/worker/index/null.py)이라 Qdrant에 저장된 벡터가 없다, Qdrant 색인을 붙일 때 여기서 record_id 벡터를 지운다
+  // 2. Qdrant 벡터 (요약본·원문 조각). 실패하면 deleting으로 남기고 Storage·DB는 지우지 않는다
+  try {
+    await deleteRecordVectors(mine);
+  } catch (e) {
+    return fail('Qdrant 벡터 삭제', e);
+  }
 
   // 3. Storage 원본 (출처 링크 파일은 가공 뒤 이미 지워졌을 수 있다. 없는 경로는 오류 없이 넘어간다)
   const paths = rows.flatMap((r) => r.record_file.map((f) => f.file_path));

@@ -76,3 +76,7 @@ class RecordStore(Protocol):
     def set_analysis_status(self, record_id: str, status: str) -> None:
         """deleting인 기록은 바꾸지 않는다."""
         ...
+
+    def set_embedding_model(self, record_id: str, model: str) -> None:
+        """벡터를 만든 임베딩 모델을 남긴다 (Qdrant 재생성 때 확인). deleting인 기록은 바꾸지 않는다."""
+        ...

@@ -254,6 +254,13 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 ## Qdrant
 기록 1개에서 벡터가 여러 개 나온다 (요약본 1개 + 원문 조각 여러 개). 벡터 식별값은 기록 식별값과 다르다.
 
+- 위치: Qdrant Cloud 무료 클러스터 (개발·배포 공용). 주소·키는 환경변수 `QDRANT_URL`·`QDRANT_API_KEY` (가공 서버, 웹 서버)
+- 컬렉션: `records` 하나. 요약본·원문 조각을 함께 두고 `vector_kind`로 나눈다. 가공 서버가 처음 쓸 때 만든다 (apps/worker/index/qdrant.py)
+- 벡터: OpenAI `text-embedding-3-small`, 1536차원, Cosine. 모델 이름은 웹·가공 서버가 같은 환경변수 `EMBEDDING_MODEL`로 쓰고, 만든 모델은 information_record.embedding_model에 남긴다
+- payload 색인(keyword): user_id, record_id, group_id, vector_kind
+- 점 id: `uuid5(record_id:vector_kind:file_id:chunk_index)`. 같은 조각을 다시 넣으면 같은 id. 다시 넣을 때는 그 기록·그 종류의 벡터를 먼저 지운다
+- 원문 조각 payload에는 file_id(파일 기록일 때)도 넣는다. 글은 넣지 않는다
+
 | payload | 필수 | 설명 | 예시값 |
 | --- | --- | --- | --- |
 | user_id | 필수 | 내 기록 안에서만 찾도록 거르는 값 | user_001 |
@@ -266,7 +273,6 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 - 연관 기록 (기록 상세): 이 기록의 요약본 벡터로 검색해 유사도 0.8 이상 중 점수가 가장 높은 기록 최대 3개를 보여 준다. 자기 자신 제외, user_id 필터 필수. 결과는 DB에서 다시 확인해 없거나 deleting인 기록을 뺀다. 연결(모아보기·별자리)과는 별개이며 챗봇·MCP 검색 제외 설정은 적용하지 않는다
 - 원문 조각 글은 저장하지 않는다. 원문 조각 벡터는 관련 기록을 찾는 데만 쓰고, 챗봇 답변은 요약본·하이라이트·메모 글로 만든다
 - 다시 만들기: DB 요약본과 Storage 파일로 다시 만든다. URL·영상 링크와 원본을 지운 출처 링크 파일은 원문을 다시 가져와야 하며, 링크가 사라졌으면 원문 조각 벡터는 복구할 수 없다
-- [확인 필요: 컬렉션을 하나로 둘지 둘로 나눌지]
 - [확인 필요: 요약본이 없는 하이라이트·메모의 벡터 재료]
 - 웹 챗봇과 MCP 찾기는 ai_search_excluded가 참인 그룹의 기록을 결과에서 뺀다
 - 제외 방식: 검색할 때 ai_search_excluded가 참인 그룹 id 목록을 조건으로 넘겨 group_id가 그 목록에 있는 벡터를 뺀다. 제외를 켜고 끌 때는 Qdrant를 고치지 않는다

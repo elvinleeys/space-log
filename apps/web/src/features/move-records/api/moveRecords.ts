@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { setRecordVectorsGroup } from '@/shared/api/qdrant';
 import { createSessionClient } from '@/shared/api/supabase/server';
 import { nextGroupColor, nextNewGroupName } from '../lib/newGroup';
 
@@ -64,9 +65,22 @@ export async function moveRecords(
     .returns<{ record_id: string }[]>();
   if (error || !moved) return fail('기록 옮기기', error);
 
-  // shortcut: 가공 서버 색인이 아직 빈 구현(apps/worker/index/null.py)이라 Qdrant 벡터가 없다, 색인을 붙일 때 옮긴 record_id 벡터의 group_id도 여기서 바꾼다 (.claude/rules/database.md)
-
   revalidatePath('/');
+
+  // 옮긴 기록의 벡터 group_id도 바꾼다 (챗봇·MCP 검색 제외가 group_id로 걸러진다, .claude/rules/database.md).
+  // DB는 이미 옮겼다(기준 데이터). 실패하면 알리고, 가공 서버는 다음 가공 때 DB의 group_id로 다시 넣는다
+  try {
+    await setRecordVectorsGroup(
+      moved.map((r) => r.record_id),
+      group.group_id,
+    );
+  } catch (e) {
+    console.error('[moveRecords] Qdrant group_id 갱신 실패:', e);
+    return {
+      ok: false,
+      message: `기록은 '${group.name}' 그룹으로 옮겼지만 검색 색인을 고치지 못했어요. 잠시 후 다시 옮겨 주세요`,
+    };
+  }
   return { ok: true, moved: moved.length, groupName: group.name };
 }
 

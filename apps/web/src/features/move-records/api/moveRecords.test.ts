@@ -37,10 +37,19 @@ vi.mock('@/shared/api/supabase/server', () => ({
   }),
 }));
 
+let qdrantError: unknown = null;
+vi.mock('@/shared/api/qdrant', () => ({
+  setRecordVectorsGroup: async (ids: string[], groupId: string) => {
+    calls.push({ op: 'qdrant:group', value: { ids, groupId } });
+    if (qdrantError) throw qdrantError;
+  },
+}));
+
 const { moveRecords } = await import('./moveRecords');
 
 beforeEach(() => {
   calls.length = 0;
+  qdrantError = null;
 });
 
 describe('그룹 이동', () => {
@@ -52,7 +61,21 @@ describe('그룹 이동', () => {
     });
     expect(calls).toEqual([
       { op: 'update:information_record', value: { group_id: G1 } },
+      { op: 'qdrant:group', value: { ids: [ID1], groupId: G1 } },
     ]);
+  });
+
+  it('Qdrant group_id 갱신이 실패하면 DB는 옮긴 채로 알린다', async () => {
+    qdrantError = new Error('qdrant down');
+    const res = await moveRecords([ID1], G1);
+    expect(res.ok).toBe(false);
+    expect(res).toMatchObject({
+      message: expect.stringContaining('검색 색인'),
+    });
+    expect(calls[0]).toEqual({
+      op: 'update:information_record',
+      value: { group_id: G1 },
+    });
   });
 
   it("'new'면 다음 번호 새 그룹을 만들고 그리로 옮긴다", async () => {
