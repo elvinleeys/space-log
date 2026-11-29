@@ -8,7 +8,7 @@
   - 실제 웹 로그인에 연결됨 (`src/main/auth/web.ts`): '{웹 주소}/login?port=&challenge=&state=' → 'POST /api/auth/desktop/token', 갱신은 'POST /api/auth/desktop/refresh' (docs/spec/screens/02-login.md). 웹 주소는 환경변수 `SPACELOG_WEB_URL` (기본 http://localhost:3000)
   - 웹 담당 B2(로그인 페이지, 콜백 이동)와 맞물림. 넘기는 값의 형식은 둘이 먼저 합의
   - 2026-11-29부터 데스크톱 로그인 연동(설치본 웹 주소, 실제 로그인 확인)은 웹 담당이 맡는다 (데스크톱 담당과 합의)
-  - 설치본의 웹 주소는 빌드할 때 넣는다: `apps/desktop/.env.production`의 `MAIN_VITE_WEB_URL`. 실행할 때 `SPACELOG_WEB_URL`을 주면 그 값이 먼저다
+  - 설치본의 웹 주소는 빌드할 때 넣는다: `apps/desktop/.env.example`을 복사해 `.env.production`을 만들고(`MAIN_VITE_WEB_URL=https://web-ten-delta-98.vercel.app`) `npm run dist`. 빠뜨리면 설치본이 localhost:3000으로 로그인을 시도한다. 실행할 때 `SPACELOG_WEB_URL`을 주면 그 값이 먼저다
   - macOS는 확인 못 함 (웹 담당 노트북이 Windows): 임시 서명이라 새 빌드를 설치하면 키체인 복호화에 실패해 다시 로그인해야 할 수 있음. dmg는 공증이 없어 첫 실행은 우클릭 → 열기. 맥 사용자 확인 필요
   - 가짜 웹 로그인(`src/main/auth/fake-web.ts`)은 개발용으로 남김. 웹 서버 없이 띄울 때 `SPACELOG_FAKE_LOGIN=1`
 - [x] A3. 항상 위에 떠 있는 우주 비행사 캐릭터 창
