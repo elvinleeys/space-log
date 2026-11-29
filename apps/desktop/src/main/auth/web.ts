@@ -1,12 +1,9 @@
 // 실제 웹(apps/web) 로그인 연결. 약속은 docs/spec/screens/02-login.md '데스크톱 흐름'
-// 배포된 웹 (Vercel, main 브랜치). .env 파일은 커밋하지 않는 규칙이라 주소를 여기에 둔다
-const DEPLOYED_WEB_URL = 'https://web-ten-delta-98.vercel.app';
-
-// 실행할 때 환경변수 → 빌드할 때 환경변수 MAIN_VITE_WEB_URL → 설치본(production 빌드)은 배포 웹, 개발 실행은 로컬 웹
+// 실행할 때 환경변수 → 빌드할 때 넣은 주소(apps/desktop/.env.production의 MAIN_VITE_WEB_URL, .env.example 참고) → 로컬 웹 순서
 export const WEB_URL =
   process.env.SPACELOG_WEB_URL ??
   import.meta.env.MAIN_VITE_WEB_URL ??
-  (import.meta.env.PROD ? DEPLOYED_WEB_URL : 'http://localhost:3000');
+  'http://localhost:3000';
 
 export interface Tokens {
   accessToken: string;

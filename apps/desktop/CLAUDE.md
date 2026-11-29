@@ -15,7 +15,7 @@
 
 # 빌드
 - 개발·빌드는 electron-vite (`npm run dev -w apps/desktop`, `npm run build -w apps/desktop`)
-- 로그인은 웹(apps/web)에서 한다. 웹 주소는 실행할 때 환경변수 `SPACELOG_WEB_URL` → 빌드할 때 환경변수 `MAIN_VITE_WEB_URL` → 설치본(production 빌드)은 배포 웹 https://web-ten-delta-98.vercel.app, 개발 실행은 http://localhost:3000 순서로 정한다 (src/main/auth/web.ts). 웹 서버 없이 수집앱만 띄울 때는 `SPACELOG_FAKE_LOGIN=1 npm run dev -w apps/desktop`으로 가짜 로그인을 쓴다 (설치한 앱에서는 켜지지 않는다)
+- 로그인은 웹(apps/web)에서 한다. 웹 주소는 실행할 때 환경변수 `SPACELOG_WEB_URL` → 빌드할 때 `.env.production`의 `MAIN_VITE_WEB_URL` → 기본 http://localhost:3000 순서로 정한다 (src/main/auth/web.ts). 설치본을 만들기 전에 `.env.example`을 복사해 `.env.production`을 만든다 (커밋하지 않음). 웹 서버 없이 수집앱만 띄울 때는 `SPACELOG_FAKE_LOGIN=1 npm run dev -w apps/desktop`으로 가짜 로그인을 쓴다 (설치한 앱에서는 켜지지 않는다)
 - 웹 API는 main 프로세스에서 부른다 (웹에 CORS 설정이 없고 토큰이 main에만 있다). 화면은 IPC로 요청한다 (`src/main/collect`)
 - 저장은 기본이 가짜 응답이다. `VITE_SPACELOG_REAL_API=1 npm run dev -w apps/desktop`으로 실행하면 저장만 실제 서버로 보낸다 (개발용. 그룹은 '분류 안 된 기록'으로 들어가고 '저장했어요' 말풍선은 뜨지 않는다)
 - 설치 파일은 electron-builder (`npm run dist -w apps/desktop`, 설정은 electron-builder.yml). 결과는 dist/에 생기고 git에 올리지 않는다
