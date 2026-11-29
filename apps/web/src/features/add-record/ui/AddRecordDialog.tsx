@@ -10,9 +10,11 @@ import {
   Check,
   ChevronDown,
   FileText,
+  Link2,
   Paperclip,
   PenLine,
   Sparkles,
+  StickyNote,
   Upload,
   X,
 } from 'lucide-react';
@@ -27,7 +29,14 @@ import {
 } from 'react';
 import { GroupDot, type GroupSummary } from '@/entities/group';
 import { Toast } from '@/shared/ui/Toast';
-import { buildRequest, filesProblem, fileProblem } from '../lib/buildRequest';
+import {
+  buildRequest,
+  classifyLink,
+  filesProblem,
+  itemProblems,
+  splitText,
+  type Item,
+} from '../lib/buildRequest';
 import { textFromTransfer } from '../lib/transfer';
 import type { AddSeed } from '../model/addSeed';
 
@@ -58,6 +67,59 @@ async function prepare(list: File[]) {
   return done;
 }
 
+const count = (files: File[], text: string) => {
+  const parts = text ? splitText(text) : [];
+  return {
+    files: files.length,
+    links: parts.filter((p) => p.kind === 'link').length,
+    texts: parts.filter((p) => p.kind === 'text').length,
+  };
+};
+
+/** 준비 화면 둘째 줄 (시안: '파일 n개를 읽고 있어요', '링크 1개를…', '글 1개를…') */
+function readingText(files: File[], text: string) {
+  const c = count(files, text);
+  const n = c.files + c.links + c.texts;
+  const what =
+    c.files === n
+      ? '파일'
+      : c.links === n
+        ? '링크'
+        : c.texts === n
+          ? '글'
+          : '내용';
+  return `${what} ${n}개를 읽고 있어요`;
+}
+
+/** 항목 오른쪽 작은 글자: 'TXT · 1KB', '링크 · youtube.com', '텍스트 · 27자' */
+function itemMeta(it: Item<File>) {
+  if (it.kind === 'file')
+    return `${fileExtension(it.file.name).toUpperCase()} · ${sizeText(it.file.size)}`;
+  if (it.kind === 'link') return `링크 · ${classifyLink(it.url)?.host ?? ''}`;
+  return `텍스트 · ${[...it.text].length}자`;
+}
+
+/** 넣을 내용 머리글 (시안) */
+function listHeader(items: Item<File>[]) {
+  const files = items.flatMap((i) => (i.kind === 'file' ? [i.file] : []));
+  if (files.length === items.length) {
+    const total = files.reduce((s, f) => s + f.size, 0);
+    return `파일 ${files.length}/${MAX_FILES_PER_RECORD} · ${sizeText(total)} / 50MB${files.length > 1 ? ' · 한 기록으로 묶어 넣어요' : ''}`;
+  }
+  if (items.length === 1)
+    return `${items[0].kind === 'link' ? '링크' : '글'} 1개 · 메모는 위 칸에 따로 남겨요`;
+  return `넣을 내용 ${items.length}개`;
+}
+
+/** 메모 칸 안내 (시안) */
+function memoPlaceholder(items: Item<File>[]) {
+  if (!items.length) return '이 기록에 남길 메모를 적어 보세요';
+  const allFiles = items.every((i) => i.kind === 'file');
+  if (items.length > 1)
+    return `묶은 ${allFiles ? '파일' : '기록'}들에 대한 메모를 남겨 보세요 (없어도 Enter로 넣어요)`;
+  return `이 ${allFiles ? '파일' : '기록'}에 대한 메모를 남겨 보세요 (없어도 Enter로 넣어요)`;
+}
+
 /**
  * 기록 넣기 창 (screens/05-add-record.md, 시안 '웹에서 기록 넣기').
  * 1단계 '무엇을 넣을까요?'에서 [파일 올리기] / [메모 쓰기]를 고르고, 파일을 담는 동안 준비 화면, 2단계에서 제목·메모·파일·그룹을 확인해 '넣기'로 저장한다.
@@ -80,11 +142,12 @@ export function AddRecordDialog({
   onSaved: () => void;
 }) {
   const [step, setStep] = useState<'pick' | 'prepare' | 'form'>(
-    seed.files.length ? 'prepare' : seed.step,
+    seed.files.length || seed.text ? 'prepare' : seed.step,
   );
-  const [files, setFiles] = useState<File[]>([]);
-  const [reading, setReading] = useState(seed.files.length);
-  const [memo, setMemo] = useState(seed.memo);
+  const [items, setItems] = useState<Item<File>[]>([]);
+  // 준비 화면 둘째 줄 ('파일 2개를 읽고 있어요')
+  const [reading, setReading] = useState(readingText(seed.files, seed.text));
+  const [memo, setMemo] = useState('');
   const [title, setTitle] = useState('');
   const [groupId, setGroupId] = useState(defaultGroupId);
   const [groupOpen, setGroupOpen] = useState(false);
@@ -95,42 +158,43 @@ export function AddRecordDialog({
   const memoRef = useRef<HTMLTextAreaElement>(null);
   const titleId = useId();
 
-  const addFiles = useCallback(async (list: File[]) => {
-    if (!list.length) return;
-    setReading(list.length);
+  // 파일·붙여넣은 글을 담는다: 준비 화면을 거쳐 '넣을 내용' 목록에 붙는다 (시안 F-17 ④)
+  const add = useCallback(async (files: File[], text = '') => {
+    if (!files.length && !text) return;
+    setReading(readingText(files, text));
     setStep('prepare');
     const [ready] = await Promise.all([
-      prepare(list),
+      prepare(files),
       new Promise((r) => setTimeout(r, MIN_PREPARE_MS)),
     ]);
-    setFiles((v) => [...v, ...ready]);
-    setStep('form');
-  }, []);
-  const addText = useCallback((text: string) => {
-    setMemo((v) => (v ? `${v}\n${text}` : text));
+    setItems((v) => [
+      ...v,
+      ...ready.map((file) => ({ kind: 'file' as const, file })),
+      ...(text ? (splitText(text) as Item<File>[]) : []),
+    ]);
     setStep('form');
   }, []);
 
-  // 끌어다 놓기·붙여넣기로 연 파일도 준비 화면을 거친다 (개발 모드의 effect 두 번 실행에도 한 번만)
+  // 끌어다 놓기·붙여넣기로 연 내용도 준비 화면을 거친다 (개발 모드의 effect 두 번 실행에도 한 번만)
   const seeded = useRef(false);
   useEffect(() => {
     if (seeded.current) return;
     seeded.current = true;
-    void addFiles(seed.files);
-  }, [addFiles, seed.files]);
+    void add(seed.files, seed.text);
+  }, [add, seed.files, seed.text]);
 
   // 2단계가 열리면 메모 칸에 포커스
   useEffect(() => {
     if (step === 'form') memoRef.current?.focus();
   }, [step]);
 
-  // 창이 열려 있는 동안 붙여넣기: 파일은 파일 목록, 글·주소는 메모 칸 (입력칸 안에서는 글을 그대로 둔다)
+  // 창이 열려 있는 동안 붙여넣기: 파일·글 모두 '넣을 내용'에 담는다 (입력칸 안에 붙인 글은 그 칸에 둔다)
   useEffect(() => {
     const paste = (e: ClipboardEvent) => {
       const list = [...(e.clipboardData?.files ?? [])];
       if (list.length) {
         e.preventDefault();
-        void addFiles(list);
+        void add(list);
         return;
       }
       const t = e.target as HTMLElement | null;
@@ -138,7 +202,7 @@ export function AddRecordDialog({
       const text = e.clipboardData?.getData('text/plain').trim();
       if (text) {
         e.preventDefault();
-        addText(text);
+        void add([], text);
       }
     };
     const key = (e: KeyboardEvent) =>
@@ -149,16 +213,12 @@ export function AddRecordDialog({
       document.removeEventListener('paste', paste);
       document.removeEventListener('keydown', key);
     };
-  }, [addFiles, addText, onClose, saving]);
+  }, [add, onClose, saving]);
 
-  const request = buildRequest({
-    title,
-    memo,
-    files: files.map((f) => ({ name: f.name, size: f.size })),
-    groupId,
-  });
+  const request = buildRequest({ title, memo, items, groupId });
+  const files = items.flatMap((i) => (i.kind === 'file' ? [i.file] : []));
+  const problems = itemProblems(items);
   const listProblem = filesProblem(files);
-  const total = files.reduce((s, f) => s + f.size, 0);
   const group = groups.find((g) => g.group_id === groupId);
 
   const save = async () => {
@@ -189,11 +249,7 @@ export function AddRecordDialog({
     onDrop: (e: DragEvent<HTMLElement>) => {
       e.preventDefault();
       const list = [...e.dataTransfer.files];
-      if (list.length) void addFiles(list);
-      else {
-        const text = textFromTransfer(e.dataTransfer);
-        if (text) addText(text);
-      }
+      void add(list, list.length ? '' : textFromTransfer(e.dataTransfer));
     },
   };
 
@@ -204,7 +260,7 @@ export function AddRecordDialog({
         aria-hidden="true"
         onClick={close}
         {...dropProps}
-        className="fixed inset-0 z-40 bg-[rgba(0,0,0,0.4)] backdrop-blur-[4px]"
+        className="fixed inset-0 z-40 bg-overlay backdrop-blur-[4px]"
       />
       {/* 창은 하단 버튼(기록 넣기·물어보기) 바로 위 가운데에 붙는다. 760px 미만은 화면 가득 */}
       <div
@@ -215,7 +271,7 @@ export function AddRecordDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="pointer-events-auto flex h-[560px] max-h-full w-[440px] max-w-full [scrollbar-width:none] flex-col gap-3 overflow-y-auto rounded-window border border-line-strong bg-panel-2 p-4 shadow-float max-wide:w-[400px] max-compact:size-full max-compact:max-h-none max-compact:rounded-none max-compact:border-0 max-compact:px-4 max-compact:pt-[max(20px,env(safe-area-inset-top))] max-compact:pb-[max(20px,env(safe-area-inset-bottom))]"
+          className="pointer-events-auto flex h-[560px] max-h-full w-[440px] max-w-full [scrollbar-width:none] flex-col gap-3 overflow-y-auto rounded-window border border-line-strong bg-panel p-4 shadow-float max-wide:w-[400px] max-compact:size-full max-compact:max-h-none max-compact:rounded-none max-compact:border-0 max-compact:px-4 max-compact:pt-[max(20px,env(safe-area-inset-top))] max-compact:pb-[max(20px,env(safe-area-inset-bottom))]"
         >
           <div className="flex flex-none items-center gap-2">
             <h2 id={titleId} className="flex-1 text-caption font-semibold">
@@ -239,25 +295,23 @@ export function AddRecordDialog({
             aria-label="기록으로 넣을 파일"
             accept=".csv,.txt,.md,.jpeg,.jpg,.png,.svg,.html,.pdf"
             onChange={(e) => {
-              void addFiles([...(e.target.files ?? [])]);
+              void add([...(e.target.files ?? [])]);
               e.target.value = '';
             }}
           />
 
           {step === 'pick' && (
             <>
-              <div className="flex flex-none flex-col gap-1.5 pt-3 pb-4">
-                <p className="text-[22px] leading-tight font-bold">
-                  무엇을 넣을까요?
-                </p>
-                <p className="text-small text-fg-muted">
+              <div className="flex flex-none flex-col gap-1 px-1 pt-1 pb-2">
+                <p className="text-tagline font-semibold">무엇을 넣을까요?</p>
+                <p className="text-caption text-fg-muted">
                   파일을 넣으면 AI가 알맞은 그룹을 찾아요
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => picker.current?.click()}
-                className="flex min-h-[120px] flex-1 items-center gap-4 rounded-card-lg border border-dashed border-field-line bg-card px-5 text-left transition-colors hover:bg-hover"
+                className="flex min-h-[120px] flex-1 items-center gap-4 rounded-card-lg border-[1.5px] border-dashed border-field-line bg-card p-5 text-left transition-colors hover:bg-hover"
               >
                 <span className="grid size-12 flex-none place-items-center rounded-full bg-accent">
                   <Upload aria-hidden="true" className="size-5" />
@@ -266,7 +320,7 @@ export function AddRecordDialog({
                   <span className="text-body-lg font-semibold">
                     파일 올리기
                   </span>
-                  <span className="text-small text-fg-muted">
+                  <span className="text-caption text-fg-muted">
                     끌어다 놓기 · 눌러서 고르기 · 붙여넣기
                     <br />
                     최대 10개 · 파일당 10MB · 합계 50MB
@@ -276,15 +330,15 @@ export function AddRecordDialog({
               <button
                 type="button"
                 onClick={() => setStep('form')}
-                className="flex min-h-[120px] flex-1 items-center gap-4 rounded-card-lg border border-line-strong bg-card-2 px-5 text-left transition-colors hover:bg-hover"
+                className="flex min-h-[120px] flex-1 items-center gap-4 rounded-card-lg border border-selected bg-card-2 p-5 text-left transition-colors hover:bg-hover"
               >
-                <span className="grid size-12 flex-none place-items-center rounded-full bg-secondary">
+                <span className="grid size-12 flex-none place-items-center rounded-full bg-selected">
                   <PenLine aria-hidden="true" className="size-5" />
                 </span>
                 <span className="flex flex-col gap-1">
                   <span className="text-body-lg font-semibold">메모 쓰기</span>
-                  <span className="text-small text-fg-muted">
-                    파일 없이 글이나 링크만 남겨요
+                  <span className="text-caption text-fg-muted">
+                    파일 없이 메모만 남겨요
                   </span>
                 </span>
               </button>
@@ -304,9 +358,7 @@ export function AddRecordDialog({
               <span className="text-body font-semibold">
                 파일을 준비하고 있어요
               </span>
-              <span className="text-caption text-fg-muted">
-                파일 {reading}개를 읽고 있어요
-              </span>
+              <span className="text-caption text-fg-muted">{reading}</span>
               <span aria-hidden="true" className="inline-flex gap-1">
                 {DOT_DELAYS.map((d) => (
                   <i
@@ -335,55 +387,59 @@ export function AddRecordDialog({
                 onChange={(e) => setMemo(e.target.value)}
                 onKeyDown={enter}
                 aria-label="메모"
-                placeholder={
-                  files.length > 1
-                    ? '묶은 파일들에 대한 메모를 남겨 보세요 (없어도 Enter로 넣어요)'
-                    : files.length
-                      ? '이 파일에 대한 메모를 남겨 보세요 (없어도 Enter로 넣어요)'
-                      : '메모를 적어 보세요. 링크를 붙여 넣어도 돼요'
-                }
-                className="h-[84px] min-h-[84px] w-full flex-none resize-none rounded-card-lg border-[1.5px] border-dashed border-field-line bg-transparent px-3.5 py-3 text-caption leading-normal outline-none placeholder:text-placeholder focus:border-solid focus:border-link max-compact:text-body"
+                placeholder={memoPlaceholder(items)}
+                className="h-[84px] min-h-[84px] w-full flex-none resize-none rounded-card-lg border-[1.5px] border-dashed border-field-line bg-transparent px-3.5 py-3 text-caption leading-normal outline-none placeholder:text-placeholder focus:border-solid focus:border-link max-compact:h-auto max-compact:min-h-[200px] max-compact:flex-auto max-compact:text-body"
               />
 
-              {files.length > 0 && (
+              {items.length > 0 && (
                 <div
                   role="list"
-                  aria-label="넣을 파일"
+                  aria-label="넣을 내용"
                   className="flex flex-none flex-col gap-1"
                 >
                   <span
                     className={`px-1 pb-0.5 text-tiny ${listProblem ? 'text-error' : 'text-fg-muted'}`}
                   >
-                    {listProblem ??
-                      `파일 ${files.length}/${MAX_FILES_PER_RECORD} · ${sizeText(total)} / 50MB${files.length > 1 ? ' · 한 기록으로 묶어 넣어요' : ''}`}
+                    {listProblem ?? listHeader(items)}
                   </span>
-                  {files.map((f, i) => {
-                    const problem = fileProblem(f);
+                  {items.map((it, i) => {
+                    const problem = problems[i];
+                    const Icon =
+                      it.kind === 'file'
+                        ? FileText
+                        : it.kind === 'link'
+                          ? Link2
+                          : StickyNote;
+                    const label =
+                      it.kind === 'file'
+                        ? it.file.name
+                        : it.kind === 'link'
+                          ? it.url
+                          : it.text.split('\n')[0];
                     return (
                       <div
                         role="listitem"
-                        key={`${f.name}-${i}`}
+                        key={i}
                         className="flex h-11 flex-none items-center gap-2.5 rounded-card bg-field pr-1.5 pl-3"
                       >
-                        <FileText
+                        <Icon
                           aria-hidden="true"
                           className="size-[15px] flex-none opacity-80"
                         />
                         <span className="min-w-0 flex-1 truncate text-caption">
-                          {f.name}
+                          {label}
                         </span>
                         <span
                           className={`text-tiny whitespace-nowrap ${problem ? 'text-error' : 'text-fg-muted'}`}
                         >
-                          {problem ??
-                            `${fileExtension(f.name).toUpperCase()} · ${sizeText(f.size)}`}
+                          {problem ?? itemMeta(it)}
                         </span>
                         <button
                           type="button"
                           onClick={() =>
-                            setFiles((v) => v.filter((_, j) => j !== i))
+                            setItems((v) => v.filter((_, j) => j !== i))
                           }
-                          aria-label={`${f.name} 빼기`}
+                          aria-label={`${label} 빼기`}
                           title="빼기"
                           className="-my-1.5 -mr-2 grid size-11 flex-none place-items-center rounded-full hover:bg-selected"
                         >
@@ -444,7 +500,7 @@ export function AddRecordDialog({
                             setGroupId(g.group_id);
                             setGroupOpen(false);
                           }}
-                          className={`flex h-9 min-w-0 flex-none items-center gap-2 rounded-[9px] px-2.5 text-left text-caption hover:bg-selected ${on ? 'bg-selected font-semibold' : ''}`}
+                          className={`flex h-9 min-w-0 flex-none items-center gap-2 rounded-chip px-2.5 text-left text-caption hover:bg-selected ${on ? 'bg-selected font-semibold' : ''}`}
                         >
                           <GroupDot
                             color={g.color}

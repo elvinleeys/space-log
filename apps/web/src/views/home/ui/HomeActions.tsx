@@ -2,7 +2,7 @@
 
 import { Plus, Upload, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GroupSummary } from '@/entities/group';
 import {
   AddRecordDialog,
@@ -10,6 +10,8 @@ import {
   type AddSeed,
 } from '@/features/add-record';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
+
+const TIP_OFF = 'spacelog:ask-tip-off';
 
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement &&
@@ -33,7 +35,54 @@ export function HomeActions({
   const router = useRouter();
   const update = useQueryUpdate();
   const [seed, setSeed] = useState<AddSeed | null>(null);
-  const [tip, setTip] = useState(true);
+  const saved = useRef(false);
+  // 뒤로 가기 때 Next가 먼저 화면을 다시 그리며 update가 바뀌어도 popstate 등록이 풀리지 않게 ref로 읽는다
+  const afterSave = useRef(() => {});
+  afterSave.current = () => {
+    // 넣으면 첫 진입 규칙('오늘')으로 돌아가 새 기록을 보여 준다 (N7)
+    update({ period: null, from: null, to: null });
+    router.refresh();
+  };
+
+  // 창을 열 때 방문 기록을 하나 쌓아 휴대폰 뒤로 가기로 닫히게 한다 (주소는 그대로). 닫기·넣기도 뒤로 가기로 닫는다
+  const open = useCallback((next: AddSeed) => {
+    window.history.pushState({ ...window.history.state, addRecord: true }, '');
+    setSeed(next);
+  }, []);
+  const close = () => {
+    if (window.history.state?.addRecord) window.history.back();
+    else setSeed(null);
+  };
+  useEffect(() => {
+    if (!seed) return;
+    const pop = () => {
+      setSeed(null);
+      if (!saved.current) return;
+      saved.current = false;
+      afterSave.current();
+    };
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
+  }, [seed]);
+  // 물어보기 말풍선: X로 닫으면 이 기기에서는 다시 띄우지 않는다 (F-18). 저장소를 못 쓰면 이번만 닫힌다
+  const [tip, setTip] = useState(false);
+  useEffect(() => {
+    let off = false;
+    try {
+      off = localStorage.getItem(TIP_OFF) === '1';
+    } catch {
+      // 저장소를 못 쓰면 띄운다
+    }
+    setTip(!off);
+  }, []);
+  const closeTip = () => {
+    setTip(false);
+    try {
+      localStorage.setItem(TIP_OFF, '1');
+    } catch {
+      // 저장하지 못해도 이번에는 닫힌다
+    }
+  };
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
@@ -65,7 +114,7 @@ export function HomeActions({
       const next = seedFromTransfer(e.clipboardData);
       if (next) {
         e.preventDefault();
-        setSeed(next);
+        open(next);
       }
     };
     const over = (e: DragEvent) => {
@@ -77,7 +126,7 @@ export function HomeActions({
       if (!accepts(e)) return;
       e.preventDefault();
       const next = seedFromTransfer(e.dataTransfer);
-      if (next) setSeed(next);
+      if (next) open(next);
     };
     const on = [
       ['paste', paste],
@@ -94,7 +143,7 @@ export function HomeActions({
         document.removeEventListener(k, f as EventListener);
       setDragging(false);
     };
-  }, [seed]);
+  }, [seed, open]);
 
   const fallback =
     groups.find((g) => g.is_default)?.group_id ?? groups[0]?.group_id ?? '';
@@ -117,10 +166,11 @@ export function HomeActions({
           </span>
         </div>
       )}
-      <div className="fixed bottom-safe-[24px] left-1/2 z-20 flex -translate-x-1/2 gap-3">
+      {/* 모바일 사이드바를 열면 숨긴다 (F-25) */}
+      <div className="fixed bottom-safe-[24px] left-1/2 z-20 flex -translate-x-1/2 gap-3 group-data-drawer/shell:hidden">
         <button
           type="button"
-          onClick={() => setSeed({ step: 'pick', files: [], memo: '' })}
+          onClick={() => open({ step: 'pick', files: [], text: '' })}
           className="flex h-11 items-center gap-2 rounded-full bg-accent px-[18px] text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95"
         >
           <Plus aria-hidden="true" className="size-4" />
@@ -147,6 +197,7 @@ export function HomeActions({
           {tip && (
             <div
               role="status"
+              data-ask-tip
               className="absolute bottom-14 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-[11px] bg-tip py-1 pr-1 pl-3 whitespace-nowrap"
             >
               <span className="text-small leading-[1.3] font-semibold text-ink">
@@ -154,7 +205,7 @@ export function HomeActions({
               </span>
               <button
                 type="button"
-                onClick={() => setTip(false)}
+                onClick={closeTip}
                 aria-label="안내 닫기"
                 className="grid size-7 place-items-center rounded-full text-ink hover:bg-[rgba(0,0,0,0.06)]"
               >
@@ -175,12 +226,15 @@ export function HomeActions({
           groups={groups}
           defaultGroupId={defaultGroupId}
           hint={current ? `${current.name} 그룹에 넣어요` : undefined}
-          onClose={() => setSeed(null)}
+          onClose={close}
           onSaved={() => {
-            setSeed(null);
-            // 넣으면 첫 진입 규칙('오늘')으로 돌아가 새 기록을 보여 준다 (N7)
-            update({ period: null, from: null, to: null });
-            router.refresh();
+            saved.current = true;
+            if (window.history.state?.addRecord) window.history.back();
+            else {
+              setSeed(null);
+              saved.current = false;
+              afterSave.current();
+            }
           }}
         />
       )}
