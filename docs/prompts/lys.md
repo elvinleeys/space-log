@@ -367,3 +367,78 @@
 > 시험 계정은 남겨두고 오늘 작업한 pdf 기록은 지워줘
 
 > /daily
+
+> 커밋하고 PR 올려줘
+
+> 일단 develop 브랜치로 옮겨서 github 변경사항 pull해주고, main branch 역시 마찬가지로 pull해줘. 최종적으로는 develop branch로 이동해
+
+> 118 이슈도 닫아줘. 관련 issue들도 연동 부탁해
+
+> 다음은 일단 web의 PRD를 참고해서 다음 작업에 대한 계획을 보고해줘
+
+> 현재 내가 로그인 한 이후 리스트 화면을 확인하려면 어떻게 해야되나? npm run dev 명령어가 안 통하는데
+
+> localhost:3000에서 실행시 test id와 비밀번호를 입력했지만 맞지 않는다는 안내가 나왔고 powershell 역시 
+>
+> <pasted_content id="f622">
+> Windows PowerShell 5.1
+> Copyright (C) Microsoft Corporation. All rights reserved.
+>
+> PS C:\WINDOWS\System32> cd C:\teamp-project_2
+> PS C:\teamp-project_2> git branch --show-current
+> elvinleeys/feat/web-home-list
+> PS C:\teamp-project_2> npm.cmd run dev -w apps/web
+>
+> > @space-log/web@0.0.0 dev
+> > next dev
+>
+> ⚠ Port 3000 is in use by process 29348, using available port 3001 instead.
+> ▲ Next.js 16.4.6 (Turbopack)
+> - Local:         http://localhost:3001
+> - Network:       http://192.168.35.91:3001
+> - Environments: .env.local
+> ✓ Ready in 982ms
+> ✓ Running next.config.ts took 58ms
+> ⨯ Another next dev server is already running.
+>
+> - Local:        http://localhost:3000
+> - PID:          29348
+> - Dir:          C:\teamp-project_2\apps\web
+> - Log:          .next\dev\logs\next-development.log
+>
+> You can access the existing server at http://localhost:3000,
+> or run taskkill /PID 29348 /F to stop it and start a new one.
+>
+> npm error Lifecycle script `dev` failed with error:
+> npm error code 1
+> npm error path C:\teamp-project_2\apps\web
+> npm error workspace @space-log/web@0.0.0
+> npm error location C:\teamp-project_2\apps\web
+> npm error command failed
+> npm error command C:\WINDOWS\system32\cmd.exe /d /s /c next dev
+> </pasted_content id="f622">
+>
+>  이런 에러가 발생하는데
+
+> 현재 c:\teamp-project_2\docs\design\spacelog-prototype.html 파일이 왜 live server로 켜지지 않는거지?
+
+> 현재 c:\teamp-project_2\docs\design\spacelog-prototype.html 시안과 리스트 화면을 비교했을 때, 옆에 그룹창을 닫았을 때 사이드 창을 여는 버튼은 동일한데 그아래 버튼이 현재는 문서 모양으로 시안과 동일하게 home 버튼으로 변경해야 되고, 오른쪽 상단에 직접 지정 버튼 클릭시 나타나는 모양이 다른데 우리쪽 만든 것은 직접지정클릭시 오른쪽에 날짜 지정이 나타나고, 그 지정 이후 직접지정버튼이 기간으로 나타나서 검색창이 밀려나지만, 시안은 직접 버튼 클릭시 클릭상태로 활성화되며 그 아래쪽에 기간지정이 나타난다. 따라서 직접지정이 활성화 됐을때 메뉴는 화면의 최상단 부분에서 있어야 한다. 이를 시안과 동일한 디자인 스타일로 적용하여 주시오
+
+> 일단 달력의 형태가 클릭했을 때 "c:\teamp-project_2\스크린샷 2026-11-29 192144.png" 이렇게 나와야 하고, 각 리스트에는 "c:\teamp-project_2\스크린샷 2026-11-29 192355.png" 이런 체크박스가 존재해서 클릭시에 "c:\teamp-project_2\스크린샷 2026-11-29 192400.png" 이렇게 나타날 수 있도록 변경해줘. 추가로 아무것도 선택되지 않았을 때 휴지통은 "c:\teamp-project_2\스크린샷 2026-11-29 192636.png" 이런 안내문구가 나타나야 하고, 체크하고 한 번 삭제 버튼을 눌렀으면 진짜 지울 것인지 "c:\teamp-project_2\스크린샷 2026-11-29 192628.png" 이런 상태로 들어가서 1번더 1개 지우기 클릭을 선택할 시 삭제 취소하면 원래 취소 상태로 돌아가게되. 일단 해당 이미지는 반영이 완료됐다 판단했을 때 삭제하는 것으로 해. 즉 커밋에는 들어가지 않도록 해
+
+> 일단 3가지 문제가 남았는데 직접 지정이 열리면 휴지통 가리는게 맞아. 즉 직접지정부터 전체, 오늘 이런 메뉴판 자체는 최상단에 있다고 보면 될 것 같아. 지금은 직접 지정시 날짜 지정하는 메뉴가 열리면 그룹 이동과 삭제버튼이 오히려 날짜지정을 가리는데 잘못된 거야. 추가로 현재 모바일 웹 화면은 준비가 안된 것 같은데 "c:\teamp-project_2\image (3).png"에 웹과 모바일 웹 화면이 준비되어있으니 참고하고 안되면 디자인 시안 사이트도 반응형 웹으로 모바일웹이 설정되어 있으니 참고해서 수정해줘. 추가로 문서를 전체 선택했을 때 체크 표시가 되어있는데 이것도 디자인 시안과 다르게 색깔자체가 불투명하게 되어있어서 그 부분을 수정해줘
+
+> image(3).png는 지워주되 지우기 전  3가지 문제를 해결해줘 
+> 1. 기록이 없을 때 기본 그룹이 나타나는 것은 "전체 보기"와 "분류 안된 기록" 그룹만 존재하고, 그룹 내 기록 표시에는 "조건에 맞는 기록이 없어요. 조건에 맞는 기간을 넓혀 보세요"라는 문구와 그 아래 "아직 기록이 없어요. 수집 앱이나 이 화면에 끌어다 놓으면 첫 기록이 생겨요" 라는 문구가 검은 바탕에 생기며 이것은 2줄로 나눠서 표시 하되 1번째 줄의 글씨가 더 굵다.
+> 2. 현재 모바일 웹 화면에서는 기록 리스트의 길이 때문에  화면 전체에 스크롤이 생기나 화면 전체 스크롤은 삭제해주고, 기록 리스트를 이루는 박스 내에 스크롤이 생성되도록 변경해주시오
+> 3. 모바일 웹 화면에서 기간 설정 메뉴("직접 지정", "전체", "오늘") 등 글자 크기에 의해 해당 메뉴에 가로 스크롤이 생성되나, font-size 등을 rem이나 반응형에 맞게 수치 조정을 통해 가로 스크롤을 없앨 수 있으면 좋겠어. 참고로, 이것은 디자인 시안과는 다른 방향이니 참고해줘
+
+> 빈상태 화면에서 아직 수정이 안된 부분이 있어. "c:\teamp-project_2\스크린샷 2026-11-29 202214.png" 이 회색 박스 내에는 "끌어다 놓으면 기록이 됩니다. 클립보드에서 바로 붙여넣을 수도 있어요"라는 문구가 있는데 이것을 "조건에 맞는 기록이 없어요. 위쪽 기간을 넓혀 보세요"로 수정하된 불투명한 회색으로 수정해주고, "오늘은 아직 기록이 없어서 이번주를 보여드려요" 는 삭제해줘. 추가로 "c:\teamp-project_2\스크린샷 2026-11-29 202225.png"에서 보면 회색 박스와 "기록넣기"버튼, "물어보기" 버튼 사이 검은 공간에 "아직 기록이 없어요. 수집앱이나 이 화면에 끌어다 놓으면 첫 기록이 생겨요"문구를 2줄로 사이 공간 내 정중앙에 배치해줘
+
+> 일단 스크린샷은 지우고 커밋만 진행해줘
+
+> 일단 삭제 버튼 옆에 있는 "그룹 이동" 버튼만 일단 작업할 예정인데, 아무것도 체크되지 않은 상태에서는 "옮긴 기록을 먼저 체크해 주세요"라는 안내문구가 "c:\teamp-project_2\스크린샷 2026-11-29 203650.png"와 같이 나타나야 하고, 체크가 된 상태에서는 "c:\teamp-project_2\스크린샷 2026-11-29 203702.png" 이미지와 같이 새 그룹으로 옮기기 버튼과 함께 기존 그룹들이 나타나며, 클릭 후 이동을 했을 때는 "c:\teamp-project_2\스크린샷 2026-11-29 203715.png" 이미지와 같이 "기록 {n}개를 '{그룹 이름}' 그룹으로 옮겼어요"라는 팝업 문구가 나타난다. 추가로 새 그룹으로 옮기기 버튼 클릭시 그룹 이름은 새 그룹으로 나타나며, 새 그룹은 '새 그룹1', '새 그룹2' 이런식으로 그룹 리스트에는 번호 순으로 나타난다.
+
+> 일단 스크린샷은 지우고 c:\teamp-project_2\apps\web\PRD.md 문서에서 진행한 것에 대해서는 체크해주고 커밋을 진행해줘. github에 변경사항이 존재하니 develop 브랜치로 옮겨서 pull 받은 뒤 merge를 진행하고, 지금의 변경사항을 PR 올려줘. 추가로 현재 있는 로컬 브랜치는 삭제해줘
+
+> 일단 변경사항 pull 받아와
