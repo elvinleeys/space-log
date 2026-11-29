@@ -9,6 +9,7 @@ const inserted: Record<string, unknown>[] = [];
 // supabase-js 체이닝 흉내: 조회는 returns, 만들기는 insert → single
 const query = {
   select: () => query,
+  order: () => query,
   returns: async () => ({ data: state.groups, error: null }),
   insert: (row: Record<string, unknown>) => (inserted.push(row), query),
   single: async () => ({
@@ -24,7 +25,7 @@ vi.mock('@/shared/api/supabase/server', () => ({
       : null,
 }));
 
-const { POST } = await import('./route');
+const { GET, POST } = await import('./route');
 const call = (body: unknown) =>
   POST(
     new Request('https://web.test/api/groups', {
@@ -75,5 +76,23 @@ describe('POST /api/groups', () => {
   it('로그인하지 않았으면 401', async () => {
     state.authed = false;
     expect((await call({ name: '읽을거리' })).status).toBe(401);
+  });
+});
+
+describe('GET /api/groups', () => {
+  const get = () => GET(new Request('https://web.test/api/groups'));
+
+  it("내 그룹을 돌려준다. '분류 안 된 기록'은 맨 아래", async () => {
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect((await res.json()).groups).toEqual([
+      { name: '디자인 참고', is_default: false },
+      { name: '분류 안 된 기록', is_default: true },
+    ]);
+  });
+
+  it('로그인하지 않았으면 401', async () => {
+    state.authed = false;
+    expect((await get()).status).toBe(401);
   });
 });
