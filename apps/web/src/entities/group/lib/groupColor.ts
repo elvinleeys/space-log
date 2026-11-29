@@ -17,3 +17,10 @@ export function groupDotClass(color: string | null, isDefault: boolean) {
   if (color && color in DOT) return DOT[color as GroupColor];
   return isDefault ? DOT.slate : DOT.blue;
 }
+
+// shortcut: 그룹 색 저장 형식이 정해지지 않아(docs/database.md [확인 필요]) 색 이름을 돌려가며 쓴다, 새 그룹 만들기(B7)에서 고르게 바꾼다
+const COLORS = ['blue', 'orange', 'purple', 'pink', 'green', 'cyan'];
+
+/** 새 그룹 색: 기본 그룹을 뺀 그룹 수로 돌려 가며 고른다 */
+export const nextGroupColor = (groupCount: number) =>
+  COLORS[groupCount % COLORS.length];
