@@ -16,14 +16,15 @@
 - [x] A5. 올리기 전 검사: 지원 형식(csv, txt, md, jpeg, jpg, png, svg, HTML, PDF), 10MB
 - [x] A6. 캐릭터 메뉴: 클립보드 붙여넣기, 메모, 화면 캡처, 파일선택, 웹 열기, 앱 종료
 - [x] A7. packages/shared/src/collect 수집 함수 (기록 생성 → 업로드 → 완료 알림) + Vitest 테스트
-  - `collectRecord`. 업로드 완료 알림 주소(`POST /api/records/{id}/uploaded`)는 잠정 약속이라 B3에서 맞춘다. 앱은 아직 가짜 응답(`shared/api/mock.ts`)을 쓴다
+  - `collectRecord`. 업로드 완료 알림은 웹의 `POST /api/records/{id}/uploaded`를 부른다 (웹에 구현됨). 앱은 아직 가짜 응답(`shared/api/mock.ts`)을 쓴다
 - [x] A8. 저장 결과 표시: 캐릭터 옆 말풍선 (올리는 중, 업로드 완료, 가공 완료, 형식·크기 오류, 저장 실패, 가공 실패)
 - [x] A9. 저장 창: 그룹 선택 ('분류 안 된 기록' 기본, 다른 그룹 고르기, 새 그룹 만들기. AI 추천 없음), 출처 주소 선택 입력
 - [x] A10. 트레이 메뉴(로그인·로그아웃, 웹 열기, 컴퓨터를 켜면 자동 실행, 앱 종료)와 앱·트레이 아이콘 (로고 G1)
 - [ ] A12. (2순위, 1순위 웹 기록 상세 AI 추천 이후) 저장 창 추천 흐름: 놓으면 바로 업로드 → '추천 중'(최대 5초) → 추천 그룹 미리 선택 + '✦ AI 추천' 뱃지, 저장하지 않고 닫으면 미리 올린 기록 삭제 (screens/01-desktop-collector.md, F3). 추천 결과를 받는 API는 웹 담당 B5와 합의
 - [ ] A11. 실제 서버 연결: 가짜 응답(`shared/api/mock.ts`)을 실제 구현으로 교체
   - 된 것: 저장을 실제 서버로 보내는 통로 (화면 → IPC → `src/main/collect` → `collectRecord`, 토큰은 `accessToken()`). 개발용 스위치 `VITE_SPACELOG_REAL_API=1`로만 켠다
-  - 기다리는 것 (웹 API): 업로드 완료 알림(B3, 파일·캡처 기록), 그룹 목록·그룹 만들기, 기록 상태 조회. 생기면 `shared/api/real.ts`에 더하고 스위치를 없앤다
+  - 그룹 만들기 API는 생김: `POST /api/groups` (이름만 받고 색은 서버가 정한다, 같은 이름은 409 `GROUP_NAME_TAKEN`). 그룹 목록 API가 오면 함께 붙인다
+  - 기다리는 것 (웹 API): 그룹 목록, 기록 상태 조회. 생기면 `shared/api/real.ts`에 더하고 스위치를 없앤다 (업로드 완료 알림은 웹에 구현됨)
 
 ## 다른 담당과 맞물리는 곳
 - 웹 B3의 수집 API가 있어야 실제 저장이 된다. API 완성 전에는 함께 정한 요청·응답 타입으로 개발한다
