@@ -67,6 +67,7 @@ export type ApiErrorCode =
   | 'UNSUPPORTED_FILE_TYPE'
   | 'RECORD_NOT_FOUND'
   | 'UPLOAD_INCOMPLETE'
+  | 'GROUP_NAME_TAKEN'
   | 'INTERNAL_ERROR';
 
 export interface ApiErrorBody {
@@ -84,6 +85,8 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   RECORD_NOT_FOUND: 404,
   // 업로드 완료 알림을 받았는데 Storage에 아직 없는 파일이 있다
   UPLOAD_INCOMPLETE: 409,
+  // 같은 이름의 그룹이 이미 있다
+  GROUP_NAME_TAKEN: 409,
   INTERNAL_ERROR: 500,
 };
 
