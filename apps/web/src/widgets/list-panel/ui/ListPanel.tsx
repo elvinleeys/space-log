@@ -240,9 +240,15 @@ export function ListPanel({
         className={`flex flex-col gap-2 border border-line bg-float p-4 transition-opacity duration-200 ${dimmed ? 'wide:opacity-50 wide:hover:opacity-100' : ''} backdrop-blur-[20px] backdrop-saturate-180 wide:fixed wide:top-6 wide:bottom-6 wide:left-6 wide:z-30 wide:w-[300px] wide:rounded-window ${collapsed ? 'wide:hidden' : ''} max-wide:fixed max-wide:inset-y-0 max-wide:left-0 max-wide:z-50 max-wide:w-[335px] max-wide:max-w-[86vw] max-wide:rounded-r-window max-wide:transition-transform max-wide:duration-200 ${drawerOpen ? '' : 'max-wide:invisible max-wide:-translate-x-full'}`}
       >
         <div className="flex items-center gap-1 pb-1 max-wide:pt-safe">
-          <span className="flex h-9 flex-1 items-center px-2">
+          <Link
+            href="/"
+            onClick={onDrawerClose}
+            aria-label="홈으로 돌아가기"
+            title="홈으로 돌아가기"
+            className="flex h-9 flex-1 items-center rounded-row px-2 hover:bg-hover"
+          >
             <Logo className="h-7 w-auto" />
-          </span>
+          </Link>
           <button
             type="button"
             onClick={onToggle}
