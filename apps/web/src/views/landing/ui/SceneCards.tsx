@@ -40,7 +40,8 @@ export function SceneCards() {
   }, [turn, hover, running]);
 
   return (
-    <div className="grid gap-10 wide:grid-cols-3 wide:gap-6">
+    // 장면 그림이 960px이라, 한 줄로 쌓일 때 너무 넓어지면 그림이 늘어나 흐려진다
+    <div className="mx-auto grid w-full max-w-[480px] gap-10 wide:max-w-none wide:grid-cols-3 wide:gap-6">
       <LandingCover onDone={start} />
       {CARDS.map((card, i) => (
         <SceneCard
