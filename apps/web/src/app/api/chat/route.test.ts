@@ -333,10 +333,10 @@ describe('POST /api/chat', () => {
     expect(state.aiCalls).toBe(0);
   });
 
-  it('기록 하나 분석: 메모는 거절, 분석할 수 있으면 시작하고 결과를 기다려 답한다', async () => {
+  it('기록 하나 분석: 챗봇 답은 거절, 분석할 수 있으면 시작하고 결과를 기다려 답한다', async () => {
     state.analysisRow = {
       record_id: REC,
-      record_type: 'memo',
+      record_type: 'chat',
       title: '온보딩 메모',
       analysis_status: 'none',
       record_group: { ai_search_excluded: false },
@@ -345,7 +345,7 @@ describe('POST /api/chat', () => {
     expect(t).toContain('AI 분석을 하지 않아요');
     expect(state.started).toBe(0);
 
-    state.analysisRow = { ...state.analysisRow, record_type: 'url' };
+    state.analysisRow = { ...state.analysisRow, record_type: 'memo' };
     t = textOf((await ask('‘온보딩 메모’ 분석해줘')).events);
     expect(state.started).toBe(1);
     expect(t).toContain('‘온보딩 메모’ 기록을 분석하고 있어요.');

@@ -31,11 +31,18 @@ const analyzed = {
 };
 
 describe('canStartAnalysis (AI 분석하기 버튼)', () => {
-  it('분석 내용이 없는 URL·영상·파일·캡처에만 보인다', () => {
-    for (const record_type of ['url', 'video', 'file', 'capture'] as const) {
+  it('분석 내용이 없는 메모·하이라이트·URL·영상·파일·캡처에 보이고 챗봇 답 기록에는 없다', () => {
+    for (const record_type of [
+      'memo',
+      'highlight',
+      'url',
+      'video',
+      'file',
+      'capture',
+    ] as const) {
       expect(canStartAnalysis({ ...before, record_type })).toBe(true);
     }
-    for (const record_type of ['memo', 'highlight', 'chat'] as const) {
+    for (const record_type of ['chat'] as const) {
       expect(canStartAnalysis({ ...before, record_type })).toBe(false);
     }
   });

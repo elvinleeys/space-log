@@ -22,7 +22,7 @@ from stores.base import Record, RecordFile, RecordStore
 logger = logging.getLogger(__name__)
 
 # 메모·하이라이트는 정리하지 않는다
-ANALYZABLE = {"url", "video", "file", "capture"}
+ANALYZABLE = {"memo", "highlight", "url", "video", "file", "capture"}
 
 PROMPT = """아래 기록을 읽고 한국어로 정리해 줘.
 - one_line: 이 기록의 핵심을 한 문장으로
@@ -88,12 +88,13 @@ def _where(e: Exception | None) -> str:
 def _analyze_once(record_id: str, store: RecordStore, index: VectorIndex) -> None:
     # 처음 읽기도 여기서 한다: 여기서 끊겨도 다시 하거나 failed로 남는다 (analyzing으로 멈추지 않게)
     record = store.get_record(record_id)
-    if (
-        record is None
-        or record.status == "deleting"
-        or record.record_type not in ANALYZABLE
-    ):
+    if record is None or record.status == "deleting":
         logger.info("record %s: 분석 대상 아님", record_id)
+        return
+    if record.record_type not in ANALYZABLE:
+        # 웹이 analyzing으로 바꿔 두고 불렀으므로 그대로 두면 '분석 중'에 멈춘다 → '다시 시도'가 보이게
+        logger.info("record %s: 분석하지 않는 형식 %s", record_id, record.record_type)
+        store.fail_analyzing(record_id)
         return
 
     sources = read_sources(record, store)

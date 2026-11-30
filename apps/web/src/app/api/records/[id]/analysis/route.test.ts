@@ -91,8 +91,8 @@ describe('POST /api/records/{id}/analysis', () => {
     expect(state.calls).toEqual([`analyze:${ID}`]);
   });
 
-  it('메모·하이라이트는 400, 꺼진 그룹은 403, 분석 중이면 409', async () => {
-    state.record = { ...BASE, record_type: 'memo' };
+  it('챗봇 답 기록은 400, 꺼진 그룹은 403, 분석 중이면 409', async () => {
+    state.record = { ...BASE, record_type: 'chat' };
     expect(await code(await call(POST))).toBe('ANALYSIS_NOT_SUPPORTED');
     state.record = { ...BASE, record_group: { ai_search_excluded: true } };
     const off = await call(POST);

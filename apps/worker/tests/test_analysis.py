@@ -114,14 +114,49 @@ def test_답이_없거나_형식이_다르면_failed다(store, index, monkeypatc
     assert store.analyses == {} and index.summaries == {}
 
 
-def test_메모와_하이라이트와_삭제_중인_기록은_건드리지_않는다(store, index, monkeypatch):
+def test_메모와_하이라이트는_본문으로_분석한다(store, index, monkeypatch):
     prompts = answer(monkeypatch, GOOD)
-    store.add(record(record_id="memo", record_type="memo", information_content="메모"))
-    store.add(record(record_id="hl", record_type="highlight", information_content="글"))
+    store.add(record(record_id="memo", record_type="memo", information_content="회의에서 나온 우주 정거장 아이디어"))
+    store.add(record(record_id="hl", record_type="highlight", information_content="밑줄 그은 문장"))
+    for record_id in ("memo", "hl"):
+        analyze_record(record_id, store, index)
+    assert "회의에서 나온 우주 정거장 아이디어" in prompts[0][1]
+    assert "밑줄 그은 문장" in prompts[1][1]
+    assert set(store.analyses) == {"memo", "hl"}
+
+
+def test_챗봇_답_기록과_삭제_중인_기록은_건드리지_않는다(store, index, monkeypatch):
+    prompts = answer(monkeypatch, GOOD)
+    store.add(record(record_id="chat", record_type="chat", information_content="답"))
     store.add(record(record_id="del", status="deleting"), [txt()])
-    for record_id in ("memo", "hl", "del", "없는-기록"):
+    for record_id in ("chat", "del", "없는-기록"):
         analyze_record(record_id, store, index)
     assert prompts == [] and store.analysis_status == {}
+
+
+def test_분석하지_않는_형식을_analyzing으로_받으면_실패로_바꾼다(store, index, monkeypatch):
+    prompts = answer(monkeypatch, GOOD)
+    store.add(record(record_id="chat", record_type="chat", information_content="답"))
+    store.analysis_status["chat"] = "analyzing"
+    analyze_record("chat", store, index)
+    # '분석 중'에 멈추지 않고 '다시 시도'가 보이게
+    assert prompts == [] and store.analysis_status["chat"] == "failed"
+
+
+def test_켜질_때_끊긴_분석은_실패로_바꾸고_나머지는_그대로(store, monkeypatch):
+    import main
+
+    for rid, s in (("a", "analyzing"), ("b", "done"), ("c", "analyzing"), ("d", "none")):
+        store.add(record(record_id=rid))
+        store.analysis_status[rid] = s
+    monkeypatch.setattr(main, "get_store", lambda: store)
+    main._fail_interrupted_analyses()
+    assert store.analysis_status == {"a": "failed", "b": "done", "c": "failed", "d": "none"}
+    # 한 기록만 고르면 그 기록만
+    store.analysis_status["a"] = "analyzing"
+    store.analysis_status["c"] = "analyzing"
+    assert store.fail_analyzing("a") == 1
+    assert store.analysis_status["a"] == "failed" and store.analysis_status["c"] == "analyzing"
 
 
 def test_분석하는_동안_지워진_기록에는_저장하지_않는다(store, index, monkeypatch):

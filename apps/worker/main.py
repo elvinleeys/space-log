@@ -40,10 +40,24 @@ def _reprocess_on_start() -> None:
         logger.exception("보관 기간이 지난 기록 지우기 실패")
 
 
+def _fail_interrupted_analyses() -> None:
+    """분석은 이 서버 안에서만 도니, 켜질 때 analyzing인 기록은 끊긴 것이다 (잠들기·재배포).
+    요청을 받기 전에 failed로 바꿔 화면이 '분석 중'에 멈추지 않고 '다시 시도'가 나오게 한다"""
+    try:
+        n = get_store().fail_analyzing()
+        if n:
+            logger.info("끊긴 AI 분석 %d개를 실패로 표시", n)
+    except Exception:
+        logger.exception("끊긴 AI 분석 정리 실패")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Supabase 기록만 대상 (memory는 서버를 띄울 때 비어 있다). 시작과 /health 응답을 막지 않게 따로 돌린다
+    # Supabase 기록만 대상 (memory는 서버를 띄울 때 비어 있다)
     if config.store_kind() != "memory":
+        # 새 분석 요청보다 먼저 끝나야 해서 요청을 받기 전에 한다 (DB 요청 한 번)
+        _fail_interrupted_analyses()
+        # 시작과 /health 응답을 막지 않게 따로 돌린다
         threading.Thread(target=_reprocess_on_start, daemon=True).start()
     yield
 

@@ -102,6 +102,16 @@ class MemoryStore:
             return
         self.analysis_status[record_id] = status
 
+    def fail_analyzing(self, record_id: str | None = None) -> int:
+        ids = [
+            rid
+            for rid, s in self.analysis_status.items()
+            if s == "analyzing" and (record_id is None or rid == record_id)
+        ]
+        for rid in ids:
+            self.analysis_status[rid] = "failed"
+        return len(ids)
+
     def list_stale(self, older_than_minutes: int, limit: int) -> list[str]:
         cutoff = datetime.now(UTC) - timedelta(minutes=older_than_minutes)
         stale = [
