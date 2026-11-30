@@ -12,9 +12,8 @@ const SEEN_KEY = 'spacelog:landing-cover-seen';
 type Phase = 'show' | 'leave' | 'gone';
 
 /**
- * 랜딩 앞에 잠깐 보이는 표지 (시안 docs/design/landing-cover). 1920×1080 장표를
- * 화면에 맞춰 줄이고 늘린다: 위치·크기는 시안 값을 장표에 대한 %로, 글자는 장표 폭(cqw)으로 옮겼다.
- * 시안은 장표 밖을 회색(#111)으로 두지만, 웹에서는 휴대폰 세로 화면에서 띠가 보이지 않게 검은색으로 이었다
+ * 랜딩 앞에 잠깐 보이는 표지 (시안 docs/design/landing-cover). 어떤 화면 비율이든 화면을 가득 채운다:
+ * 1920 폭 기준 크기를 vw·vh로 바꾸고 너무 작아지지 않게 최솟값을 둔다 (시안 값 그대로)
  */
 export function LandingCover({ onDone }: { onDone: () => void }) {
   const [phase, setPhase] = useState<Phase>('show');
@@ -60,29 +59,26 @@ export function LandingCover({ onDone }: { onDone: () => void }) {
     <div
       aria-hidden="true"
       onClick={() => setPhase('leave')}
-      className={`fixed inset-0 z-[60] grid cursor-pointer place-items-center bg-space transition-opacity duration-[800ms] motion-reduce:transition-none ${phase === 'leave' ? 'pointer-events-none opacity-0' : ''}`}
+      className={`fixed inset-0 z-[60] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-space bg-[url(/landing/cover/stars.svg)] bg-cover bg-center p-6 leading-[1.3] font-semibold transition-opacity duration-[800ms] motion-reduce:transition-none ${phase === 'leave' ? 'pointer-events-none opacity-0' : ''}`}
     >
-      <div className="@container relative aspect-[16/9] w-[min(100vw,calc(100dvh*16/9))] overflow-hidden bg-space">
-        <img
-          src="/landing/cover/stars.svg"
-          alt=""
-          className="absolute top-[0.297%] left-[0.158%] h-[99.38%] w-[97.48%] max-w-none"
-        />
-        <img
-          src="/landing/planet-ring.webp"
-          alt=""
-          className="absolute top-[-13.89%] left-[67.71%] h-[55.56%] w-[46.875%] max-w-none object-contain"
-        />
-        <Logo className="absolute top-[30.56%] left-[24.88%] h-[26.11%] w-[50.23%]" />
-        <p className="absolute top-[62.96%] left-1/2 w-[62.5%] -translate-x-1/2 text-center text-[2.083cqw] leading-[1.3] font-semibold tracking-[-0.02em] text-[rgba(255,255,255,0.68)]">
-          기억나는 대로 꺼내 쓰는, 나만의 기록 우주
-        </p>
-        <img
-          src="/space/characters/astronaut-front-fly-tilt-2.webp"
-          alt=""
-          className="absolute top-[51.85%] left-[9.896%] h-[28.33%] w-[14.583%] max-w-none object-contain"
-        />
-      </div>
+      {/* 행성: 오른쪽 위에 걸쳐 둔다. 폭은 1920 기준 900px, 폭·높이 중 작은 쪽을 따른다 */}
+      <img
+        src="/landing/planet-ring.webp"
+        alt=""
+        className="absolute top-[calc(clamp(220px,min(46.875vw,83.33vh),900px)*-0.1667)] right-[calc(clamp(220px,min(46.875vw,83.33vh),900px)*-0.3111)] z-[1] h-auto w-[clamp(220px,min(46.875vw,83.33vh),900px)] max-w-none"
+      />
+      <h1 className="relative z-[2]">
+        <Logo className="h-auto w-[clamp(240px,50.23vw,964.5px)]" />
+      </h1>
+      <p className="relative z-[2] mt-[clamp(16px,3.54vw,68px)] text-center text-[clamp(16px,2.083vw,40px)] tracking-[-0.02em] break-keep text-[rgba(255,255,255,0.68)]">
+        기억나는 대로 꺼내 쓰는, 나만의 기록 우주
+      </p>
+      {/* 우주인: 왼쪽, 부제 높이쯤. 760px 미만은 로고·부제와 겹치지 않게 왼쪽 아래로 */}
+      <img
+        src="/space/characters/astronaut-front-fly-tilt-2.webp"
+        alt=""
+        className="absolute bottom-[10%] left-[8vw] z-[3] h-auto w-[clamp(110px,min(14.58vw,25.93vh),280px)] max-w-none compact:top-[51.85%] compact:bottom-auto compact:left-[9.9vw]"
+      />
     </div>
   );
 }
