@@ -7,7 +7,7 @@ import linuxIcon from '../../resources/icon.png?asset';
 import winIcon from '../../resources/icon.ico?asset';
 import { IPC, type WindowLayout } from '../ipc';
 import { cancelLogin, login } from './auth/login';
-import { clearTokens, loadTokens } from './auth/token-store';
+import { clearTokens, loadTokens, onSessionExpired } from './auth/token-store';
 import { WEB_URL } from './auth/web';
 import { captureRegion, registerCaptureIpc } from './capture';
 import { readClipboard } from './clipboard';
@@ -60,6 +60,12 @@ app.whenReady().then(() => {
       openWeb,
       quit: () => app.quit(),
     });
+  });
+
+  // 서버가 로그인을 거절하면 화면을 로그인 안내로 바꾼다 (renderer가 로그아웃 처리를 맡는다)
+  onSessionExpired(() => {
+    win.webContents.send(IPC.authRequest, 'logout');
+    refreshTray();
   });
 
   ipcMain.handle(IPC.authLogin, () => login().finally(() => refreshTray()));
