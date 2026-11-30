@@ -24,7 +24,7 @@ function Num({ n, children }: { n: number; children: ReactNode }) {
       <span className="grid size-[22px] flex-none place-items-center rounded-full bg-secondary text-small font-semibold">
         {n}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 text-caption">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-caption">
         {children}
       </div>
     </li>
@@ -168,7 +168,7 @@ export function KeyCreateDialog({
           </div>
           {tab === 'claude' ? (
             <>
-              <ol className="flex flex-col gap-3">
+              <ol className="flex flex-col gap-2.5">
                 <Num n={1}>
                   <span>
                     Claude에서 커넥터 화면을 열고{' '}
@@ -201,7 +201,7 @@ export function KeyCreateDialog({
             <ol className="flex flex-col gap-3">
               <Num n={1}>
                 터미널에 아래 명령어를 붙여 넣어요.
-                <CopyField value={claudeCodeCommand(key)} />
+                <CopyField multiline value={claudeCodeCommand(key)} />
               </Num>
               <Num n={2}>
                 <span>
