@@ -53,15 +53,32 @@ export interface ConversationResponse {
     content: string;
     sources: ChatSource[];
     saved_record_id: string | null;
+    report: ChatReport | null;
   }[];
 }
 
+/** 묶음 분석 보고서 (docs/database.md '묶음 분석 보고서 양식'). 개수·목록·낱말은 서버 계산, key·points·next는 AI */
+export interface ChatReport {
+  title: string;
+  intro: string;
+  overview: string[];
+  groups: { name: string; count: number; items: string[] }[];
+  words: { word: string; count: number }[];
+  /** 요약 창 핵심 1줄 */
+  key: string;
+  /** 요약 창 요약 3개 */
+  points: string[];
+  /** 다음에 해 볼 것 */
+  next: string[];
+}
+
 /**
- * 답 끝의 바로가기 (시안 '챗봇 우주먼지' acts). 버튼 글: 기록 넣기 열기 · 검색창으로 가기 · 이번 주 기록 보기 ·
- * 전체 기간으로 보기 · Space로 보기 · 챗봇 설정 바로가기
+ * 답 끝의 바로가기 (시안 '챗봇 우주먼지' acts). 버튼 글: 기록 넣기 열기 · 분류 안 된 기록 보기 · 검색창으로 가기 ·
+ * 이번 주 기록 보기 · 전체 기간으로 보기 · Space로 보기 · 챗봇 설정 바로가기
  */
 export const CHAT_ACTIONS = [
   'add',
+  'unsorted',
   'search',
   'week',
   'all',
@@ -107,12 +124,17 @@ export const chatRecordTitle = (question: string) =>
  * POST /api/chat 응답은 줄마다 JSON 하나 (NDJSON). 차례: meta → delta 여러 번 → done (또는 error)
  * - meta: 대화 식별값과 출처 카드 (답보다 먼저)
  * - delta: 답 글의 다음 조각
- * - done: 저장된 답 식별값, 바로가기
+ * - done: 저장된 답 식별값, 바로가기, 묶음 분석 보고서(있을 때)
  */
 export type ChatStreamEvent =
   | { type: 'meta'; conversation_id: string; sources: ChatSource[] }
   | { type: 'delta'; text: string }
-  | { type: 'done'; message_id: string | null; action: ChatAction | null }
+  | {
+      type: 'done';
+      message_id: string | null;
+      action: ChatAction | null;
+      report?: ChatReport | null;
+    }
   | { type: 'error'; message: string };
 
 /**

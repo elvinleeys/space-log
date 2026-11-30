@@ -11,4 +11,6 @@
 - **정한 것 (2026-11-30)**: 사용법 질문은 FAQ 답 그대로(AI 없음). 처리 중인 기록(status done이 아님)은 검색 답에 넣지 않는다. 기간 정리 요청은 그 기간 기록으로 AI가 답한다. 출처는 최대 3개. 대화는 chat_conversation·chat_message에 저장. 답 AI는 가공 서버와 같은 AI_PROVIDER(openai·claude·gemini)
 - **기록으로 저장 (2026-11-30)**: `POST /api/chat/messages/{id}/record`(이미 저장 409 CHAT_ALREADY_SAVED), 취소 `DELETE` 같은 주소(기록 삭제 절차). 제목 `우주먼지 답변 · {질문 앞 20자}`. chat_message.saved_record_id에 남긴다. Qdrant에는 넣지 않는다
 
+- **3단계 (2026-11-30)**: 묶음 분석 보고서(서버 계산 + AI 요약, chat_message.report), 긴 답 새 창(보고서 답만), 기록 하나 분석(기록 상세와 같은 시작 규칙, 최대 60초 기다려 답), '분류 안 된 기록 정리해줘'(최근 10개 추천 줄). 자세한 규칙은 screens/08-chat.md '정한 것 (3단계)'
+
 화면: screens/08-chat.md

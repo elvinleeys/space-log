@@ -38,6 +38,10 @@ TRANSCRIPT_LANGUAGES = ("ko", "en")
 # 가공 서버가 켜질 때 다시 처리할 기록: queued·processing인 채로 이 분보다 오래된 것, 한 번에 이 개수까지
 STALE_MINUTES = 2
 STALE_LIMIT = 20
+# AI(MCP)가 지운 기록을 보관하는 날 수. 지나면 켜질 때 기록 삭제 절차로 지운다 (2026-11-30 결정)
+TRASH_DAYS = 30
+# 한 번에 지우는 보관 기록 수
+TRASH_LIMIT = 50
 
 # Storage 버킷 이름 (apps/web의 RECORDS_BUCKET과 같다)
 RECORDS_BUCKET = "records"

@@ -166,11 +166,8 @@
   --color-group-gray-light: #cfd6e6;
 
   /* 글자 크기 (크기 / 줄높이) */
-  --text-display-sm: 28px; /* 로그인 로고 SPACELOG, 480px 미만 (text-display-sm narrow:text-display) */
-  --text-display: 40px; /* 로그인 로고 SPACELOG */
   --text-title: 28px; /* 상세 제목 */
   --text-title--line-height: 1.2;
-  --text-logo: 21px; /* 목록 창 로고 */
   --text-tagline: 21px; /* 창 제목, 빈 상태 제목 (600) */
   --text-tagline--line-height: 1.19;
   --text-tagline--letter-spacing: 0.231px;
@@ -186,7 +183,6 @@
   /* 모바일 기간 바: 화면 폭에 비례 (320px 12px ~ 412px 14px). 시안은 14px 고정에 가로 스크롤이지만 스크롤 없이 맞춘다 */
   --text-fluid: clamp(0.75rem, 3.4vw, 0.875rem);
   --text-tiny: 12px;
-  --tracking-logo: 0.08em;
   /* 시안 기본 글자 리듬: 줄 높이 1.47, 자간 -0.022em(17px 기준 -0.374px). body가 정하고 글자들이 물려받는다 */
   --leading-body: 1.47;
   --tracking-body: -0.022em;
@@ -256,6 +252,18 @@
     50% {
       transform: scale(1);
       opacity: 1;
+    }
+  }
+  /* 랜딩 표지의 행성·우주인이 떠다닌다 (위아래 16px, 살짝 기울기). 표지가 3초라 그 안에 한 번은 오르내리게 */
+  --animate-float-slow: float 5.5s ease-in-out infinite;
+  --animate-float: float 4s ease-in-out infinite;
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-16px) rotate(2.5deg);
     }
   }
   --animate-dot-bounce: dot-bounce 1.2s infinite ease-in-out;

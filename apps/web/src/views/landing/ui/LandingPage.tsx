@@ -2,8 +2,8 @@ import { Logo } from '@space-log/ui';
 import { InstallButton } from '@/features/install-desktop';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { CARDS, SERVICE_NOTE } from '../model/content';
-import { SceneCard } from './SceneCard';
+import { SERVICE_NOTE } from '../model/content';
+import { SceneCards } from './SceneCards';
 
 const outlineBtn =
   'flex h-11 items-center justify-center gap-2 rounded-full border border-field-line px-5 text-[15px] whitespace-nowrap transition-[transform,background-color,border-color] duration-200 ease-press hover:border-[rgba(255,255,255,0.6)] hover:bg-[rgba(255,255,255,0.12)] active:scale-95';
@@ -13,7 +13,7 @@ const primaryBtn =
 /**
  * 랜딩 페이지 (시안 docs/design/spacelog-landing.html, 화면정의서 F-27).
  * 로그인하지 않은 사람이 첫 주소에 오면 보인다 (proxy.ts).
- * 시안과 다른 점: 좁은 화면은 카드를 넘기지 않고 세로로 쌓는다
+ * 시안과 다른 점: 좁은 화면은 카드를 넘기지 않고 세로로 쌓는다 (차례와 마우스 반복은 시안대로)
  */
 export function LandingPage() {
   return (
@@ -56,11 +56,7 @@ export function LandingPage() {
           Spacelog: 흩어진 기록을 한곳에 저장하고 필요할 때 찾는 개인 기록
           서비스
         </h1>
-        <div className="grid gap-10 wide:grid-cols-3 wide:gap-6">
-          {CARDS.map((card) => (
-            <SceneCard key={card.key} card={card} />
-          ))}
-        </div>
+        <SceneCards />
         <p className="mt-6 text-center text-small leading-[1.5] text-[rgba(255,255,255,0.56)]">
           {SERVICE_NOTE}
         </p>

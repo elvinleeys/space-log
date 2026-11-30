@@ -24,6 +24,8 @@ export async function setChatSkipGroups(
         .from('record_group')
         .update({ ai_search_excluded: true })
         .in('group_id', ids)
+        // '분류 안 된 기록'은 끌 수 없다 (DB 제약도 막는다, 2026-11-30 결정)
+        .eq('is_default', false)
     : { error: null };
   let offQuery = supabase
     .from('record_group')

@@ -67,6 +67,7 @@ erDiagram
     text content "글, 필수"
     json sources "근거 기록 id 목록"
     ref saved_record_id "기록으로 저장한 chat 기록"
+    json report "묶음 분석 보고서"
   }
   user_settings["사용자 설정 (P1)"] {
     ref user_id "사용자, 필수"
@@ -145,8 +146,9 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 | analysis_moved_at | 날짜 | 선택 | '메모에 옮기기'를 누른 시각. 같은 분석은 한 번만 옮긴다. 다시 분석하면 비운다 | 2026-11-27 23:30 |
 | status | 글자 | 필수 | 저장·자동 가공(글자 추출 + 원문 조각 벡터) 상태: uploading, queued, processing, done, failed, deleting (삭제 중). AI 분석 상태는 analysis_status | done |
 | error_message | 글자 | 선택 | 가공 실패 이유 | 원문을 가져오지 못함 |
-| collected_from | 글자 | 필수 | desktop, web, mcp | desktop |
+| collected_from | 글자 | 필수 | desktop, web, mcp. mcp는 AI 연결로 저장한 기록 (화면 종류 줄 끝 '· AI로 저장') | desktop |
 | embedding_model | 글자 | 선택 | 벡터를 만든 모델. Qdrant 재생성 때 확인 | embedding-v1 |
+| trashed_at | 날짜 | 선택 | AI(MCP)가 지운 시각. 있으면 사용자 조회 RLS가 숨겨 화면·검색·챗봇에서 사라지고, 30일 뒤 가공 서버가 기록 삭제 절차로 지운다 (2026-11-30 결정. 복구 화면은 아직 없음) | 2026-11-30 10:00 |
 | is_favorite | 참/거짓 | 선택 | [확인 필요: MVP 포함 여부] 아직 migration에 없음 | 참 |
 | last_viewed_at | 날짜 | 선택 | P1. 블랙홀 기준이 '마지막으로 본 날'이면 필요. 아직 migration에 없음 | 2026-11-26 |
 
@@ -331,9 +333,40 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 | content | 글자 | 필수 | 질문이나 답의 글 | '회의 메모' 기록이에요… |
 | sources | JSON | 필수 | 답의 근거 기록 id 목록 (출처 카드, 최대 3개). 질문은 빈 배열 | ["record_001"] |
 | saved_record_id | 참조 | 선택 | '기록으로 저장'으로 만든 chat 기록 (답만). 대화를 다시 열어도 '기록으로 저장됨'이 보인다. 그 기록을 지우면 null. 화면이 바꿀 수 있는 칸은 이것뿐 | record_009 |
+| report | JSON | 선택 | 묶음 분석 보고서 (아래 '묶음 분석 보고서 양식'). 보고서로 답했을 때만. 다시 연 대화에서도 '새 창으로 보기'·복사에 쓴다 | (아래 예시) |
 | created_at | 날짜시간 | 필수 | 만든 시각 | 2026-11-30 10:05 |
 
-**챗봇 답 기록 (record_type chat)**: '기록으로 저장'을 누르면 웹 서버가 만든다. 제목 `우주먼지 답변 · {질문 앞 20자}`, 그룹 '분류 안 된 기록', collected_from web, status done(가공 서버를 부르지 않음), analysis_status done, summary = 답 첫 줄, summary_detail `{ one_line: 첫 줄, key_points: '·'로 시작하는 줄(최대 3개), sources: 근거 기록 id }`. Qdrant에 넣지 않는다 (챗봇이 예전 자기 답을 근거로 다시 쓰지 않게, 2026-11-30 결정). '저장 취소'는 기록 삭제 절차로 지운다
+**묶음 분석 보고서 양식** ('이번 주 기록 분석해줘'·'제품 기획 그룹 정리해줘', 2026-11-30 결정: 개수·목록·낱말은 서버가 계산하고 요약·다음에 해 볼 것만 AI가 쓴다)
+
+| 키 | 내용 |
+| --- | --- |
+| title | 창 제목 (예: 이번 주 기록 정리) |
+| intro | 소개 한 줄 |
+| overview | 한눈에 보기 줄 (기록 n개 · 그룹 n곳, 가장 많이 넣은 그룹, 메모를 남긴 기록 수 · 메모가 없는 기록 수) |
+| groups | 그룹별 목록 `[{ name, count, items: ['제목 — 메모 앞부분'] }]` (그룹당 5개까지) |
+| words | 자주 나온 낱말 `[{ word, count }]` (2번 이상, 5개까지) |
+| key · points | 요약 창의 핵심 1줄 · 요약 3개 (AI) |
+| next | 다음에 해 볼 것 (AI, 2~3개) |
+
+**챗봇 답 기록 (record_type chat)**: '기록으로 저장'을 누르면 웹 서버가 만든다. 제목 `우주먼지 답변 · {질문 앞 20자}`, 그룹 '분류 안 된 기록', collected_from web, status done(가공 서버를 부르지 않음), analysis_status done, summary = 답 첫 줄, summary_detail `{ one_line: 첫 줄, key_points: '·'로 시작하는 줄(최대 3개), sources: 근거 기록 id, report: 보고서(있을 때) }`. Qdrant에 넣지 않는다 (챗봇이 예전 자기 답을 근거로 다시 쓰지 않게, 2026-11-30 결정). '저장 취소'는 기록 삭제 절차로 지운다
+
+## 연결 키 (ai_connect_key)
+AI 연결(MCP) 키 (docs/spec/screens/11-settings.md, 2026-11-30 결정). 계정마다 5개까지. 키 원문(`sl_` + 영문·숫자 20자)은 만들 때 한 번만 보여 주고 sha256 해시만 저장한다. 폐기는 행 삭제이고 그 키로 연결한 AI는 다음 요청부터 바로 거절된다. 사용자를 지우면 함께 지운다.
+
+| 필드 | 타입 | 필수 | 설명 | 예시값 |
+| --- | --- | --- | --- | --- |
+| key_id | 글자 | 필수 | 키 식별값 | key_001 |
+| owner_id | 참조 | 필수 | 사용자 | user_001 |
+| name | 글자 | 필수 | 키 이름 (1~40자, 비우면 '연결 키 n') | 회사 노트북 |
+| key_hash | 글자 | 필수 | 키 원문의 sha256 (unique) | 9f2c… |
+| created_at | 날짜시간 | 필수 | 만든 시각 (화면 '만든 날') | 2026-11-29 10:00 |
+| last_used_at | 날짜시간 | 선택 | MCP로 마지막에 쓴 시각. 없으면 화면 '사용 전' | 2026-11-30 09:00 |
+
+권한: 사용자는 본인 키 조회·만들기·폐기(RLS). MCP 서버(웹 서버의 비밀키)는 해시로 찾기와 last_used_at 갱신만.
+
+**MCP 서버의 데이터 권한**: MCP 요청에는 로그인 세션이 없어 웹 서버가 비밀키로 읽고 쓴다(정보 기록 insert·update, 30일 정리용 delete). RLS를 쓰지 않으므로 apps/web/src/app/api/mcp/_lib/store.ts의 모든 조회가 owner_id를 직접 건다. 'AI 활용 꺼짐' 그룹의 기록은 읽거나 저장·수정·삭제하지 않는다.
+
+**'분류 안 된 기록'은 끌 수 없다**: record_group에 `not (is_default and ai_search_excluded)` 제약 (챗봇 설정에서 보이되 고를 수 없음, 2026-11-30).
 
 ## 관계
 - 사용자 1명 → 그룹 여러 개, 정보 기록 여러 개
@@ -341,3 +374,4 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 - 정보 기록 1개 → 재발견 메모 여러 개, 정보 연결 여러 개, 기록 파일(record_file) 0~10개, Qdrant 벡터 여러 개
 - 사용자 1명 → 사용자 설정 0~1개 (P1)
 - 사용자 1명 → 챗봇 대화 여러 개, 대화 1개 → 메시지 여러 개
+- 사용자 1명 → 연결 키 0~5개

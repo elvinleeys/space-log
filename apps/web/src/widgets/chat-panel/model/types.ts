@@ -1,4 +1,4 @@
-import type { ChatAction, ChatSource } from '@space-log/shared';
+import type { ChatAction, ChatReport, ChatSource } from '@space-log/shared';
 
 /** 화면에 그리는 말풍선 하나 */
 export interface ChatBubble {
@@ -11,6 +11,8 @@ export interface ChatBubble {
   messageId?: string | null;
   /** '기록으로 저장'으로 만든 기록 */
   savedRecordId?: string | null;
+  /** 묶음 분석 보고서 (있으면 긴 답: 196px에서 자르고 '새 창으로 보기') */
+  report?: ChatReport | null;
   /** 답을 받는 중 */
   streaming?: boolean;
   /** 답을 만들지 못함 (오류 글) */
@@ -22,6 +24,7 @@ export const GREETING = '안녕하세요, 우주먼지예요.\n무엇을 찾고 
 /** 바로가기 버튼 글 (시안 acts) */
 export const ACTION_LABEL: Record<ChatAction, string> = {
   add: '기록 넣기 열기',
+  unsorted: '분류 안 된 기록 보기',
   search: '검색창으로 가기',
   week: '이번 주 기록 보기',
   all: '전체 기간으로 보기',

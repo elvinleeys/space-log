@@ -67,6 +67,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 
 # 재처리
 - 지금: 가공 서버가 켜질 때(잠에서 깰 때 포함) 2분 넘게 queued·processing인 기록을 오래된 것부터 20개까지 다시 처리한다 (main.py lifespan → pipeline.reprocess_stale, config.STALE_MINUTES·STALE_LIMIT). 시작과 /health를 막지 않게 따로 돌린다. deleting인 기록은 대상이 아니다
+- 같은 때 AI(MCP)가 지운 지 30일이 지난 기록(trashed_at)을 기록 삭제 절차(deleting → Qdrant → Storage → DB)로 지운다 (pipeline.purge_trashed, config.TRASH_DAYS·TRASH_LIMIT). 하나가 실패해도 다음은 계속하고, 실패한 기록은 다음에 다시
 - 주기적 재처리(켜져 있는 동안 몇 분마다)는 아직 없다 [확인 필요: 백그라운드 실행 방식]
 - 같은 기록을 여러 번 처리해도 결과가 같아야 한다 (멱등성)
 

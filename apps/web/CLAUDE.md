@@ -61,6 +61,7 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 대화는 chat_conversation·chat_message에 질문·답마다 저장. '챗봇이 읽지 않을 그룹'은 features/chat-settings 서버 액션
 - '기록으로 저장': `POST /api/chat/messages/{id}/record` → chat 기록(분류 안 된 기록, status·analysis_status done, 가공 서버를 부르지 않음, Qdrant에 넣지 않음) + chat_message.saved_record_id. 취소 `DELETE` 같은 주소는 removeRecords(기록 삭제 절차). 양식 변환·제목은 packages/shared chatAnswerToSummary·chatRecordTitle
 - 이어 묻기: 같은 대화의 최근 메시지 6개(HISTORY_TURNS)를 프롬프트에 넣고, 검색 글은 직전 질문 + 이번 질문, 앞 답의 출처(chat_message.sources)를 재료에 더한다 (app/api/chat/_lib/followUp.ts). 출처도 loadRecords로 다시 확인해 지운 기록·꺼진 그룹은 빠진다
+- 3단계 갈래(entities/chat detectIntent 순서): '분류 안 된 기록 정리해줘' → app/api/chat/_lib/recommendPlan.ts(최근 10개, 남은 추천 또는 worker recommendGroup) / 기간·그룹 정리 → reportPlan.ts(서버 계산 entities/chat/lib/report.ts + AI 요약, done 사건과 chat_message.report에 보고서) / '‘제목’·이 기록 분석해줘' → analyzePlan.ts(shared/api/startAnalysis.ts로 시작, 2초마다 최대 60초 기다림). 기록 상세 분석 API도 같은 startAnalysis를 쓴다
 - 바로가기는 FAQ 항목의 act(entities/chat/model/faq.ts)가 done 사건 action으로 간다. 길잡이 대상 버튼은 `data-guide="add|search|period|space"` 속성으로 찾는다 (widgets/chat-panel/lib/guide.ts)
 - 질문 벡터는 worker와 같은 임베딩 모델로 만든다. 모델 이름은 한 곳의 설정값을 같이 쓸 것
 - Qdrant 연결 코드는 서버 코드에만 두고, packages/shared/src/vector의 인터페이스를 구현한다
@@ -71,6 +72,13 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 기록의 그룹을 바꾸거나 그룹 삭제 시 기록을 옮기면, 그 record_id의 Qdrant 벡터 group_id도 같은 요청 안에서 갱신한다
 - 답변 재료는 요약본, 하이라이트 문장, 메모 글. URL·영상 링크의 원문 글은 저장하지 않으므로 쓰지 않는다
 - 내 기록에 없으면 찾지 못했다고 답하고 외부 지식으로 답하지 않는다. 근거 기록(그룹, 제목)을 함께 돌려준다
+
+# AI 연결 (MCP)
+- 서버 `app/api/mcp/route.ts`(공식 MCP SDK, 상태 없는 Streamable HTTP). 요청마다 `x-api-key` 연결 키를 해시로 찾아(`_lib/auth.ts`) 그 사용자의 도구를 새로 만든다(`_lib/server.ts`)
+- 도구 데이터는 `_lib/store.ts` 한 곳: 비밀키로 동작하므로 모든 조회에 owner_id를 건다. 'AI 활용 꺼짐' 그룹·trashed_at·deleting 규칙도 여기서만
+- 연결 키는 `features/connect-ai/api/keys.ts`(목록·만들기 5개까지·폐기), 키 만들기·해시는 `shared/api/aiKey.ts`. 원문 키는 만들 때 한 번만 응답
+- AI가 지운 기록은 trashed_at만 남긴다. 사용자 조회는 RLS가 숨기고, 그룹 삭제 때는 보관 기록을 '분류 안 된 기록'으로 옮긴 뒤 지운다 (features/manage-group removeGroup)
+- AI로 저장한 기록(collected_from mcp)은 목록·Space 그룹 창·상세 종류 줄 끝에 '· AI로 저장' (entities/record AI_SAVED_LABEL)
 
 # 기록 삭제
 - docs/database.md의 '기록 삭제 절차'를 따른다: 확인 창 → status deleting → Qdrant 벡터 삭제 → Storage 파일 삭제 → DB 기록 삭제

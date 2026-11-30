@@ -27,6 +27,10 @@ class RecordingIndex:
         self.saved[record.record_id] = chunks
         self.group_ids[record.record_id] = record.group_id
 
+    def delete_record(self, record_id):
+        self.saved.pop(record_id, None)
+        self.deleted = [*getattr(self, "deleted", []), record_id]
+
 
 def record(**over) -> Record:
     base = dict(
@@ -309,3 +313,40 @@ def test_켜질_때_멈춘_기록을_다시_처리해_done으로_만든다(store
     assert store.records["stuck"].status == "done"
     # 방금 들어온 기록은 웹 요청이 곧 처리하므로 건드리지 않는다
     assert store.records["fresh"].status == "queued"
+
+
+def test_보관_30일이_지난_기록만_지운다(store, index):
+    from datetime import UTC, datetime, timedelta
+
+    store.add(record(record_id="old"), [file(1, "sample.txt", "txt")])
+    store.add(record(record_id="recent"))
+    store.add(record(record_id="kept"))
+    now = datetime.now(UTC)
+    store.trashed_at["old"] = now - timedelta(days=31)
+    store.trashed_at["recent"] = now - timedelta(days=3)
+    blob = store.list_files("old")[0].file_path
+    assert pipeline.purge_trashed(store, index) == 1
+    # 기록 삭제 절차: deleting → 벡터 → Storage → DB
+    assert "old" not in store.records and blob not in store.blobs
+    assert index.deleted == ["old"]
+    assert set(store.records) == {"recent", "kept"}
+
+
+def test_보관_기록_지우기가_하나_실패해도_다음은_지운다(store, index):
+    from datetime import UTC, datetime, timedelta
+
+    class Flaky:
+        deleted: list[str] = []
+
+        def delete_record(self, record_id):
+            if record_id == "a":
+                raise RuntimeError("qdrant down")
+            self.deleted.append(record_id)
+
+    for rid, days in (("a", 40), ("b", 35)):
+        store.add(record(record_id=rid))
+        store.trashed_at[rid] = datetime.now(UTC) - timedelta(days=days)
+    assert pipeline.purge_trashed(store, Flaky()) == 1
+    # 실패한 기록은 남아 다음에 다시 지운다
+    assert "a" in store.records and "b" not in store.records
+    assert store.list_trashed(30, 50) == ["a"]

@@ -26,6 +26,8 @@ class MemoryStore:
         self.embedding_models: dict[str, str] = {}
         # 기록을 넣은 시각 (DB의 created_at). 오래 멈춘 기록 찾기에 쓴다
         self.created_at: dict[str, datetime] = {}
+        # AI(MCP)가 지운 시각 (DB의 trashed_at)
+        self.trashed_at: dict[str, datetime] = {}
 
     def add(
         self,
@@ -109,6 +111,22 @@ class MemoryStore:
             and self.created_at[r.record_id] < cutoff
         ]
         return sorted(stale, key=lambda rid: self.created_at[rid])[:limit]
+
+    def list_trashed(self, older_than_days: int, limit: int) -> list[str]:
+        cutoff = datetime.now(UTC) - timedelta(days=older_than_days)
+        old = [rid for rid, at in self.trashed_at.items() if at < cutoff and rid in self.records]
+        return sorted(old, key=lambda rid: self.trashed_at[rid])[:limit]
+
+    def mark_deleting(self, record_id: str) -> None:
+        record = self.records.get(record_id)
+        if record is not None:
+            record.status = "deleting"
+            self.history.setdefault(record_id, []).append("deleting")
+
+    def delete_record(self, record_id: str) -> None:
+        self.records.pop(record_id, None)
+        self.files.pop(record_id, None)
+        self.trashed_at.pop(record_id, None)
 
     def set_embedding_model(self, record_id: str, model: str) -> None:
         record = self.records.get(record_id)

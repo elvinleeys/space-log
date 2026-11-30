@@ -11,7 +11,6 @@ import {
   StickyNote,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import type { CardKey, LandingCard } from '../model/content';
 
 const TITLE_ICON: Record<CardKey, LucideIcon> = {
@@ -29,36 +28,37 @@ const FORMATS: { label: string; icon: LucideIcon }[] = [
   { label: 'HTML', icon: Code },
 ];
 
-/** 장면이 바뀌는 간격 (시안 2.6초) */
-const SCENE_MS = 2600;
-
-/**
- * 랜딩의 기능 카드. 장면 그림을 겹쳐 두고 차례로 보여 준다.
- * 시안은 카드 1 → 2 → 3 차례로 돌지만, 여기서는 카드마다 따로 돈다 (단순하게)
- */
-export function SceneCard({ card }: { card: LandingCard }) {
-  const [scene, setScene] = useState(0);
-  const count = card.scenes.length;
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      // 보이지 않는 탭에서는 넘기지 않는다
-      if (!document.hidden) setScene((s) => (s + 1) % count);
-    }, SCENE_MS);
-    return () => clearInterval(timer);
-  }, [count]);
-
+/** 랜딩의 기능 카드 하나. 지금 차례인 카드만 장면이 바뀌고, 나머지는 첫 장면을 흐리게 보여 준다 (시안) */
+export function SceneCard({
+  card,
+  active,
+  scene,
+  onEnter,
+  onLeave,
+}: {
+  card: LandingCard;
+  active: boolean;
+  /** 지금 차례일 때 보여 줄 장면 번호 */
+  scene: number;
+  onEnter: () => void;
+  onLeave: () => void;
+}) {
+  const shown = active ? scene : 0;
   const Icon = TITLE_ICON[card.key];
   return (
-    <article className="flex min-w-0 flex-col gap-5">
+    <article
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
+      className="flex min-w-0 flex-col gap-5"
+    >
       <div
         aria-hidden="true"
-        className="relative aspect-[16/10] w-full overflow-hidden rounded-window border border-[rgba(255,255,255,0.1)] bg-[#111]"
+        className={`relative aspect-[16/10] w-full overflow-hidden rounded-window border border-[rgba(255,255,255,0.1)] bg-[#111] transition-opacity duration-[400ms] ${active ? '' : 'wide:opacity-40'}`}
       >
         {card.scenes.map((label, i) => (
           <div
             key={label}
-            className={`absolute inset-0 transition-opacity duration-[600ms] ${i === scene ? 'opacity-100' : 'opacity-0'}`}
+            className={`absolute inset-0 transition-opacity duration-[600ms] ${i === shown ? 'opacity-100' : 'opacity-0'}`}
           >
             {/* 장면 그림은 시안에서 꺼낸 작은 jpg라 next/image 최적화 없이 그대로 쓴다 */}
             <img
@@ -76,7 +76,9 @@ export function SceneCard({ card }: { card: LandingCard }) {
           </div>
         ))}
       </div>
-      <div className="flex flex-col gap-3">
+      <div
+        className={`flex flex-col gap-3 transition-opacity duration-[400ms] ${active ? '' : 'wide:opacity-[0.56]'}`}
+      >
         <div className="flex flex-col gap-2">
           <span className="text-small leading-none tracking-[0.02em] whitespace-nowrap text-[rgba(255,255,255,0.56)]">
             {card.where}
