@@ -12,7 +12,7 @@ description: 하루 마무리 기록을 한 번에 남긴다. /readme(완료한 
 | 1 | `/readme` (`.claude/skills/readme/SKILL.md`) | docs/readme/<본인>.md |
 | 2 | `/log` (`.claude/skills/log/SKILL.md`) | docs/위임로그/<본인>.md |
 | 3 | `/handoff` (`.claude/skills/handoff/SKILL.md`) | docs/handoff/<본인>.md |
-| 4 | `/prompt` (`.claude/skills/prompt/SKILL.md`) | docs/prompts/<본인>.md |
+| 4 | `/prompt` (`.claude/skills/prompt/SKILL.md`) | prompts/<본인>.md |
 
 ## 진행 방식
 
@@ -32,9 +32,9 @@ description: 하루 마무리 기록을 한 번에 남긴다. /readme(완료한 
 
 ```
 /readme  → docs/readme/lys.md      : 2줄 추가 (또는 "추가할 내용 없음")
-/log     → docs/위임로그/lys.md     : ...
+/log     → docs/위임로그/이영섭.md  : ...
 /handoff → docs/handoff/lys.md     : ...
-/prompt  → docs/prompts/lys.md     : ...
+/prompt  → prompts/이영섭.md       : ...
 ```
 
 이어서 각 문서에 추가된 내용을 그대로 보여준다. 기록할 내용이 없었던 스킬이 있으면 직접 불러줄 내용이 있는지 한 번만 묻는다.

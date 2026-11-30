@@ -90,7 +90,7 @@ def ai_model(task: str) -> str:
     )
 
 
-# 벡터 색인 (Qdrant). 컬렉션 하나에 요약본·원문 조각을 함께 두고 vector_kind로 나눈다 (docs/database.md Qdrant)
+# 벡터 색인 (Qdrant). 컬렉션 하나에 요약본·원문 조각을 함께 두고 vector_kind로 나눈다 (db.md Qdrant)
 QDRANT_COLLECTION = "records"
 # 임베딩 모델(OpenAI)과 차원. 웹(apps/web)의 EMBEDDING_MODEL과 같아야 한다. 바꾸면 벡터를 모두 다시 만든다
 DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"

@@ -57,7 +57,7 @@
 
 ## 5. 올리는 방법
 
-- `main`과 `develop`에는 직접 올리지 않습니다. `{접두어}/docs/{기능명}` 작업 브랜치에서 `develop`으로 PR을 만듭니다. (`docs/git.md`)
+- `main`과 `develop`에는 직접 올리지 않습니다. `{접두어}/docs/{기능명}` 작업 브랜치에서 `develop`으로 PR을 만듭니다. (`git.md`)
 - 올리는 순서는 ① 프로토타입 html → ② 캡처 → ③ 화면정의서 html 내보내기 → ④ md 확인입니다. `screen-definition.html`은 md와 같은 내용이어야 하므로, md를 고치면 html도 같이 고칩니다.
 - 프로토타입 안의 화면 이름(예: `W01_Home_v3`)이 바뀌면 `screen-definition.md` 맨 위 기준 파일 줄도 같이 고칩니다.
 - 커밋 메시지는 `docs: ` + 한국어 설명입니다.
@@ -87,7 +87,7 @@
 **바꾸지 않는 것**
 - 코드(`apps/`, `packages/`, `supabase/`)와 설정 파일. 현재 이 안에는 `-v1`, `-v2` 같은 버전이 붙은 시안·화면정의서 이름이 없습니다.
 - 코드와 설정이 가리키는 이름: `docs/design/spacelog-prototype.html`, `docs/design/design.md`, `docs/design/logo/` (`apps/web`, `apps/desktop`이 이 경로를 씁니다). 이 이름과 위치는 바꾸지 않습니다.
-- 날짜가 붙은 **기록 문서**: `docs/handoff/`, `docs/위임로그/`, `docs/prompts/`, `docs/readme/`, `docs/design-ab-result.md`, `docs/decisions.md`의 지난 날짜 행. 당시 이름(`spacelog-prototype-v2.html` 등)이 그대로 남습니다. 지금은 없는 파일이어도 지난 기록이라 고치지 않습니다.
+- 날짜가 붙은 **기록 문서**: `docs/handoff/`, `docs/위임로그/`, `prompts/`, `docs/readme/`, `docs/design-ab-result.md`, `docs/decisions.md`의 지난 날짜 행. 당시 이름(`spacelog-prototype-v2.html` 등)이 그대로 남습니다. 지금은 없는 파일이어도 지난 기록이라 고치지 않습니다.
 - 화면정의서 7절 변경 이력의 지난 행. 당시 이름을 쓰고, 바뀐 것은 새 행으로 설명합니다.
 
 **바꾸는 것**

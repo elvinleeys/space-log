@@ -1,4 +1,4 @@
-// 기록·그룹·처리 상태 공통 타입. 필드 이름은 docs/database.md와 supabase/migrations를 그대로 따른다.
+// 기록·그룹·처리 상태 공통 타입. 필드 이름은 db.md와 supabase/migrations를 그대로 따른다.
 
 export const RECORD_TYPES = [
   'memo',
@@ -144,7 +144,7 @@ export interface InformationRecord {
   original_context: string | null;
   /** AI 분석 결과: 한 줄 요약 + 핵심 내용 */
   summary: string | null;
-  /** AI 분석 결과 전체 (docs/database.md 'AI 정리글 양식') */
+  /** AI 분석 결과 전체 (db.md 'AI 정리글 양식') */
   summary_detail: Record<string, unknown> | null;
   /** 저장·색인(글자 추출 + 원문 조각 벡터) 상태 */
   status: RecordStatus;

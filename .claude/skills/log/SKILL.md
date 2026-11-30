@@ -5,7 +5,7 @@ description: 오늘 AI에게 맡긴 작업(위임) 기록을 docs/위임로그/�
 
 # 오늘 하루 기록
 
-오늘 AI에게 맡긴 작업을 `docs/위임로그/<본인>.md`에 작업 단위로 기록한다. 작업 하나마다 목표·프롬프트·결과·검증·수정·배운점 6칸을 채운다.
+오늘 AI에게 맡긴 작업을 `docs/위임로그/<본인 이름>.md`(한글 이름, 제출 규칙)에 작업 단위로 기록한다. 작업 하나마다 목표·프롬프트·결과·검증·수정·배운점 6칸을 채운다.
 
 ## 1. 본인 문서 찾기
 
@@ -13,10 +13,12 @@ description: 오늘 AI에게 맡긴 작업(위임) 기록을 docs/위임로그/�
 
 | git user.name | 문서 |
 |---|---|
-| elvinleeys | lys.md |
-| HAN GaYeong | hgy.md |
-| shinseonyi | ssi.md |
-| junhyunu | jhw.md |
+| elvinleeys | 이영섭.md |
+| 이영섭 | 이영섭.md |
+| HAN GaYeong | 한가영.md |
+| yanggangyiplus | 한가영.md |
+| shinseonyi | 신선이.md |
+| junhyunu | 전현우.md |
 
 표에 없으면 `docs/위임로그/`의 파일 목록을 보여주고 본인 문서를 물어본 뒤, 답을 받으면 이 표에 한 줄 추가한다.
 

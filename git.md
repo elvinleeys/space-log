@@ -44,5 +44,5 @@
   - 이슈 번호는 plan 승인 시 hook이 알려 준 번호, 모르면 `gh issue list --assignee @me`로 확인
   - 같은 작업으로 이슈가 여러 개 생겼으면 모두 `Closes`로 적거나, 중복 이슈는 닫는다
   - `gh pr create --body`로 만들면 템플릿이 적용되지 않으니 위 항목을 직접 넣을 것
-- 테이블 구조 변경은 migration, docs/database.md, apps/web 타입, apps/worker 코드를 같은 PR에 담을 것
+- 테이블 구조 변경은 migration, db.md, apps/web 타입, apps/worker 코드를 같은 PR에 담을 것
 - CLAUDE.md와 docs/ 수정은 팀 합의 후 PR로만 반영

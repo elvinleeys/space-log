@@ -1,5 +1,5 @@
 // POST /api/chat/messages/{id}/record — 챗봇 답을 '기록으로 저장' (chat 기록, 분류 안 된 기록)
-// DELETE — 저장 취소: 기록 삭제 절차로 그 기록을 지운다 (docs/database.md 챗봇 답 기록)
+// DELETE — 저장 취소: 기록 삭제 절차로 그 기록을 지운다 (db.md 챗봇 답 기록)
 import {
   API_ERROR_STATUS,
   chatAnswerToSummary,

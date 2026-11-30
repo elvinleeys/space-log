@@ -74,14 +74,14 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 내 기록에 없으면 찾지 못했다고 답하고 외부 지식으로 답하지 않는다. 근거 기록(그룹, 제목)을 함께 돌려준다
 
 # AI 연결 (MCP)
-- 서버 `app/api/mcp/route.ts`(공식 MCP SDK, 상태 없는 Streamable HTTP). 요청마다 `x-api-key` 연결 키를 해시로 찾아(`_lib/auth.ts`) 그 사용자의 도구를 새로 만든다(`_lib/server.ts`)
+- 서버 `app/api/mcp/route.ts`(공식 MCP SDK, 상태 없는 Streamable HTTP). 요청마다 연결 키(`x-api-key` 또는 `Authorization: Bearer`, 값의 `x-api-key:` 접두어는 뗌)를 해시로 찾아(`_lib/auth.ts`, 키 없음 401·틀린 키 403) 그 사용자의 도구를 새로 만든다(`_lib/server.ts`)
 - 도구 데이터는 `_lib/store.ts` 한 곳: 비밀키로 동작하므로 모든 조회에 owner_id를 건다. 'AI 활용 꺼짐' 그룹·trashed_at·deleting 규칙도 여기서만
 - 연결 키는 `features/connect-ai/api/keys.ts`(목록·만들기 5개까지·폐기), 키 만들기·해시는 `shared/api/aiKey.ts`. 원문 키는 만들 때 한 번만 응답
 - AI가 지운 기록은 trashed_at만 남긴다. 사용자 조회는 RLS가 숨기고, 그룹 삭제 때는 보관 기록을 '분류 안 된 기록'으로 옮긴 뒤 지운다 (features/manage-group removeGroup)
 - AI로 저장한 기록(collected_from mcp)은 목록·Space 그룹 창·상세 종류 줄 끝에 '· AI로 저장' (entities/record AI_SAVED_LABEL)
 
 # 기록 삭제
-- docs/database.md의 '기록 삭제 절차'를 따른다: 확인 창 → status deleting → Qdrant 벡터 삭제 → Storage 파일 삭제 → DB 기록 삭제
+- db.md의 '기록 삭제 절차'를 따른다: 확인 창 → status deleting → Qdrant 벡터 삭제 → Storage 파일 삭제 → DB 기록 삭제
 - 기록 상세의 지우기, 그룹을 '기록까지 모두 삭제', 블랙홀의 지우기가 모두 같은 절차를 쓴다
 
 # 연관 기록 (기록 상세)

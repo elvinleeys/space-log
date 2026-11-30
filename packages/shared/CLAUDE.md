@@ -8,6 +8,6 @@
 # 규칙
 - Supabase SDK는 이 패키지 안에서만 import (예외: apps/web 서버 코드의 src/shared/api/supabase/server.ts). Qdrant SDK는 여기서 import하지 말 것
 - 비밀키를 쓰는 코드는 두지 말 것. 데스크톱 앱과 브라우저에서도 import되기 때문
-- 타입은 docs/database.md의 필드 이름과 맞출 것
+- 타입은 db.md의 필드 이름과 맞출 것
 - 수정하면 Vitest 테스트를 함께 추가·수정
 - 이 패키지를 바꾸는 PR은 데스크톱 담당과 웹 담당이 모두 확인
