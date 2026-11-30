@@ -1,10 +1,11 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
+import type { ChatAction } from '@space-log/shared';
+import { ArrowRight, BookmarkCheck, BookmarkPlus } from 'lucide-react';
 import { chipsFor } from '@/entities/chat';
 import { groupAccent } from '@/entities/group';
 import { addedMonthDay } from '@/shared/lib/period';
-import { GREETING, type ChatBubble } from '../model/types';
+import { ACTION_LABEL, GREETING, type ChatBubble } from '../model/types';
 
 const fine = 'text-tiny';
 
@@ -18,14 +19,18 @@ export function ChatThread({
   onAsk,
   onOpenRecord,
   onOpenFaq,
-  onOpenSettings,
+  onAction,
+  onToggleSave,
 }: {
   bubbles: ChatBubble[];
   busy: boolean;
   onAsk: (q: string) => void;
   onOpenRecord: (recordId: string) => void;
   onOpenFaq: () => void;
-  onOpenSettings: () => void;
+  /** 바로가기 버튼 */
+  onAction: (action: ChatAction) => void;
+  /** '기록으로 저장' / 저장 취소 */
+  onToggleSave: (key: string) => void;
 }) {
   const asked = bubbles.filter((b) => b.role === 'user').map((b) => b.text);
   const last = bubbles.at(-1);
@@ -84,16 +89,44 @@ export function ChatThread({
                   </span>
                 </button>
               ))}
-              {b.action === 'settings' && (
+              {!b.streaming && (b.messageId || b.action) && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onOpenSettings}
-                    className={`flex h-8 items-center gap-1 rounded-full border border-field-line px-3 ${fine} transition-transform duration-200 ease-press active:scale-95`}
-                  >
-                    챗봇 설정 바로가기
-                    <ArrowRight aria-hidden="true" className="size-3" />
-                  </button>
+                  {b.messageId && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleSave(b.key)}
+                      aria-pressed={!!b.savedRecordId}
+                      title={
+                        b.savedRecordId
+                          ? '다시 누르면 저장을 취소해요'
+                          : '이 답을 분류 안 된 기록으로 저장해요'
+                      }
+                      className={`flex h-8 items-center gap-1.5 rounded-full border border-field-line px-3 ${fine} transition-transform duration-200 ease-press active:scale-95 ${b.savedRecordId ? 'bg-[rgba(255,255,255,0.12)]' : ''}`}
+                    >
+                      {b.savedRecordId ? (
+                        <BookmarkCheck
+                          aria-hidden="true"
+                          className="size-[13px]"
+                        />
+                      ) : (
+                        <BookmarkPlus
+                          aria-hidden="true"
+                          className="size-[13px]"
+                        />
+                      )}
+                      {b.savedRecordId ? '기록으로 저장됨' : '기록으로 저장'}
+                    </button>
+                  )}
+                  {b.action && (
+                    <button
+                      type="button"
+                      onClick={() => b.action && onAction(b.action)}
+                      className={`flex h-8 items-center gap-1 rounded-full border border-field-line px-3 ${fine} transition-transform duration-200 ease-press active:scale-95`}
+                    >
+                      {ACTION_LABEL[b.action]}
+                      <ArrowRight aria-hidden="true" className="size-3" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>

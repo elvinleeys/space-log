@@ -3,18 +3,33 @@
 import { Plus, Upload, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ChatAction } from '@space-log/shared';
 import type { GroupSummary } from '@/entities/group';
 import {
   AddRecordDialog,
   seedFromTransfer,
   type AddSeed,
 } from '@/features/add-record';
+import { rememberView } from '@/features/switch-view';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
 import { Toast } from '@/shared/ui/Toast';
-import { ChatPanel } from '@/widgets/chat-panel';
+import { ChatPanel, GuideOrb, type GuideSpot } from '@/widgets/chat-panel';
 import { HOME_TOAST_EVENT } from '@/widgets/record-detail';
+import {
+  ASK_POS_KEY,
+  clampOffset,
+  isDrag,
+  restoreOffset,
+  type Offset,
+} from '../lib/askDrag';
+import { FOCUS_SEARCH_EVENT } from '../lib/homeEvents';
 
 const TIP_OFF = 'spacelog:ask-tip-off';
+
+const viewport = () => ({
+  width: window.innerWidth,
+  height: window.innerHeight,
+});
 
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement &&
@@ -88,7 +103,84 @@ export function HomeActions({
   };
   const [dragging, setDragging] = useState(false);
   const [chat, setChat] = useState(false);
-  const closeChat = useCallback(() => setChat(false), []);
+  // 우주먼지 길잡이 자리 (챗봇 답의 바로가기가 가리키는 버튼 옆). 챗봇을 닫으면 물어보기 버튼으로 돌아온다
+  const [guide, setGuide] = useState<GuideSpot | null>(null);
+  const closeChat = useCallback(() => {
+    setChat(false);
+    setGuide(null);
+  }, []);
+
+  // 물어보기 버튼 끌어 옮기기 (시안 '챗봇 버튼', F-18): 위치는 ref로 transform만 바꾼다
+  const askWrap = useRef<HTMLDivElement>(null);
+  const askBtn = useRef<HTMLButtonElement>(null);
+  const offset = useRef<Offset>({ x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number; base: Offset } | null>(null);
+  const moved = useRef(false);
+  const applyOffset = useCallback((o: Offset) => {
+    offset.current = o;
+    if (askWrap.current)
+      askWrap.current.style.transform =
+        o.x || o.y ? `translate(${o.x}px, ${o.y}px)` : '';
+  }, []);
+  /** 옮기기 전 제자리 사각형 */
+  const homeBox = useCallback(() => {
+    const r = askWrap.current?.getBoundingClientRect();
+    if (!r) return null;
+    const { x, y } = offset.current;
+    return {
+      left: r.left - x,
+      top: r.top - y,
+      right: r.right - x,
+      bottom: r.bottom - y,
+    };
+  }, []);
+  const resetAsk = useCallback(() => {
+    applyOffset({ x: 0, y: 0 });
+    try {
+      localStorage.removeItem(ASK_POS_KEY);
+    } catch {
+      // 저장소를 못 쓰면 이번만 제자리
+    }
+  }, [applyOffset]);
+  // 기억한 자리로 시작하고, 화면이 줄어 밖으로 나가면 제자리 (시안)
+  useEffect(() => {
+    const check = (raw: string | null) => {
+      const home = homeBox();
+      if (!home) return;
+      const o = restoreOffset(raw, home, viewport());
+      if (o) applyOffset(o);
+      else if (raw) resetAsk();
+    };
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(ASK_POS_KEY);
+    } catch {
+      // 저장소를 못 쓰면 제자리
+    }
+    check(raw);
+    const resize = () => {
+      const { x, y } = offset.current;
+      if (x || y) check(JSON.stringify(offset.current));
+    };
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [applyOffset, homeBox, resetAsk]);
+  const askHome = useCallback(() => {
+    const r = askBtn.current?.getBoundingClientRect();
+    return r ? { x: (r.left + r.right) / 2, y: r.top + 24 } : null;
+  }, []);
+
+  // 챗봇 바로가기: 챗봇을 닫고 그 기능을 연다 (시안 acts)
+  const shortcut = (action: Exclude<ChatAction, 'settings'>) => {
+    closeChat();
+    if (action === 'add') open({ step: 'pick', files: [], text: '' });
+    else if (action === 'search')
+      window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
+    else if (action === 'space') {
+      rememberView('space');
+      update({ view: 'space' });
+    } else update({ period: action, from: null, to: null });
+  };
 
   // 화면이 바뀌어 사라진 곳(기록 상세 지우기 등)이 남기는 안내
   const [toast, setToast] = useState<string | null>(null);
@@ -194,8 +286,9 @@ export function HomeActions({
       >
         <button
           type="button"
+          data-guide="add"
           onClick={() => open({ step: 'pick', files: [], text: '' })}
-          className={`flex h-11 items-center gap-2 rounded-full bg-accent px-[18px] text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95 ${chat ? 'invisible' : ''}`}
+          className={`flex h-11 items-center gap-2 rounded-full bg-accent px-[18px] text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95 ${chat && guide?.action !== 'add' ? 'invisible' : ''}`}
         >
           <Plus aria-hidden="true" className="size-4" />
           <span className="font-semibold">기록 넣기</span>
@@ -203,12 +296,65 @@ export function HomeActions({
             끌어다 놓기 · 붙여넣기
           </span>
         </button>
-        <div className="relative">
+        <div ref={askWrap} className="relative">
           <button
+            ref={askBtn}
             type="button"
             aria-expanded={chat}
-            onClick={() => setChat((v) => !v)}
-            className="flex h-11 items-center gap-1.5 rounded-full border border-line-control bg-table pr-[18px] pl-1 text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95"
+            title="눌러서 물어보기 · 끌어서 옮기기 · 두 번 눌러 제자리로"
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              drag.current = {
+                x: e.clientX,
+                y: e.clientY,
+                base: offset.current,
+              };
+              moved.current = false;
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              const d = drag.current;
+              if (!d) return;
+              const dx = e.clientX - d.x;
+              const dy = e.clientY - d.y;
+              if (!moved.current && !isDrag(dx, dy)) return;
+              moved.current = true;
+              const home = homeBox();
+              if (home)
+                applyOffset(
+                  clampOffset(
+                    { x: d.base.x + dx, y: d.base.y + dy },
+                    home,
+                    viewport(),
+                  ),
+                );
+            }}
+            onPointerUp={() => {
+              drag.current = null;
+              if (!moved.current) return;
+              try {
+                localStorage.setItem(
+                  ASK_POS_KEY,
+                  JSON.stringify(offset.current),
+                );
+              } catch {
+                // 저장하지 못해도 이번에는 옮긴 자리
+              }
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+            }}
+            onClick={() => {
+              // 끈 뒤의 클릭은 챗봇을 열지 않는다
+              if (moved.current) {
+                moved.current = false;
+                return;
+              }
+              if (chat) closeChat();
+              else setChat(true);
+            }}
+            onDoubleClick={resetAsk}
+            className="flex h-11 cursor-grab touch-none items-center gap-1.5 rounded-full border border-line-control bg-table pr-[18px] pl-1 text-caption whitespace-nowrap transition-transform duration-200 ease-press select-none active:scale-95 active:cursor-grabbing"
           >
             <span
               aria-hidden="true"
@@ -261,7 +407,17 @@ export function HomeActions({
           }}
         />
       )}
-      {chat && <ChatPanel groups={groups} onClose={closeChat} />}
+      {chat && (
+        <ChatPanel
+          groups={groups}
+          onClose={closeChat}
+          onShortcut={shortcut}
+          onToast={setToast}
+          guide={guide}
+          onGuide={setGuide}
+        />
+      )}
+      <GuideOrb spot={guide} home={askHome} />
       <Toast message={toast} onDone={clearToast} />
     </>
   );

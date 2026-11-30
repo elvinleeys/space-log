@@ -54,6 +54,20 @@ describe('기록 제목·종류 (시안 KIND·meta)', () => {
     ).toMatchObject({ label: '이미지', kind: 'PNG · 1.2MB' });
   });
 
+  it('챗봇 답 기록은 우주먼지 답변', () => {
+    expect(
+      describeRecord({
+        ...base,
+        record_type: 'chat',
+        title: '우주먼지 답변 · 온보딩',
+      }),
+    ).toMatchObject({
+      title: '우주먼지 답변 · 온보딩',
+      label: '텍스트',
+      kind: '우주먼지 답변',
+    });
+  });
+
   it('메모는 텍스트 · 글자 수, 제목이 비면 첫 줄', () => {
     expect(
       describeRecord({

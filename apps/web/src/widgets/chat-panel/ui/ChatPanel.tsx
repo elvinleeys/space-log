@@ -1,6 +1,6 @@
 'use client';
 
-import type { ConversationListResponse } from '@space-log/shared';
+import type { ChatAction, ConversationListResponse } from '@space-log/shared';
 import {
   ArrowLeft,
   ArrowUp,
@@ -16,9 +16,12 @@ import {
   fetchConversation,
   fetchConversations,
   removeConversation,
+  saveAnswer,
+  unsaveAnswer,
 } from '@/features/ask-chat';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
-import type { ChatBubble } from '../model/types';
+import { guideSpot, GUIDE_TARGET } from '../lib/guide';
+import { GUIDE_LINE, type ChatBubble, type GuideSpot } from '../model/types';
 import { ChatSettings } from './ChatSettings';
 import { ChatThread } from './ChatThread';
 import { ConversationList } from './ConversationList';
@@ -33,14 +36,24 @@ const keyOf = () => `b${++seq}`;
 
 /**
  * 물어보기 창 (시안 '챗봇 우주먼지', 화면 08). 아래 탭 FAQ · 대화 · 설정.
- * 나눈 대화가 있으면 목록부터, 없으면 새 대화. 답은 받는 대로 말풍선이 채워진다
+ * 나눈 대화가 있으면 목록부터, 없으면 새 대화. 답은 받는 대로 말풍선이 채워진다.
+ * 바로가기가 붙은 답이 오면 가리키는 버튼이 챗봇 창에 가려지지 않았을 때 우주먼지가 그 옆으로 날아간다 (guide)
  */
 export function ChatPanel({
   groups,
   onClose,
+  onShortcut,
+  onToast,
+  guide,
+  onGuide,
 }: {
   groups: GroupSummary[];
   onClose: () => void;
+  /** 챗봇 밖 기능으로 가는 바로가기 (챗봇 설정은 여기서 탭만 바꾼다) */
+  onShortcut: (action: Exclude<ChatAction, 'settings'>) => void;
+  onToast: (message: string) => void;
+  guide: GuideSpot | null;
+  onGuide: (spot: GuideSpot | null) => void;
 }) {
   const update = useQueryUpdate();
   const [view, setView] = useState<View>('thread');
@@ -52,6 +65,41 @@ export function ChatPanel({
   const abort = useRef<AbortController | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const dim = useRef<HTMLDivElement>(null);
+  const saving = useRef(new Set<string>());
+
+  // 길잡이가 나가 있으면 뒤 덮개에 그 자리만 구멍을 내고 클릭을 통과시킨다 (시안 spotlight)
+  useEffect(() => {
+    const s = dim.current?.style;
+    if (!s) return;
+    const mask = guide
+      ? `radial-gradient(ellipse 170px 150px at ${guide.x}px ${guide.y}px, transparent 35%, rgba(0,0,0,0.55) 70%, #000 100%)`
+      : '';
+    s.maskImage = mask;
+    s.setProperty('-webkit-mask-image', mask);
+    s.pointerEvents = guide ? 'none' : '';
+  }, [guide]);
+
+  /** 바로가기가 가리키는 버튼이 보이고 챗봇 창에 가려지지 않으면 길잡이를 보낸다 */
+  const fly = (action: ChatAction): boolean => {
+    const key = GUIDE_TARGET[action];
+    if (!key) return false;
+    const target = [
+      ...document.querySelectorAll<HTMLElement>(`[data-guide="${key}"]`),
+    ]
+      .map((el) => el.getBoundingClientRect())
+      .find((r) => r.width > 0 && r.height > 0);
+    const spot =
+      target &&
+      guideSpot(target, panel.current?.getBoundingClientRect() ?? null, {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    if (!spot) return false;
+    onGuide({ action, ...spot });
+    return true;
+  };
 
   const loadList = async () => {
     const list = await fetchConversations();
@@ -96,6 +144,7 @@ export function ChatPanel({
     setView('thread');
     setText('');
     setBusy(true);
+    onGuide(null);
     setBubbles((all) => [
       ...all,
       { key: keyOf(), role: 'user', text: q, sources: [], action: null },
@@ -119,9 +168,16 @@ export function ChatPanel({
           patchLast((b) => ({ ...b, sources: e.sources }));
         } else if (e.type === 'delta')
           patchLast((b) => ({ ...b, text: b.text + e.text }));
-        else if (e.type === 'done')
-          patchLast((b) => ({ ...b, streaming: false, action: e.action }));
-        else
+        else if (e.type === 'done') {
+          const flew = !!e.action && fly(e.action);
+          patchLast((b) => ({
+            ...b,
+            streaming: false,
+            action: e.action,
+            messageId: e.message_id,
+            text: flew ? b.text + GUIDE_LINE : b.text,
+          }));
+        } else
           patchLast((b) => ({
             ...b,
             text: b.text ? `${b.text}\n\n${e.message}` : e.message || FAILED,
@@ -169,6 +225,8 @@ export function ChatPanel({
         text: m.content,
         sources: m.sources,
         action: null,
+        messageId: m.role === 'assistant' ? m.message_id : null,
+        savedRecordId: m.saved_record_id,
       })),
     );
     setView('thread');
@@ -181,6 +239,30 @@ export function ChatPanel({
     }
     if (!(await removeConversation(id))) void loadList();
   };
+  const setSaved = (key: string, id: string | null) =>
+    setBubbles((all) =>
+      all.map((b) => (b.key === key ? { ...b, savedRecordId: id } : b)),
+    );
+  /** '기록으로 저장' ↔ 저장 취소. 같은 답을 겹쳐 누르면 무시한다 */
+  const toggleSave = async (key: string) => {
+    const b = bubbles.find((x) => x.key === key);
+    if (!b?.messageId || saving.current.has(key)) return;
+    saving.current.add(key);
+    if (b.savedRecordId) {
+      if (await unsaveAnswer(b.messageId)) {
+        setSaved(key, null);
+        onToast('저장을 취소했어요');
+      } else onToast('저장을 취소하지 못했어요');
+    } else {
+      const res = await saveAnswer(b.messageId);
+      if (res.ok) setSaved(key, res.recordId);
+      else onToast(res.message);
+    }
+    saving.current.delete(key);
+  };
+  const shortcut = (action: ChatAction) =>
+    action === 'settings' ? setView('settings') : onShortcut(action);
+
   const openRecord = (recordId: string) => {
     update({ record: recordId });
     onClose();
@@ -228,11 +310,13 @@ export function ChatPanel({
   return (
     <>
       <div
+        ref={dim}
         aria-hidden="true"
         onClick={onClose}
         className="fixed inset-0 z-[41] bg-[rgba(0,0,0,0.4)] backdrop-blur-[4px] max-compact:hidden"
       />
       <section
+        ref={panel}
         role="dialog"
         aria-label="우주먼지에게 물어보기"
         className={`fixed bottom-[84px] left-1/2 z-[42] flex max-h-[calc(100dvh-108px)] w-[440px] max-w-[calc(100%-48px)] -translate-x-1/2 flex-col overflow-hidden rounded-window border border-[rgba(255,255,255,0.14)] bg-chat shadow-float max-wide:w-[400px] max-compact:inset-0 max-compact:z-[70] max-compact:h-dvh max-compact:max-h-none max-compact:w-full max-compact:max-w-none max-compact:translate-x-0 max-compact:rounded-none max-compact:border-0 ${view === 'faq' ? 'h-auto' : 'h-[560px]'}`}
@@ -286,7 +370,8 @@ export function ChatPanel({
                 onAsk={ask}
                 onOpenRecord={openRecord}
                 onOpenFaq={() => setView('faq')}
-                onOpenSettings={() => setView('settings')}
+                onAction={shortcut}
+                onToggleSave={(key) => void toggleSave(key)}
               />
             </div>
             <form
@@ -331,7 +416,7 @@ export function ChatPanel({
             </form>
           </>
         )}
-        {view === 'faq' && <FaqView onBack={chatTab} />}
+        {view === 'faq' && <FaqView onBack={chatTab} onAction={shortcut} />}
         {view === 'list' && (
           <ConversationList
             items={conversations}

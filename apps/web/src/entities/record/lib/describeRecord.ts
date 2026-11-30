@@ -68,6 +68,10 @@ export function describeRecord(row: {
   } else if (row.record_type === 'capture') {
     label = '이미지';
     kind = '캡처';
+  } else if (row.record_type === 'chat') {
+    // 챗봇 '기록으로 저장': 본문 없이 답이 AI 분석 칸에 있다
+    label = '텍스트';
+    kind = '우주먼지 답변';
   } else {
     label = '텍스트';
     kind = `텍스트 · ${text.length.toLocaleString('ko-KR')}자`;
