@@ -26,7 +26,7 @@ export async function listGroups(
   const [groups, counted, all] = await Promise.all([
     supabase
       .from('record_group')
-      .select('group_id, name, color, shape, is_default')
+      .select('group_id, name, color, shape, is_default, ai_search_excluded')
       .order('created_at'),
     records.returns<{ group_id: string; created_at: string }[]>(),
     // 기간·검색이 없으면 위 결과가 곧 전체라 다시 읽지 않는다

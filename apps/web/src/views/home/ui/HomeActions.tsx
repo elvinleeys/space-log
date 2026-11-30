@@ -11,6 +11,7 @@ import {
 } from '@/features/add-record';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
 import { Toast } from '@/shared/ui/Toast';
+import { ChatPanel } from '@/widgets/chat-panel';
 import { HOME_TOAST_EVENT } from '@/widgets/record-detail';
 
 const TIP_OFF = 'spacelog:ask-tip-off';
@@ -86,6 +87,8 @@ export function HomeActions({
     }
   };
   const [dragging, setDragging] = useState(false);
+  const [chat, setChat] = useState(false);
+  const closeChat = useCallback(() => setChat(false), []);
 
   // 화면이 바뀌어 사라진 곳(기록 상세 지우기 등)이 남기는 안내
   const [toast, setToast] = useState<string | null>(null);
@@ -185,11 +188,14 @@ export function HomeActions({
         </div>
       )}
       {/* 모바일 사이드바를 열면 숨긴다 (F-25) */}
-      <div className="fixed bottom-safe-[24px] left-1/2 z-20 flex -translate-x-1/2 gap-3 group-data-drawer/shell:hidden">
+      {/* 물어보기 창이 열리면 덮개 위로 올리고, 760px 미만(창이 전체 화면)에서는 숨긴다 */}
+      <div
+        className={`fixed bottom-safe-[24px] left-1/2 flex -translate-x-1/2 gap-3 group-data-drawer/shell:hidden ${chat ? 'z-[43] max-compact:hidden' : 'z-20'}`}
+      >
         <button
           type="button"
           onClick={() => open({ step: 'pick', files: [], text: '' })}
-          className="flex h-11 items-center gap-2 rounded-full bg-accent px-[18px] text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95"
+          className={`flex h-11 items-center gap-2 rounded-full bg-accent px-[18px] text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95 ${chat ? 'invisible' : ''}`}
         >
           <Plus aria-hidden="true" className="size-4" />
           <span className="font-semibold">기록 넣기</span>
@@ -198,12 +204,11 @@ export function HomeActions({
           </span>
         </button>
         <div className="relative">
-          {/* shortcut: 물어보기(B11)가 아직 없어 누를 수 없다, 기능을 만들면 feature 버튼으로 바꾼다 */}
           <button
             type="button"
-            disabled
-            title="물어보기는 준비 중이에요"
-            className="flex h-11 items-center gap-1.5 rounded-full border border-line-control bg-table pr-[18px] pl-1 text-caption whitespace-nowrap disabled:opacity-60"
+            aria-expanded={chat}
+            onClick={() => setChat((v) => !v)}
+            className="flex h-11 items-center gap-1.5 rounded-full border border-line-control bg-table pr-[18px] pl-1 text-caption whitespace-nowrap transition-transform duration-200 ease-press active:scale-95"
           >
             <span
               aria-hidden="true"
@@ -212,7 +217,7 @@ export function HomeActions({
             물어보기
           </button>
           {/* 물어보기 위 말풍선 (시안 '물어보기 안내 말풍선'). 기록이 없으면 기능 안내, 있으면 기록 찾기 */}
-          {tip && (
+          {tip && !chat && (
             <div
               role="status"
               data-ask-tip
@@ -256,6 +261,7 @@ export function HomeActions({
           }}
         />
       )}
+      {chat && <ChatPanel groups={groups} onClose={closeChat} />}
       <Toast message={toast} onDone={clearToast} />
     </>
   );
