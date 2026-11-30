@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { GroupDot, PlanetThumb, type GroupSummary } from '@/entities/group';
+import { AiConnectRow } from '@/features/connect-ai';
 import { GoogleLinkRow, type GoogleLinkState } from '@/features/link-google';
 import { LogoutButton } from '@/features/logout';
 import {
@@ -46,6 +47,7 @@ export interface PanelAccount {
 const GOOGLE_TOAST: Record<string, string> = {
   linked: 'Google 계정을 연동했어요',
   failed: 'Google 연동에 실패했어요',
+  exists: '이미 다른 Spacelog 계정에서 쓰는 Google 계정이에요',
 };
 
 const iconBtn =
@@ -282,6 +284,8 @@ export function ListPanel({
                 />
               </>
             )}
+            <div className="h-px bg-line" />
+            <AiConnectRow />
           </section>
         )}
         <ViewSwitch view={view} />
