@@ -256,6 +256,21 @@ flowchart LR
 
 ## AI 사용 지도
 
+### 기능별
+
+| 부분 | 만든 도구 | 쓴 프롬프트 · 스킬 | 사람이 결정한 것 |
+| --- | --- | --- | --- |
+| 수집앱 (데스크톱) | Claude Code | [prompts/한가영.md](prompts/한가영.md), `/readme` · `/log` | 끌어다 놓기·저장 창 흐름, 우주인 캐릭터 동작, 로그아웃되면 로그인 창, 설치 파일 배포 방식 |
+| 가공 서버 | Claude Code | [prompts/한가영.md](prompts/한가영.md) | 원문은 저장하지 않음, 영상 자막만 6만 자까지 남김, 문장 경계로 조각 나누기 |
+| AI 분석 (핵심 1줄 + 요약 3개) | 서버 AI (`ANALYSIS_MODEL`) | [prompts/서비스-프롬프트.md](prompts/서비스-프롬프트.md) 2장 v3 | 직군별 양식 대신 화면에 보이는 것만, 메모와 함께 검토, 지어내지 않기 |
+| 그룹 추천 | 서버 AI (`RECOMMEND_MODEL`) | [prompts/서비스-프롬프트.md](prompts/서비스-프롬프트.md) 3장 v3 | 기존 그룹 번호로만 답하기, 추천은 기록 상세 한 곳, 자동으로 옮기지 않음 |
+| 웹 화면·API | Claude Code | [prompts/이영섭.md](prompts/이영섭.md), `/fsd-slice` | FSD 폴더 구조, 시안 기준 화면, 서버 API 응답 형식 |
+| 물어보기 챗봇 | OpenAI 임베딩 + 서버 AI | [prompts/서비스-프롬프트.md](prompts/서비스-프롬프트.md) 1장 v3 | 내 기록 안에서만 답, 숫자는 서버가 세고 AI는 문장만, 이어 묻기는 같은 대화 안에서만 |
+| AI 연결 (MCP 서버) | Claude Code | [prompts/이영섭.md](prompts/이영섭.md) | 도구 6개, 연결 키는 해시로만 저장, AI가 지운 기록은 30일 보관 |
+| 시안·화면정의서·로고 | Claude Design | [prompts/신선이.md](prompts/신선이.md), [prompts/전현우.md](prompts/전현우.md) | 화면 구조와 문구, 우주 콘셉트, 로고 G1, 랜딩 표지 |
+| 랜딩·설치 버튼 | Claude Code | [prompts/한가영.md](prompts/한가영.md) | 표지 3초 뒤 랜딩으로 전환, 카드 차례로 돌리기, 설정에도 설치 버튼 |
+| 화면 확인·DB 조회 | Chrome DevTools MCP, Supabase MCP | — | 배포 주소에서 직접 써 보고 확인할 항목 |
+
 ### 스킬 (`.claude/skills/`)
 
 | 부분 | 만든 도구 | 쓴 프롬프트/스킬 | 사람이 결정한 것 |
