@@ -73,6 +73,11 @@ export type ApiErrorCode =
   | 'RECORD_NOT_FOUND'
   | 'UPLOAD_INCOMPLETE'
   | 'GROUP_NAME_TAKEN'
+  | 'ANALYSIS_NOT_SUPPORTED'
+  | 'ANALYSIS_IN_PROGRESS'
+  | 'ANALYSIS_UNCHANGED'
+  | 'ANALYSIS_ALREADY_MOVED'
+  | 'AI_DISABLED_GROUP'
   | 'INTERNAL_ERROR';
 
 /** GET /api/records/{id} 응답. 저장 뒤 처리 상태와 추천 그룹 확인용 */
@@ -100,6 +105,15 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   UPLOAD_INCOMPLETE: 409,
   // 같은 이름의 그룹이 이미 있다
   GROUP_NAME_TAKEN: 409,
+  // AI 분석 (POST /api/records/{id}/analysis). 메모·하이라이트·챗봇 기록은 분석하지 않는다
+  ANALYSIS_NOT_SUPPORTED: 400,
+  ANALYSIS_IN_PROGRESS: 409,
+  // 다시 분석: 메모에 새로 쓴 글자가 10자 미만
+  ANALYSIS_UNCHANGED: 409,
+  // 메모에 옮기기: 이 분석은 이미 옮겼거나 분석이 없다
+  ANALYSIS_ALREADY_MOVED: 409,
+  // 'AI 활용 꺼짐' 그룹의 기록 (분석·기록 상세 AI 추천)
+  AI_DISABLED_GROUP: 403,
   INTERNAL_ERROR: 500,
 };
 

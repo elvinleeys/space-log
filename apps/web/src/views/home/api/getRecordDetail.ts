@@ -1,9 +1,24 @@
 import 'server-only';
-import type { RecordFile, RecordStatus, RecordType } from '@space-log/shared';
+import type {
+  InformationRecord,
+  RecordFile,
+  RecordStatus,
+  RecordType,
+} from '@space-log/shared';
 import { describeRecord, type RecordDetail } from '@/entities/record';
 import { createSessionClient } from '@/shared/api/supabase/server';
 
-interface Row {
+type AnalysisCols = Pick<
+  InformationRecord,
+  | 'summary'
+  | 'summary_detail'
+  | 'analysis_status'
+  | 'analyzed_at'
+  | 'analyzed_context'
+  | 'analysis_moved_at'
+>;
+
+interface Row extends AnalysisCols {
   record_id: string;
   record_type: RecordType;
   title: string | null;
@@ -18,6 +33,7 @@ interface Row {
     RecordFile,
     'position' | 'original_name' | 'file_type' | 'file_size'
   >[];
+  record_group: { ai_search_excluded: boolean } | null;
 }
 
 /**
@@ -31,7 +47,7 @@ export async function getRecordDetail(
   const { data: r, error } = await supabase
     .from('information_record')
     .select(
-      'record_id, record_type, title, source_url, information_content, original_context, status, error_message, group_id, created_at, record_file(position, original_name, file_type, file_size)',
+      'record_id, record_type, title, source_url, information_content, original_context, status, error_message, group_id, created_at, summary, summary_detail, analysis_status, analyzed_at, analyzed_context, analysis_moved_at, record_file(position, original_name, file_type, file_size), record_group!information_record_group_id_owner_id_fkey(ai_search_excluded)',
     )
     .eq('record_id', recordId)
     .neq('status', 'deleting')
@@ -63,5 +79,12 @@ export async function getRecordDetail(
     original_context: r.original_context,
     information_content: r.information_content,
     siblings: (siblings ?? []).map((s) => s.record_id),
+    summary: r.summary,
+    summary_detail: r.summary_detail,
+    analysis_status: r.analysis_status,
+    analyzed_at: r.analyzed_at,
+    analyzed_context: r.analyzed_context,
+    analysis_moved_at: r.analysis_moved_at,
+    ai_disabled: r.record_group?.ai_search_excluded ?? false,
   };
 }

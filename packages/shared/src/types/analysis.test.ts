@@ -5,6 +5,7 @@ import {
   canStartAnalysis,
   keyPoints,
   memoWithKeyPoints,
+  newMemoChars,
 } from './analysis';
 
 const detail = {
@@ -58,24 +59,57 @@ describe('canStartAnalysis (AI 분석하기 버튼)', () => {
   });
 });
 
-describe('canReanalyze (다시 분석 버튼)', () => {
-  it('메모가 분석 때와 같으면 비활성', () => {
+describe('canReanalyze · newMemoChars (다시 분석: 새로 쓴 글자 10자 이상)', () => {
+  it('메모가 분석 때와 같으면 0자, 비활성', () => {
+    expect(newMemoChars(analyzed)).toBe(0);
     expect(canReanalyze(analyzed)).toBe(false);
   });
 
-  it('메모를 고치면 활성, 원래대로 되돌리면 다시 비활성', () => {
-    expect(canReanalyze({ ...analyzed, original_context: '메모 수정' })).toBe(
-      true,
-    );
-    expect(canReanalyze({ ...analyzed, original_context: '  메모\r\n' })).toBe(
-      false,
+  it('공백을 빼고 10자부터 활성', () => {
+    const nine = { ...analyzed, original_context: '메모 가나다라마 바사아자' }; // 새 글자 9자
+    expect(newMemoChars(nine)).toBe(9);
+    expect(canReanalyze(nine)).toBe(false);
+    const ten = { ...analyzed, original_context: '메모 가나다라마 바사아자차' };
+    expect(newMemoChars(ten)).toBe(10);
+    expect(canReanalyze(ten)).toBe(true);
+  });
+
+  it('앞·가운데에 새로 쓴 글자도 센다', () => {
+    expect(newMemoChars({ ...analyzed, original_context: '가나다 메모' })).toBe(
+      3,
     );
   });
 
-  it('분석 내용이 없으면 비활성', () => {
-    expect(canReanalyze({ ...before, original_context: '다른 메모' })).toBe(
-      false,
-    );
+  it("'메모에 옮기기'로 덧붙인 요약 줄은 세지 않는다", () => {
+    const moved = {
+      ...analyzed,
+      original_context: memoWithKeyPoints(analyzed),
+      analysis_moved_at: '2026-11-30T00:00:00Z',
+    };
+    expect(newMemoChars(moved)).toBe(0);
+    expect(canReanalyze(moved)).toBe(false);
+    // 옮긴 뒤 끝에 10자를 더 쓰면 그 10자만 센다
+    const more = {
+      ...moved,
+      original_context: `${moved.original_context}\n가나다라마바사아자차`,
+    };
+    expect(newMemoChars(more)).toBe(10);
+  });
+
+  it('분석 내용이 없거나 분석 중이면 비활성', () => {
+    expect(
+      canReanalyze({
+        ...before,
+        original_context: '다른 메모 열 글자 넘게 씀',
+      }),
+    ).toBe(false);
+    expect(
+      canReanalyze({
+        ...analyzed,
+        analysis_status: 'analyzing',
+        original_context: '메모 가나다라마바사아자차카',
+      }),
+    ).toBe(false);
   });
 });
 
