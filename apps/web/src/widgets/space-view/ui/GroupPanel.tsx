@@ -1,6 +1,5 @@
 'use client';
 
-import { GROUP_COLORS, GROUP_SHAPES } from '@space-log/shared';
 import {
   Check,
   ChevronDown,
@@ -16,10 +15,10 @@ import { groupAccent, PlanetThumb, type GroupSummary } from '@/entities/group';
 import { kindIcon, type RecordListItem } from '@/entities/record';
 import { deleteRecords } from '@/features/delete-records';
 import {
-  COLOR_LABEL,
-  removeGroup,
-  SHAPE_LABEL,
+  GroupEditSheet,
+  GroupMenu,
   updateGroup,
+  type GroupSheet,
 } from '@/features/manage-group';
 import { moveRecords } from '@/features/move-records';
 import { addedDateLabel, inPeriod, type Period } from '@/shared/lib/period';
@@ -40,7 +39,7 @@ const pill =
 const menuItem =
   'flex h-10 w-full items-center gap-2.5 rounded-[11px] px-3 text-left text-caption hover:bg-hover disabled:text-fg-disabled disabled:hover:bg-transparent';
 
-type Sheet = 'edit' | 'mergePick' | 'mergeConfirm' | 'delete' | null;
+type Sheet = Exclude<GroupSheet, 'mergeConfirm'> | null;
 
 /**
  * 그룹 창 (시안 W02_PlanetPanel_v2, screens/04-planet-panel.md, 화면정의서 F-10).
@@ -80,13 +79,8 @@ export function GroupPanel({
   const [moveOpen, setMoveOpen] = useState(false);
   const [delArm, setDelArm] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [ed, setEd] = useState({
-    name: group.name,
-    color: group.color ?? (group.is_default ? 'gray' : 'blue'),
-    shape: group.shape,
-  });
-  const [mergeTo, setMergeTo] = useState<string | null>(null);
-  const [delMode, setDelMode] = useState<'move' | 'delete'>('move');
+  // 그룹 수정 중 미리 보기 (머리 썸네일에도 보인다)
+  const [pv, setPv] = useState<GroupPreview | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
   const [pending, start] = useTransition();
@@ -123,76 +117,9 @@ export function GroupPanel({
     );
   };
 
-  const closeSheet = () => {
-    if (sheet === 'edit') onPreview(null);
-    setSheet(null);
-  };
-  const preview = (next: typeof ed) => {
-    setEd(next);
-    onPreview({ color: next.color, shape: next.shape });
-  };
-
-  const sheets: Record<
-    Exclude<Sheet, null>,
-    { title: string; cta: string; disabled: boolean; body?: string }
-  > = {
-    edit: { title: '그룹 수정', cta: '저장', disabled: !ed.name.trim() },
-    mergePick: {
-      title: '어느 그룹과 합칠까요?',
-      cta: '다음',
-      disabled: !mergeTo,
-    },
-    mergeConfirm: {
-      title: '합치기 확인',
-      cta: '합치기',
-      disabled: false,
-      body: `‘${group.name}’의 기록 ${items.length}개를 ‘${others.find((g) => g.group_id === mergeTo)?.name ?? ''}’로 옮기고, ‘${group.name}’ 그룹은 없어집니다.`,
-    },
-    delete: {
-      title: '그룹 삭제',
-      cta: '삭제',
-      disabled: !empty && delMode === 'move' && !mergeTo,
-      body: empty ? `‘${group.name}’ 그룹을 우주에서 지웁니다.` : undefined,
-    },
-  };
-  const sh = sheet ? sheets[sheet] : null;
-
-  const confirm = () => {
-    if (!sheet || sh?.disabled) return;
-    if (sheet === 'edit')
-      return run(
-        () =>
-          updateGroup(group.group_id, {
-            name: group.is_default ? undefined : ed.name,
-            color: ed.color,
-            shape: ed.shape,
-          }),
-        () => {
-          setSheet(null);
-          onPreview(null);
-          setToast('그룹을 고쳤어요');
-        },
-      );
-    if (sheet === 'mergePick') return setSheet('mergeConfirm');
-    const target = others.find((g) => g.group_id === mergeTo);
-    if (sheet === 'mergeConfirm')
-      return run(
-        () => removeGroup(group.group_id, { moveTo: mergeTo }),
-        () => onDone(`‘${group.name}’을 ‘${target?.name}’에 합쳤어요`, mergeTo),
-      );
-    // 그룹 삭제: 빈 그룹은 그냥, 기록이 있으면 옮기고 지우기(기본) 또는 함께 지우기
-    run(
-      () =>
-        removeGroup(
-          group.group_id,
-          empty
-            ? {}
-            : delMode === 'move'
-              ? { moveTo: mergeTo }
-              : { withRecords: true },
-        ),
-      () => onDone(`‘${group.name}’ 그룹을 지웠어요`, null),
-    );
+  const preview = (p: GroupPreview | null) => {
+    setPv(p);
+    onPreview(p);
   };
 
   const toggle = (id: string) =>
@@ -205,40 +132,6 @@ export function GroupPanel({
     setMoveOpen(false);
   };
 
-  const targetList = (
-    onPick: (id: string) => void,
-    selected: string | null,
-  ) => (
-    <div className="flex flex-col gap-1">
-      {others.map((o) => {
-        const on = selected === o.group_id;
-        return (
-          <button
-            key={o.group_id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onPick(o.group_id)}
-            className={`flex h-10 flex-none items-center gap-2.5 rounded-[11px] px-3 ${on ? `border-2 ${accent.border}` : 'border border-card-divider'}`}
-          >
-            <PlanetThumb
-              shape={o.shape}
-              color={o.color}
-              isDefault={o.is_default}
-              className="size-5"
-            />
-            <span className="min-w-0 flex-1 truncate text-left text-caption">
-              {o.name}
-            </span>
-            <span className="text-tiny text-fg-muted">
-              {o.is_default ? '조각' : '기록'} {o.count}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
   return (
     <section
       aria-label={`${group.name} 그룹`}
@@ -246,8 +139,8 @@ export function GroupPanel({
     >
       <header className="flex flex-none items-center gap-3 border-b border-line px-5 pt-5 pb-4">
         <PlanetThumb
-          shape={group.shape}
-          color={group.color}
+          shape={pv?.shape ?? group.shape}
+          color={pv?.color ?? group.color}
           isDefault={group.is_default}
         />
         {renaming ? (
@@ -451,160 +344,26 @@ export function GroupPanel({
         )}
       </div>
 
-      {sh && (
-        <div className="mx-3 mb-3 flex min-h-0 flex-[0_1_auto] flex-col gap-3 rounded-window border border-card-divider bg-popover p-4">
-          <span className="flex-none text-caption font-semibold">
-            {sh.title}
-          </span>
-          <div className="flex min-h-0 flex-[1_1_auto] flex-col gap-3 overflow-y-auto">
-            {sheet === 'edit' && (
-              <div className="flex flex-col gap-3.5">
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-tiny text-fg-muted">이름</span>
-                  <input
-                    value={ed.name}
-                    disabled={group.is_default}
-                    maxLength={30}
-                    aria-label="그룹 이름"
-                    onChange={(e) => setEd({ ...ed, name: e.target.value })}
-                    onKeyDown={(e) => e.stopPropagation()}
-                    className="h-10 rounded-full border border-[rgba(255,255,255,0.18)] bg-field px-3.5 text-caption outline-none focus:border-link disabled:opacity-60"
-                  />
-                </label>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-tiny text-fg-muted">색상</span>
-                  <div
-                    role="radiogroup"
-                    aria-label="그룹 색상"
-                    className="flex flex-wrap gap-2"
-                  >
-                    {[
-                      ...GROUP_COLORS,
-                      ...(group.is_default ? ['gray'] : []),
-                    ].map((c) => {
-                      const on = ed.color === c;
-                      return (
-                        <button
-                          key={c}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          aria-label={COLOR_LABEL[c]}
-                          title={COLOR_LABEL[c]}
-                          onClick={() => preview({ ...ed, color: c })}
-                          className={`grid size-11 place-items-center rounded-full border-2 transition-transform duration-200 ease-press active:scale-95 ${on ? 'border-fg' : 'border-transparent'}`}
-                        >
-                          <PlanetThumb
-                            shape={c === 'gray' ? 'nebula' : 'basic'}
-                            color={c}
-                            isDefault={false}
-                            fit="swatch"
-                            className="size-[30px]"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-tiny text-fg-muted">모양</span>
-                  <div
-                    role="radiogroup"
-                    aria-label="그룹 모양"
-                    className="flex flex-wrap gap-1.5"
-                  >
-                    {GROUP_SHAPES.map((s) => {
-                      const on = ed.shape === s;
-                      return (
-                        <button
-                          key={s}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          onClick={() => preview({ ...ed, shape: s })}
-                          className={`h-9 rounded-full border px-3.5 text-caption ${on ? 'border-fg bg-fg text-ink' : 'border-line-control text-fg'}`}
-                        >
-                          {SHAPE_LABEL[s]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {(ed.shape === 'earth' || ed.shape === 'probe') && (
-                    <span className="text-tiny leading-normal text-fg-muted">
-                      지구와 탐사선은 사진 그대로 보여요. 고른 색상은 이름표와
-                      패널의 포인트 컬러에만 쓰여요.
-                    </span>
-                  )}
-                  {ed.shape === 'nebula' && (
-                    <span className="text-tiny leading-normal text-fg-muted">
-                      성운: 아직 구체화되지 않은 아이디어를 간단히 남기는
-                      곳이에요. 여기에 넣은 것은 기록(별)이 되기 전의 ‘조각’으로
-                      셉니다.
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-            {sheet === 'mergePick' && targetList(setMergeTo, mergeTo)}
-            {sheet === 'delete' && !empty && (
-              <div role="radiogroup" className="flex flex-col gap-2">
-                {(
-                  [
-                    [
-                      'move',
-                      `기록 ${items.length}개를 다른 그룹으로 옮기고 지우기`,
-                    ],
-                    ['delete', `기록 ${items.length}개를 함께 지우기`],
-                  ] as const
-                ).map(([k, label]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="radio"
-                    aria-checked={delMode === k}
-                    onClick={() => setDelMode(k)}
-                    className="flex items-center gap-2.5 text-left text-caption"
-                  >
-                    <span
-                      className={`grid size-[18px] flex-none place-items-center rounded-full border-2 ${delMode === k ? accent.border : 'border-line-control'}`}
-                    >
-                      {delMode === k && (
-                        <i
-                          className={`block size-2 rounded-full ${accent.bg}`}
-                        />
-                      )}
-                    </span>
-                    {label}
-                  </button>
-                ))}
-                {delMode === 'move' && targetList(setMergeTo, mergeTo)}
-              </div>
-            )}
-            {sh.body && (
-              <span className="text-caption text-fg-muted">{sh.body}</span>
-            )}
-          </div>
-          <div className="flex flex-none justify-end gap-2">
-            <button
-              type="button"
-              onClick={closeSheet}
-              className="h-9 rounded-full bg-secondary px-4 text-caption hover:bg-secondary-hover"
-            >
-              취소
-            </button>
-            <button
-              type="button"
-              onClick={confirm}
-              disabled={sh.disabled || pending}
-              className="h-9 rounded-full bg-accent px-4 text-caption disabled:opacity-40"
-            >
-              {sh.cta}
-            </button>
-          </div>
-        </div>
+      {sheet && (
+        <GroupEditSheet
+          group={group}
+          groups={groups}
+          total={items.length}
+          initial={sheet}
+          className="mx-3 mb-3 flex min-h-0 flex-[0_1_auto] flex-col gap-3 rounded-window border border-card-divider bg-popover p-4"
+          onPreview={preview}
+          onClose={() => setSheet(null)}
+          onDone={(m, next) => {
+            if (next === undefined) {
+              setSheet(null);
+              setToast(m);
+            } else onDone(m, next);
+          }}
+          onError={setToast}
+        />
       )}
 
-      {!sh && (
+      {!sheet && (
         <footer className="relative flex flex-none flex-wrap items-center gap-2 border-t border-line px-4 py-3.5">
           {checked.length > 0 ? (
             <>
@@ -709,70 +468,27 @@ export function GroupPanel({
           ) : (
             <>
               <span className="flex-1" />
-              <button
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu((v) => !v)}
-                className={pill}
-              >
-                그룹 편집
-                <ChevronDown aria-hidden="true" className="size-3.5" />
-              </button>
-              {menu && (
-                <div
-                  role="menu"
-                  className="absolute right-4 bottom-16 flex w-[200px] flex-col gap-0.5 rounded-window border border-card-divider bg-popover p-1.5 shadow-float"
+              {/* '분류 안 된 기록'은 수정·합치기·삭제가 모두 없어 메뉴를 두지 않는다 (QA 2026-11-30) */}
+              {!group.is_default && (
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={menu}
+                  onClick={() => setMenu((v) => !v)}
+                  className={pill}
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenu(false);
-                      setEd({
-                        name: group.name,
-                        color:
-                          group.color ?? (group.is_default ? 'gray' : 'blue'),
-                        shape: group.shape,
-                      });
-                      setSheet('edit');
-                    }}
-                    className={menuItem}
-                  >
-                    그룹 수정
-                  </button>
-                  {/* '분류 안 된 기록'은 합치기·삭제가 없다 (지울 수 없는 그룹) */}
-                  {!group.is_default && (
-                    <>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        disabled={others.length === 0}
-                        onClick={() => {
-                          setMenu(false);
-                          setMergeTo(null);
-                          setSheet('mergePick');
-                        }}
-                        className={menuItem}
-                      >
-                        다른 그룹과 합치기
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setMenu(false);
-                          setMergeTo(null);
-                          setDelMode('move');
-                          setSheet('delete');
-                        }}
-                        className={menuItem}
-                      >
-                        그룹 삭제
-                      </button>
-                    </>
-                  )}
-                </div>
+                  그룹 편집
+                  <ChevronDown aria-hidden="true" className="size-3.5" />
+                </button>
+              )}
+              {menu && (
+                <GroupMenu
+                  className="absolute right-4 bottom-16 flex w-[200px] flex-col gap-0.5 rounded-window border border-card-divider bg-popover p-1.5 shadow-float"
+                  onPick={(s) => {
+                    setMenu(false);
+                    setSheet(s);
+                  }}
+                />
               )}
             </>
           )}

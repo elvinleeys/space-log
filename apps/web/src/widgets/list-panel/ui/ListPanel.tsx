@@ -2,6 +2,7 @@
 
 import {
   ChevronDown,
+  Ellipsis,
   House,
   PanelLeftClose,
   PanelLeftOpen,
@@ -10,10 +11,17 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { GroupDot, type GroupSummary } from '@/entities/group';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { GroupDot, PlanetThumb, type GroupSummary } from '@/entities/group';
 import { LogoutButton } from '@/features/logout';
-import { NewGroupForm } from '@/features/manage-group';
+import {
+  GroupMenu,
+  GroupRemoveDialog,
+  NewGroupForm,
+  removeGroup,
+  updateGroup,
+  type GroupSheet,
+} from '@/features/manage-group';
 import { ViewSwitch, type HomeView } from '@/features/switch-view';
 import { Toast } from '@/shared/ui/Toast';
 
@@ -62,7 +70,19 @@ export function ListPanel({
   onDrawerClose: () => void;
 }) {
   const params = useSearchParams();
+  const router = useRouter();
   const [newOpen, setNewOpen] = useState(false);
+  // 그룹 행 메뉴(…): 그룹 수정은 행이 이름 입력칸으로, 합치기·삭제(기록 있음)는 가운데 확인 창으로 (시안). 한 번에 한 그룹만
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [delArm, setDelArm] = useState(false);
+  const [ren, setRen] = useState<{ id: string; value: string } | null>(null);
+  // Enter 뒤 칸이 사라지며 오는 blur, Esc 뒤 blur가 다시 저장하지 않게 한 번만 처리한다
+  const renDone = useRef(false);
+  const [dialog, setDialog] = useState<{
+    id: string;
+    kind: 'merge' | 'delete';
+  } | null>(null);
+  const dialogGroup = dialog && groups.find((x) => x.group_id === dialog.id);
   const navRef = useRef<HTMLElement>(null);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
@@ -77,6 +97,54 @@ export function ListPanel({
     else next.delete('group');
     const qs = next.toString();
     return qs ? `/?${qs}` : '/';
+  };
+  // 보고 있던 그룹이 없어지면 기록을 옮긴 그룹 또는 전체 보기로
+  const leave = (groupId: string, next: string | null) => {
+    if (selected === groupId) router.replace(hrefFor(next));
+  };
+  const openMenu = (id: string | null) => {
+    setMenuFor(id);
+    setDelArm(false);
+    setRen(null);
+  };
+  const pick = (
+    g: GroupSummary,
+    sheet: Exclude<GroupSheet, 'mergeConfirm'>,
+  ) => {
+    if (sheet === 'edit') {
+      setMenuFor(null);
+      renDone.current = false;
+      return setRen({ id: g.group_id, value: g.name });
+    }
+    if (sheet === 'mergePick') {
+      setMenuFor(null);
+      if (!groups.some((o) => o.group_id !== g.group_id && !o.is_default))
+        return setToast('합칠 다른 그룹이 없어요');
+      return setDialog({ id: g.group_id, kind: 'merge' });
+    }
+    if (g.total > 0) {
+      setMenuFor(null);
+      return setDialog({ id: g.group_id, kind: 'delete' });
+    }
+    // 빈 그룹은 메뉴의 '그룹 삭제'를 한 번 더 눌러 지운다
+    if (!delArm) return setDelArm(true);
+    openMenu(null);
+    void removeGroup(g.group_id).then((res) => {
+      if (!res.ok) return setToast(res.message);
+      setToast(`‘${g.name}’ 그룹을 삭제했어요`);
+      leave(g.group_id, null);
+    });
+  };
+  // Enter·칸 밖 클릭이면 저장, Esc면 취소 (F-05 이름 바꾸기)
+  const saveRename = (g: GroupSummary) => {
+    if (!ren || renDone.current) return;
+    renDone.current = true;
+    const name = ren.value.trim();
+    setRen(null);
+    if (!name || name === g.name) return;
+    void updateGroup(g.group_id, { name }).then((res) =>
+      setToast(res.ok ? '이름을 바꿨어요' : res.message),
+    );
   };
   const row = (on: boolean) =>
     `flex h-9 items-center gap-2.5 rounded-row px-2 no-underline text-fg ${on ? 'bg-selected' : 'hover:bg-hover'}`;
@@ -210,26 +278,94 @@ export function ListPanel({
             </li>
             {shown.map((g) => {
               const on = selected === g.group_id;
+              const open = menuFor === g.group_id;
+              // '분류 안 된 기록'은 수정·합치기·삭제가 없어 … 메뉴를 두지 않는다 (List·Space 공통)
+              const hasMenu = !g.is_default;
+              const thumb =
+                view === 'space' ? (
+                  <PlanetThumb
+                    shape={g.shape}
+                    color={g.color}
+                    isDefault={g.is_default}
+                    className="size-5"
+                  />
+                ) : (
+                  <GroupDot color={g.color} isDefault={g.is_default} />
+                );
               return (
-                <li key={g.group_id}>
-                  <Link
-                    href={hrefFor(g.group_id)}
-                    onClick={onDrawerClose}
-                    aria-current={on || undefined}
-                    className={row(on)}
-                  >
-                    <GroupDot color={g.color} isDefault={g.is_default} />
-                    <span
-                      className={`min-w-0 flex-1 truncate text-caption ${g.count ? '' : 'text-fg-faint'}`}
+                <li key={g.group_id} className="flex flex-col gap-0.5">
+                  {ren?.id === g.group_id ? (
+                    <div className="flex h-9 items-center gap-2.5 rounded-row border border-[rgba(255,255,255,0.32)] bg-field px-2">
+                      {thumb}
+                      <input
+                        autoFocus
+                        onFocus={(e) => e.currentTarget.select()}
+                        value={ren.value}
+                        maxLength={30}
+                        aria-label="그룹 이름"
+                        onChange={(e) =>
+                          setRen({ id: g.group_id, value: e.target.value })
+                        }
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key === 'Enter' && !e.nativeEvent.isComposing)
+                            saveRename(g);
+                          if (e.key === 'Escape') {
+                            renDone.current = true;
+                            setRen(null);
+                          }
+                        }}
+                        onBlur={() => saveRename(g)}
+                        className="h-full min-w-0 flex-1 bg-transparent text-caption outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className={`flex h-9 items-center rounded-row ${on || open ? 'bg-selected' : 'hover:bg-hover'}`}
                     >
-                      {g.name}
-                    </span>
-                    <span
-                      className={`text-small tabular-nums ${g.count ? '' : 'text-fg-faint'}`}
-                    >
-                      {countText(g.count)}
-                    </span>
-                  </Link>
+                      <Link
+                        href={hrefFor(g.group_id)}
+                        onClick={onDrawerClose}
+                        aria-current={on || undefined}
+                        className="flex h-full min-w-0 flex-1 items-center gap-2.5 pl-2 text-fg no-underline"
+                      >
+                        {thumb}
+                        <span
+                          className={`min-w-0 flex-1 truncate text-caption ${g.count ? '' : 'text-fg-faint'}`}
+                        >
+                          {g.name}
+                        </span>
+                      </Link>
+                      {/* 숫자와 … 버튼이 같은 칸에 겹친다. 숫자는 모든 행에서 오른쪽 8px에 맞춘다 (시안 min-width 20px, 오른쪽 정렬).
+                          숫자에 마우스를 올리거나 키보드로 오면 …, 1100px 미만은 늘 … */}
+                      <span className="group/num grid flex-none justify-items-end">
+                        <span
+                          className={`col-start-1 row-start-1 min-w-5 self-center pr-2 pl-2.5 text-right text-small tabular-nums ${g.count ? '' : 'text-fg-faint'} ${hasMenu ? `group-hover/num:invisible group-has-[:focus-visible]/num:invisible max-wide:invisible ${open ? 'invisible' : ''}` : ''}`}
+                        >
+                          {countText(g.count)}
+                        </span>
+                        {hasMenu && (
+                          <button
+                            type="button"
+                            aria-label={`${g.name} 그룹 편집`}
+                            aria-haspopup="menu"
+                            aria-expanded={open}
+                            onClick={() => openMenu(open ? null : g.group_id)}
+                            className={`col-start-1 row-start-1 mr-0.5 grid size-8 place-items-center rounded-[8px] group-hover/num:opacity-100 hover:bg-[rgba(255,255,255,0.12)] focus-visible:opacity-100 max-wide:opacity-100 ${open ? 'opacity-100' : 'opacity-0'}`}
+                          >
+                            <Ellipsis aria-hidden="true" className="size-4" />
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  {open && (
+                    <GroupMenu
+                      className="mb-1 flex flex-col gap-0.5 rounded-[12px] border border-line-strong bg-card p-1"
+                      deleteLabel={delArm ? '한 번 더 눌러 삭제' : undefined}
+                      onPick={(sheet) => pick(g, sheet)}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -282,6 +418,22 @@ export function ListPanel({
           </>
         )}
       </aside>
+      {/* 목록 창은 backdrop-blur라 fixed 자식이 창 안에 갇히므로 창 밖에 띄운다 */}
+      {dialog && dialogGroup && (
+        <GroupRemoveDialog
+          group={dialogGroup}
+          groups={groups}
+          total={dialogGroup.total}
+          kind={dialog.kind}
+          onClose={() => setDialog(null)}
+          onDone={(m, next) => {
+            setDialog(null);
+            setToast(m);
+            leave(dialogGroup.group_id, next);
+          }}
+          onError={setToast}
+        />
+      )}
       <Toast message={toast} onDone={clearToast} />
     </>
   );

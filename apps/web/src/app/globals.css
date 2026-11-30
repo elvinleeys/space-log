@@ -40,6 +40,7 @@
   --color-card: rgba(255, 255, 255, 0.04); /* 창 안 카드·행 */
   --color-card-2: rgba(255, 255, 255, 0.05);
   --color-preview: rgb(38, 38, 40); /* 미리보기 칸 */
+  --color-dialog: rgb(38, 38, 40); /* 가운데 확인 창 (그룹 합치기·지우기) */
   --color-table: rgba(
     30,
     30,
