@@ -135,6 +135,11 @@
   --color-error-surface: rgba(255, 107, 91, 0.1); /* 오류 박스 면 */
   --color-error-line: rgba(255, 107, 91, 0.4); /* 오류 박스 테두리 */
   --color-error-toast: #2a1a18;
+  /* 주의 (AI 연결 시안: 키 복사 안내). 오류(빨강)와 구분한다 */
+  --color-warn: #ffd60a; /* 주의 아이콘 */
+  --color-warn-line: rgba(255, 214, 10, 0.5); /* 주의 박스 테두리 */
+  --color-warn-surface: rgba(255, 214, 10, 0.1); /* 주의 박스 면 */
+  --color-warn-text: #ffe28a; /* 주의 글자 */
   --color-danger: #ff6b5b; /* 기록 지우기 버튼 ('삭제' 글자, 'n개 지우기' 면) */
   --color-tip: #f5f5f7; /* 버튼 아래 안내 말풍선 면 (글자는 ink) */
   --color-popover: rgb(37, 37, 39); /* 달력 팝업 */
