@@ -1,7 +1,12 @@
 'use client';
 
 import type { ChatAction } from '@space-log/shared';
-import { ArrowRight, BookmarkCheck, BookmarkPlus } from 'lucide-react';
+import {
+  ArrowRight,
+  BookmarkCheck,
+  BookmarkPlus,
+  SquareArrowOutUpRight,
+} from 'lucide-react';
 import { chipsFor } from '@/entities/chat';
 import { groupAccent } from '@/entities/group';
 import { addedMonthDay } from '@/shared/lib/period';
@@ -21,6 +26,7 @@ export function ChatThread({
   onOpenFaq,
   onAction,
   onToggleSave,
+  onRead,
 }: {
   bubbles: ChatBubble[];
   busy: boolean;
@@ -31,6 +37,8 @@ export function ChatThread({
   onAction: (action: ChatAction) => void;
   /** '기록으로 저장' / 저장 취소 */
   onToggleSave: (key: string) => void;
+  /** 긴 답 '새 창으로 보기' */
+  onRead: (key: string) => void;
 }) {
   const asked = bubbles.filter((b) => b.role === 'user').map((b) => b.text);
   const last = bubbles.at(-1);
@@ -61,11 +69,25 @@ export function ChatThread({
             className="flex max-w-[86%] flex-col items-start gap-1.5 self-start"
           >
             <div className="flex flex-col gap-3 rounded-window border border-line-strong bg-field px-4 py-3.5">
+              {/* 긴 답(보고서)은 196px까지만 보이고 아래가 흐려진다 (시안) */}
               <span
-                className={`text-caption leading-[1.6] text-pretty whitespace-pre-wrap ${b.failed ? 'text-fg-muted' : ''}`}
+                className={`text-caption leading-[1.6] text-pretty whitespace-pre-wrap ${b.failed ? 'text-fg-muted' : ''} ${b.report ? 'max-h-[196px] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent)]' : ''}`}
               >
                 {b.text}
               </span>
+              {b.report && !b.streaming && (
+                <button
+                  type="button"
+                  onClick={() => onRead(b.key)}
+                  className={`-mt-1.5 flex h-8 items-center gap-1 self-start rounded-full border border-[rgba(255,255,255,0.3)] px-3 ${fine} transition-transform duration-200 ease-press active:scale-95`}
+                >
+                  새 창으로 보기
+                  <SquareArrowOutUpRight
+                    aria-hidden="true"
+                    className="size-3"
+                  />
+                </button>
+              )}
               {b.sources.map((s) => (
                 <button
                   key={s.record_id}

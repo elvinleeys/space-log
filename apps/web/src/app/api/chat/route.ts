@@ -4,8 +4,7 @@ import {
   API_ERROR_STATUS,
   type ApiErrorBody,
   type ApiErrorCode,
-  type ChatAction,
-  type ChatSource,
+  type ChatReport,
   type ChatStreamEvent,
 } from '@space-log/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -14,27 +13,25 @@ import {
   HISTORY_TURNS,
   conversationTitle,
   detectIntent,
+  splitReportAnswer,
   SYSTEM_PROMPT,
-  type ChatMaterial,
-  type ChatPeriod,
 } from '@/entities/chat';
 import { embedText } from '@/shared/api/ai/embed';
 import { followUpOf, type HistoryRow } from './_lib/followUp';
 import { streamAnswer } from '@/shared/api/ai/stream';
 import { searchRecords } from '@/shared/api/qdrant';
 import { getAuthedClient } from '@/shared/api/supabase/server';
-import { periodRange, toTimeRange } from '@/shared/lib/period';
+import { analyzePlan } from './_lib/analyzePlan';
+import { fixed, type ChatGroup, type Plan } from './_lib/plan';
 import {
   loadRecords,
   MATERIAL_LIMIT,
-  PERIOD_LIMIT,
-  RECORD_COLS,
   SOURCE_LIMIT,
   toMaterial,
   toSource,
-  usable,
-  type ChatRecordRow,
 } from './_lib/records';
+import { recommendPlan } from './_lib/recommendPlan';
+import { reportPlan } from './_lib/reportPlan';
 
 /** AI가 답을 다 쓰기까지 (잠깐 느려져도 끊기지 않게) */
 export const maxDuration = 90;
@@ -43,11 +40,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** 입력창 maxlength와 같음 (시안) */
 const QUESTION_MAX = 400;
 
-const PERIOD_LABEL: Record<ChatPeriod, string> = {
-  today: '오늘',
-  week: '이번 주',
-  month: '이번 달',
-};
 // 명세 08 문구
 const NOT_FOUND =
   '찾는 기록을 찾지 못했어요.\n그룹별 AI 기록 수집 기능이 꺼져 있으면 기록이 수집되지 않을 수 있으니 확인해 주세요.';
@@ -127,12 +119,18 @@ export async function POST(request: Request) {
         if (plan.text !== null) {
           answer = plan.text;
           send({ type: 'delta', text: answer });
+        } else if (plan.stream) {
+          for await (const piece of plan.stream(request.signal)) {
+            answer += piece;
+            send({ type: 'delta', text: piece });
+          }
         } else {
           const prompt = buildUserPrompt({
             question,
             materials: plan.materials,
             history: history.map(({ role, content }) => ({ role, content })),
             periodLabel: plan.periodLabel,
+            report: plan.report,
           });
           for await (const piece of streamAnswer(
             SYSTEM_PROMPT,
@@ -143,14 +141,24 @@ export async function POST(request: Request) {
             send({ type: 'delta', text: piece });
           }
         }
+        // 보고서: AI 답에서 핵심·요약·다음에 해 볼 것을 나눠 서버가 센 부분과 합친다
+        const report: ChatReport | null = plan.report
+          ? { ...plan.report, ...splitReportAnswer(answer) }
+          : null;
         const messageId = await saveAnswer(
           supabase,
           user.id,
           cid,
           answer,
           plan.sources.map((s) => s.record_id),
+          report,
         );
-        send({ type: 'done', message_id: messageId, action: plan.action });
+        send({
+          type: 'done',
+          message_id: messageId,
+          action: plan.action,
+          report,
+        });
       } catch (e) {
         // 기록 내용이 섞일 수 있어 오류 종류만 남긴다
         console.error(
@@ -172,71 +180,46 @@ export async function POST(request: Request) {
   });
 }
 
-interface Plan {
-  sources: ChatSource[];
-  /** 정해 둔 답(FAQ·못 찾음). null이면 AI가 materials로 답한다 */
-  text: string | null;
-  materials: ChatMaterial[];
-  periodLabel?: string;
-  action: ChatAction | null;
-}
-
-/** 질문 의도에 맞게 재료를 모은다: FAQ 답 / 기간 기록 / 기록 검색 (+ 같은 대화의 앞 답 출처) */
+/**
+ * 질문 의도에 맞게 답할 방법을 정한다: FAQ 답 / AI 추천 / 묶음 분석 보고서 / 기록 하나 분석 / 기록 검색
+ * (기록 검색은 같은 대화의 앞 답 출처를 이어 쓴다)
+ */
 async function prepare(
   supabase: SupabaseClient,
   userId: string,
   question: string,
   history: HistoryRow[],
 ): Promise<Plan> {
-  const intent = detectIntent(question);
-  if (intent.kind === 'faq')
-    return {
-      sources: [],
-      text: intent.answer,
-      materials: [],
-      action: intent.act,
-    };
-
-  const { data: off, error } = await supabase
+  const { data: groupRows, error } = await supabase
     .from('record_group')
-    .select('group_id, name')
-    .eq('ai_search_excluded', true)
-    .returns<{ group_id: string; name: string }[]>();
+    .select('group_id, name, is_default, ai_search_excluded')
+    .returns<ChatGroup[]>();
   if (error) throw error;
-  const offGroups = off ?? [];
+  const groups = groupRows ?? [];
+  const offGroups = groups.filter((g) => g.ai_search_excluded);
+  const follow = followUpOf(history);
 
-  if (intent.kind === 'period') {
-    const range = periodRange(intent.period, null);
-    const time = range && toTimeRange(range);
-    let q = supabase
-      .from('information_record')
-      .select(RECORD_COLS)
-      .neq('status', 'deleting')
-      .order('created_at', { ascending: false })
-      .limit(PERIOD_LIMIT);
-    if (time) q = q.gte('created_at', time.start).lt('created_at', time.end);
-    const { data, error: e2 } = await q.returns<ChatRecordRow[]>();
-    if (e2) throw e2;
-    const rows = (data ?? []).filter(usable);
-    const label = PERIOD_LABEL[intent.period];
-    if (!rows.length)
-      return {
-        sources: [],
-        text: `${label}에 넣은 기록이 아직 없어요.`,
-        materials: [],
-        action: null,
-      };
-    return {
-      sources: rows.slice(0, SOURCE_LIMIT).map(toSource),
-      text: null,
-      materials: rows.map(toMaterial),
-      periodLabel: label,
-      action: null,
-    };
+  const intent = detectIntent(
+    question,
+    groups.map((g) => g.name),
+  );
+  if (intent.kind === 'faq') return fixed(intent.answer, intent.act);
+  if (intent.kind === 'recommend') return recommendPlan(supabase, groups);
+  if (intent.kind === 'report') return reportPlan(supabase, intent, groups);
+  if (intent.kind === 'analyze') {
+    // 직전 답의 출처 ('이 기록'): 가장 최근 답 하나만 본다
+    const last = [...history].reverse().find((h) => h.role === 'assistant');
+    const plan = await analyzePlan(
+      supabase,
+      question,
+      intent,
+      last?.sources ?? [],
+    );
+    if (plan) return plan;
   }
+  const wantFind = intent.kind === 'search' && intent.wantFind;
 
   // 이어 묻기: 직전 질문을 붙여 '이것'·'그거' 같은 질문도 맥락으로 찾고, 앞 답의 출처를 재료에 더한다
-  const follow = followUpOf(history);
   const vector = await embedText(
     follow.lastQuestion ? `${follow.lastQuestion}\n${question}` : question,
   );
@@ -252,15 +235,11 @@ async function prepare(
     .filter((r) => r.status === 'done')
     .slice(0, MATERIAL_LIMIT);
   if (!rows.length) {
-    if (!intent.wantFind)
-      return { sources: [], text: NOT_IN_RECORDS, materials: [], action: null };
+    if (!wantFind) return fixed(NOT_IN_RECORDS);
     const names = offGroups.map((g) => `‘${g.name}’`).join(', ');
-    return {
-      sources: [],
-      text: names ? `${NOT_FOUND}\n지금 꺼져 있는 그룹: ${names}` : NOT_FOUND,
-      materials: [],
-      action: names ? 'settings' : null,
-    };
+    return names
+      ? fixed(`${NOT_FOUND}\n지금 꺼져 있는 그룹: ${names}`, 'settings')
+      : fixed(NOT_FOUND);
   }
   return {
     sources: rows.slice(0, SOURCE_LIMIT).map(toSource),
@@ -276,6 +255,7 @@ async function saveAnswer(
   conversationId: string,
   content: string,
   sources: string[],
+  report: ChatReport | null,
 ): Promise<string | null> {
   const { data, error } = await supabase
     .from('chat_message')
@@ -285,6 +265,7 @@ async function saveAnswer(
       role: 'assistant',
       content: content || FAILED,
       sources,
+      report,
     })
     .select('message_id')
     .single<{ message_id: string }>();

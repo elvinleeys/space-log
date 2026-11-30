@@ -4,17 +4,45 @@ import { conversationTitle, detectIntent } from './intent';
 import { buildUserPrompt, summaryOf } from './prompt';
 
 describe('detectIntent', () => {
-  it('기간이 들어간 정리 요청은 그 기간으로 정리', () => {
+  it('기간·그룹이 들어간 정리 요청은 묶음 분석 보고서', () => {
     expect(detectIntent('이번 주 기록 정리해줘')).toEqual({
-      kind: 'period',
+      kind: 'report',
       period: 'week',
+      group: null,
     });
     expect(detectIntent('오늘 넣은 거 요약해줘')).toMatchObject({
       period: 'today',
     });
     expect(detectIntent('이번 주 기록 알려주세요')).toMatchObject({
-      kind: 'period',
+      kind: 'report',
     });
+    expect(
+      detectIntent('제품 기획 그룹 정리해줘', ['기획', '제품 기획']),
+    ).toEqual({ kind: 'report', period: null, group: '제품 기획' });
+  });
+
+  it('분류 안 된 기록 정리 → AI 추천 (그룹 보고서보다 먼저)', () => {
+    expect(
+      detectIntent('분류 안 된 기록 정리해줘', ['분류 안 된 기록']).kind,
+    ).toBe('recommend');
+    expect(detectIntent('분류 안 된 기록은 어디에 넣을까').kind).toBe(
+      'recommend',
+    );
+  });
+
+  it('기록 하나 분석: 따옴표 제목, 이 기록', () => {
+    expect(detectIntent('‘온보딩 첫 화면 개선’ 분석해줘')).toEqual({
+      kind: 'analyze',
+      title: '온보딩 첫 화면 개선',
+      refers: false,
+    });
+    expect(detectIntent('이 기록 분석해줘')).toEqual({
+      kind: 'analyze',
+      title: null,
+      refers: true,
+    });
+    expect(detectIntent('온보딩 메모 분석해줘').kind).toBe('analyze');
+    expect(detectIntent('AI 분석이 뭐예요').kind).toBe('faq');
   });
 
   it('사용법 질문은 FAQ 답 (AI 없이)', () => {
@@ -33,8 +61,10 @@ describe('detectIntent', () => {
       kind: 'search',
       wantFind: false,
     });
-    // 기간 없는 분석 요청은 검색 (기록 하나 분석은 3단계)
-    expect(detectIntent('이 기록 분석해줘').kind).toBe('search');
+    // '분석' 없이 앞 대화를 가리키는 질문은 이어 묻기 검색
+    expect(detectIntent('이전 대화 내용 중 이것을 정리해 볼래').kind).toBe(
+      'search',
+    );
   });
 });
 

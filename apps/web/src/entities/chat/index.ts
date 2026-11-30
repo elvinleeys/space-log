@@ -8,6 +8,14 @@ export {
   type ChatMaterial,
 } from './lib/prompt';
 export {
+  buildReport,
+  frequentWords,
+  NEXT_HEAD,
+  reportText,
+  splitReportAnswer,
+  type ReportRecord,
+} from './lib/report';
+export {
   CHIP_POOL,
   chipsFor,
   FAQ_QUESTIONS,
