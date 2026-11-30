@@ -67,6 +67,7 @@
 - 남아 있던 글자 로고를 G1으로(#240), 설치 파일 3개 다시 만들어 릴리스 교체
 - 랜딩 카드 차례 돌리기(#241), 랜딩 앞 표지와 떠다니는 움직임(#249)
 - PRD 최종본(맨 위 `PRD.md`), 팀 위임 로그 초안, 제출서 (PR 전)
+- Vercel 한도로 영섭 님 배포가 막혀 내 Vercel에 확인용 배포를 만듦: https://spacelog-test.vercel.app (CLI 배포, 자동 배포 아님)
 
 
 ### 막힌 곳
@@ -89,7 +90,8 @@
 - 랜딩 표지를 '본 것'으로 처음에 적음 → 개발 모드가 효과를 두 번 실행해 표지가 바로 건너뛰어짐 (apps/web/src/views/landing/ui/LandingCover.tsx:46) → 사라질 때 적도록 옮김
 
 ### 다음 할 일
-- Vercel 한도가 풀리면 main 다시 배포 (영섭 님)
+- Vercel 한도가 풀리면 main 다시 배포 (영섭 님). 그전까지 웹 변경은 테스트 사이트에 손으로 다시 배포해 확인
+- Supabase Redirect URLs에 `https://spacelog-test.vercel.app/**` 추가 (영섭 님, Google 로그인용)
 - 제출 파일 이름·위치 맞추기: `docs/위임로그/한가영.md`, `prompts/`, `db.md`, `git.md`
 - README에 고른 메뉴 표와 역할 표, 제출서 빈칸(시연 영상, 발표 자료)
 - 시험 기록과 시험용 그룹 삭제
