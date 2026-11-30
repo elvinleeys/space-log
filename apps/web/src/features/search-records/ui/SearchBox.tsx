@@ -19,7 +19,10 @@ export function SearchBox() {
   }, [value, current, update]);
 
   return (
-    <label className="flex h-14 min-w-0 flex-none items-center gap-2 rounded-full border border-field-line bg-search pr-2 pl-5 focus-within:border-link focus-within:shadow-focus-ring wide:flex-1">
+    <label
+      data-guide="search"
+      className="flex h-14 min-w-0 flex-none items-center gap-2 rounded-full border border-field-line bg-search pr-2 pl-5 focus-within:border-link focus-within:shadow-focus-ring wide:flex-1"
+    >
       <Search aria-hidden="true" className="size-[18px] flex-none" />
       <input
         type="search"

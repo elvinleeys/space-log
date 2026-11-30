@@ -2,6 +2,7 @@ export { conversationTitle, detectIntent } from './lib/intent';
 export type { ChatIntent, ChatPeriod } from './lib/intent';
 export {
   buildUserPrompt,
+  HISTORY_TURNS,
   summaryOf,
   SYSTEM_PROMPT,
   type ChatMaterial,
@@ -11,4 +12,5 @@ export {
   chipsFor,
   FAQ_QUESTIONS,
   faqAnswerOf,
+  faqEntryOf,
 } from './model/faq';

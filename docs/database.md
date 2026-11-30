@@ -66,6 +66,7 @@ erDiagram
     text role "user 또는 assistant, 필수"
     text content "글, 필수"
     json sources "근거 기록 id 목록"
+    ref saved_record_id "기록으로 저장한 chat 기록"
   }
   user_settings["사용자 설정 (P1)"] {
     ref user_id "사용자, 필수"
@@ -329,7 +330,10 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 | role | 글자 | 필수 | user(질문) 또는 assistant(답) | assistant |
 | content | 글자 | 필수 | 질문이나 답의 글 | '회의 메모' 기록이에요… |
 | sources | JSON | 필수 | 답의 근거 기록 id 목록 (출처 카드, 최대 3개). 질문은 빈 배열 | ["record_001"] |
+| saved_record_id | 참조 | 선택 | '기록으로 저장'으로 만든 chat 기록 (답만). 대화를 다시 열어도 '기록으로 저장됨'이 보인다. 그 기록을 지우면 null. 화면이 바꿀 수 있는 칸은 이것뿐 | record_009 |
 | created_at | 날짜시간 | 필수 | 만든 시각 | 2026-11-30 10:05 |
+
+**챗봇 답 기록 (record_type chat)**: '기록으로 저장'을 누르면 웹 서버가 만든다. 제목 `우주먼지 답변 · {질문 앞 20자}`, 그룹 '분류 안 된 기록', collected_from web, status done(가공 서버를 부르지 않음), analysis_status done, summary = 답 첫 줄, summary_detail `{ one_line: 첫 줄, key_points: '·'로 시작하는 줄(최대 3개), sources: 근거 기록 id }`. Qdrant에 넣지 않는다 (챗봇이 예전 자기 답을 근거로 다시 쓰지 않게, 2026-11-30 결정). '저장 취소'는 기록 삭제 절차로 지운다
 
 ## 관계
 - 사용자 1명 → 그룹 여러 개, 정보 기록 여러 개

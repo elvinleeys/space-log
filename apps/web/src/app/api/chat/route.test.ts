@@ -31,6 +31,10 @@ const state = {
   records: [row] as (typeof row)[],
   inserts: [] as { table: string; v: Record<string, unknown> }[],
   aiCalls: 0,
+  /** 같은 대화의 앞 메시지 (최근 것부터, DB 조회 순서) */
+  history: [] as { role: string; content: string; sources: string[] }[],
+  embedded: '',
+  prompt: '',
 };
 
 // supabase-js 체이닝 흉내: 테이블마다 끝 메서드가 돌려줄 값을 고른다
@@ -63,6 +67,7 @@ function from(table: string) {
     if (table === 'record_group') return { data: state.off, error: null };
     if (table === 'information_record')
       return { data: state.records, error: null };
+    if (table === 'chat_message') return { data: state.history, error: null };
     return { data: [], error: null };
   };
   // insert(...)만 하고 기다리는 경우 (질문 저장)
@@ -75,7 +80,12 @@ vi.mock('@/shared/api/supabase/server', () => ({
   getAuthedClient: async () =>
     state.authed ? { supabase: { from }, user: { id: 'u1' } } : null,
 }));
-vi.mock('@/shared/api/ai/embed', () => ({ embedText: async () => [0.1, 0.2] }));
+vi.mock('@/shared/api/ai/embed', () => ({
+  embedText: async (t: string) => {
+    state.embedded = t;
+    return [0.1, 0.2];
+  },
+}));
 vi.mock('@/shared/api/qdrant', () => ({
   searchRecords: async (_v: number[], userId: string, excluded: string[]) => {
     expect(userId).toBe('u1');
@@ -84,8 +94,9 @@ vi.mock('@/shared/api/qdrant', () => ({
   },
 }));
 vi.mock('@/shared/api/ai/stream', () => ({
-  streamAnswer: async function* () {
+  streamAnswer: async function* (_system: string, user: string) {
     state.aiCalls += 1;
+    state.prompt = user;
     yield '‘온보딩 메모’';
     yield ' 기록이에요.';
   },
@@ -113,6 +124,9 @@ beforeEach(() => {
   state.records = [row];
   state.inserts = [];
   state.aiCalls = 0;
+  state.history = [];
+  state.embedded = '';
+  state.prompt = '';
 });
 
 describe('POST /api/chat', () => {
@@ -176,6 +190,39 @@ describe('POST /api/chat', () => {
       sources: [{ record_id: REC }],
     });
     expect(state.aiCalls).toBe(1);
+  });
+
+  it('이어 묻기: 검색에 안 잡혀도 앞 답의 출처로 AI가 답하고, 직전 질문을 검색 글에 붙인다', async () => {
+    state.found = [];
+    state.history = [
+      {
+        role: 'assistant',
+        content: '‘온보딩 메모’ 기록이에요.',
+        sources: [REC],
+      },
+      { role: 'user', content: '온보딩 아이디어 뭐였지?', sources: [] },
+    ];
+    const { events } = await ask('이전 대화 내용 중 이것을 분석해줘', CONV);
+    expect(state.embedded).toBe(
+      '온보딩 아이디어 뭐였지?\n이전 대화 내용 중 이것을 분석해줘',
+    );
+    expect(events[0]).toMatchObject({
+      type: 'meta',
+      sources: [{ record_id: REC }],
+    });
+    expect(state.aiCalls).toBe(1);
+    expect(state.prompt).toContain(
+      '이전 대화:\n사용자: 온보딩 아이디어 뭐였지?',
+    );
+    expect(state.prompt).toContain('아래 기록과 이전 대화만 근거로');
+  });
+
+  it('새 대화는 질문만으로 찾고, 앞 출처가 없으면 그대로 못 찾음', async () => {
+    state.found = [];
+    const { events } = await ask('이전 대화 내용 중 이것을 분석해줘');
+    expect(state.embedded).toBe('이전 대화 내용 중 이것을 분석해줘');
+    expect(textOf(events)).toContain('거기까지는');
+    expect(state.aiCalls).toBe(0);
   });
 
   it('빈 질문·너무 긴 질문 400, 로그인하지 않았으면 401', async () => {

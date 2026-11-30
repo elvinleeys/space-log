@@ -59,6 +59,9 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 질문 갈래(entities/chat detectIntent): FAQ와 맞는 사용법 질문 → FAQ 답 그대로(AI 없음), 기간 정리('이번 주 기록 정리해줘') → 그 기간 기록으로 AI 답, 나머지 → 질문 벡터로 Qdrant 검색 → DB 재확인(status done, 꺼진 그룹 제외) → AI 답. 출처 최대 3개
 - 답 AI: `AI_PROVIDER`·`AI_API_KEY`·`CHAT_MODEL`(비우면 openai는 gpt-6.2-sol, 나머지는 가공 서버 기본값), SDK 없이 회사별 스트리밍 API를 fetch (shared/api/ai/stream.ts). 질문 임베딩 shared/api/ai/embed.ts
 - 대화는 chat_conversation·chat_message에 질문·답마다 저장. '챗봇이 읽지 않을 그룹'은 features/chat-settings 서버 액션
+- '기록으로 저장': `POST /api/chat/messages/{id}/record` → chat 기록(분류 안 된 기록, status·analysis_status done, 가공 서버를 부르지 않음, Qdrant에 넣지 않음) + chat_message.saved_record_id. 취소 `DELETE` 같은 주소는 removeRecords(기록 삭제 절차). 양식 변환·제목은 packages/shared chatAnswerToSummary·chatRecordTitle
+- 이어 묻기: 같은 대화의 최근 메시지 6개(HISTORY_TURNS)를 프롬프트에 넣고, 검색 글은 직전 질문 + 이번 질문, 앞 답의 출처(chat_message.sources)를 재료에 더한다 (app/api/chat/_lib/followUp.ts). 출처도 loadRecords로 다시 확인해 지운 기록·꺼진 그룹은 빠진다
+- 바로가기는 FAQ 항목의 act(entities/chat/model/faq.ts)가 done 사건 action으로 간다. 길잡이 대상 버튼은 `data-guide="add|search|period|space"` 속성으로 찾는다 (widgets/chat-panel/lib/guide.ts)
 - 질문 벡터는 worker와 같은 임베딩 모델로 만든다. 모델 이름은 한 곳의 설정값을 같이 쓸 것
 - Qdrant 연결 코드는 서버 코드에만 두고, packages/shared/src/vector의 인터페이스를 구현한다
 - Qdrant 검색에는 user_id 필터를 반드시 건다

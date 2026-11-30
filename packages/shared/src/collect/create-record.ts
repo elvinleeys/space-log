@@ -80,6 +80,7 @@ export type ApiErrorCode =
   | 'AI_DISABLED_GROUP'
   | 'RECORD_NOT_READY'
   | 'NOT_IN_DEFAULT_GROUP'
+  | 'CHAT_ALREADY_SAVED'
   | 'INTERNAL_ERROR';
 
 /** GET /api/records/{id} 응답. 저장 뒤 처리 상태와 추천 그룹 확인용 */
@@ -125,6 +126,8 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   RECORD_NOT_READY: 409,
   // 기록 상세 'AI 추천': '분류 안 된 기록'에 있는 기록만 추천한다
   NOT_IN_DEFAULT_GROUP: 409,
+  // 챗봇 '기록으로 저장': 이 답은 이미 기록으로 저장했다
+  CHAT_ALREADY_SAVED: 409,
   INTERNAL_ERROR: 500,
 };
 

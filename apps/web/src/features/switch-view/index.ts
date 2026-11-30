@@ -1,5 +1,6 @@
 export {
   parseView,
+  rememberView,
   SPACE_FAILED_EVENT,
   VIEW_COOKIE,
   type HomeView,

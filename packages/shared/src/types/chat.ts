@@ -19,6 +19,8 @@ export interface ChatMessage {
   content: string;
   /** 답의 근거 기록 id (출처 카드) */
   sources: string[];
+  /** '기록으로 저장'으로 만든 chat 기록. 지우면 null */
+  saved_record_id: string | null;
   created_at: string;
 }
 
@@ -50,11 +52,56 @@ export interface ConversationResponse {
     role: ChatRole;
     content: string;
     sources: ChatSource[];
+    saved_record_id: string | null;
   }[];
 }
 
-/** 답 끝의 바로가기 (1단계는 챗봇 설정만) */
-export type ChatAction = 'settings';
+/**
+ * 답 끝의 바로가기 (시안 '챗봇 우주먼지' acts). 버튼 글: 기록 넣기 열기 · 검색창으로 가기 · 이번 주 기록 보기 ·
+ * 전체 기간으로 보기 · Space로 보기 · 챗봇 설정 바로가기
+ */
+export const CHAT_ACTIONS = [
+  'add',
+  'search',
+  'week',
+  'all',
+  'space',
+  'settings',
+] as const;
+export type ChatAction = (typeof CHAT_ACTIONS)[number];
+
+/** POST /api/chat/messages/{id}/record 응답 */
+export interface SaveChatRecordResponse {
+  record_id: string;
+}
+
+/**
+ * 챗봇 답 글을 AI 정리글 양식으로 바꾼다 ('기록으로 저장', docs/database.md 챗봇 답 기록).
+ * '·'로 시작하지 않는 줄을 이어 붙인 글 = 핵심 1줄, '·'로 시작하는 줄 = 요약 (최대 3개).
+ * FAQ 답처럼 요약 줄이 없으면 key_points는 빈 배열
+ */
+export function chatAnswerToSummary(content: string): {
+  one_line: string;
+  key_points: string[];
+} {
+  const POINT = /^[·•]\s*/;
+  const lines = content
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  return {
+    one_line: lines.filter((l) => !POINT.test(l)).join(' '),
+    key_points: lines
+      .filter((l) => POINT.test(l))
+      .map((l) => l.replace(POINT, ''))
+      .filter(Boolean)
+      .slice(0, 3),
+  };
+}
+
+/** chat 기록 제목 (시안: '우주먼지 답변 · ' + 질문 앞 20자) */
+export const chatRecordTitle = (question: string) =>
+  `우주먼지 답변 · ${question.trim().slice(0, 20)}`;
 
 /**
  * POST /api/chat 응답은 줄마다 JSON 하나 (NDJSON). 차례: meta → delta 여러 번 → done (또는 error)

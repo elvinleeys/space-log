@@ -41,7 +41,7 @@ export async function GET(
       .maybeSingle<{ conversation_id: string; title: string }>(),
     supabase
       .from('chat_message')
-      .select('message_id, role, content, sources')
+      .select('message_id, role, content, sources, saved_record_id')
       .eq('conversation_id', id)
       .order('created_at')
       .returns<
@@ -50,6 +50,7 @@ export async function GET(
           role: ChatRole;
           content: string;
           sources: string[];
+          saved_record_id: string | null;
         }[]
       >(),
   ]);

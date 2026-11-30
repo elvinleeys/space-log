@@ -102,6 +102,7 @@ export function PeriodBar({
           <div
             role="tablist"
             aria-label="기간"
+            data-guide="period"
             className="flex min-w-0 flex-1 gap-0.5 wide:flex-none"
           >
             {TABS.map((t) => {
