@@ -80,9 +80,11 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - AI가 지운 기록은 trashed_at만 남긴다. 사용자 조회는 RLS가 숨기고, 그룹 삭제 때는 보관 기록을 '분류 안 된 기록'으로 옮긴 뒤 지운다 (features/manage-group removeGroup)
 - AI로 저장한 기록(collected_from mcp)은 목록·Space 그룹 창·상세 종류 줄 끝에 '· AI로 저장' (entities/record AI_SAVED_LABEL)
 
-# 기록 삭제
-- db.md의 '기록 삭제 절차'를 따른다: 확인 창 → status deleting → Qdrant 벡터 삭제 → Storage 파일 삭제 → DB 기록 삭제
-- 기록 상세의 지우기, 그룹을 '기록까지 모두 삭제', 블랙홀의 지우기가 모두 같은 절차를 쓴다
+# 기록 삭제 · 휴지통 (docs/spec/screens/13-trash.md)
+- [삭제](List·상세·그룹 창, 그룹 '기록까지 모두 삭제')는 휴지통으로 보낸다: trashed_at·trashed_by('user'), Qdrant·Storage는 그대로 (features/delete-records deleteRecords). 30일 뒤 가공 서버가 지운다
+- 휴지통 기록은 select RLS로 숨겨져 있어 조회·되살리기·완전 삭제는 shared/api/trash.ts 한 곳에서 비밀키 + owner_id로만 한다 (세션으로 사용자를 먼저 확인). 화면은 `?bin=1` (List widgets/trash-list, Space space-view TrashPanel, 상세 RecordDetail trash 모드)
+- 완전 삭제(휴지통)는 db.md '기록 삭제 절차': status deleting → Qdrant 벡터 → Storage 파일 → DB (shared/api/removeRecords). 챗봇 '저장 취소'는 휴지통 없이 이 절차로 바로 지운다
+- 그룹을 지우면 그 그룹의 휴지통 기록은 '분류 안 된 기록'으로 옮기고 trash_group_lost(화면 '없어진 그룹'), 합치기면 합칠 그룹으로
 
 # 연관 기록 (기록 상세)
 - 이 기록의 요약본 벡터로 Qdrant를 검색해 유사도 0.8 이상 중 상위 3개를 링크로 보여 준다. 자기 자신 제외, user_id 필터

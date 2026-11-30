@@ -1,7 +1,7 @@
 // /api/mcp — Spacelog MCP 서버 (AI 연결, F10). Claude(웹·데스크톱·Claude Code)가 OAuth 토큰으로 붙는다.
 // 상태 없는 Streamable HTTP: 요청마다 토큰을 확인하고 그 사용자의 서버를 새로 만든다
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { ownerOfToken, resourceMetadataUrl } from './_lib/auth';
+import { aiNameOf, ownerOfToken, resourceMetadataUrl } from './_lib/auth';
 import { createSpacelogMcp } from './_lib/server';
 import { mcpStore } from './_lib/store';
 
@@ -34,7 +34,9 @@ async function handle(request: Request): Promise<Response> {
   const origin = new URL(request.url).origin;
   const ownerId = await ownerOfToken(request);
   if (!ownerId) return unauthorized(origin);
-  const server = createSpacelogMcp(mcpStore(ownerId, origin));
+  const server = createSpacelogMcp(
+    mcpStore(ownerId, origin, undefined, () => aiNameOf(request)),
+  );
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

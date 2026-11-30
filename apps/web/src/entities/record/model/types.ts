@@ -41,6 +41,8 @@ export interface RecordDetail {
   related: RecordBrief[];
   /** 돌아가기 띠: '함께 볼 만한 기록'으로 넘어오기 전 기록 */
   from: RecordBrief | null;
+  /** 휴지통 기록이면 채운다 (안내 띠·되살리기, 메모·그룹 고치기 막음, 완전 삭제) */
+  trash: { trashed_at: string; trashed_by: string | null } | null;
 }
 
 /** 다른 기록을 가리킬 때 쓰는 짧은 정보 */
@@ -65,4 +67,22 @@ export interface RecordListItem {
   status: RecordStatus;
   group_id: string;
   created_at: string;
+}
+
+/** 휴지통 한 줄 (List 휴지통 표 · Space 휴지통 창) */
+export interface TrashItem {
+  record_id: string;
+  record_type: RecordType;
+  title: string;
+  /** 종류 이름: 이미지 · 파일 · 링크 · 텍스트 */
+  label: string;
+  file_type: SupportedFileType | null;
+  /** 휴지통에 넣은 시각 (남은 기간 계산) */
+  trashed_at: string;
+  /** 'user' 또는 AI 앱 이름 */
+  trashed_by: string | null;
+  /** 원래 그룹 (없어졌으면 '분류 안 된 기록' id와 group_lost) */
+  group_id: string;
+  /** 원래 그룹이 지워짐 → 화면 '없어진 그룹', 되살리면 '분류 안 된 기록' */
+  group_lost: boolean;
 }
