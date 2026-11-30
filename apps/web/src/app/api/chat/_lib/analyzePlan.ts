@@ -119,7 +119,7 @@ export async function analyzePlan(
 
   if (!ANALYZABLE_RECORD_TYPES.includes(row.record_type))
     return fixed(
-      `${name}은 메모·하이라이트·챗봇 답이라 AI 분석을 하지 않아요. 링크·영상·파일·캡처 기록을 분석할 수 있어요.`,
+      `${name}은 챗봇 답이라 AI 분석을 하지 않아요. 메모·하이라이트·링크·영상·파일·캡처 기록을 분석할 수 있어요.`,
       null,
       sources,
     );

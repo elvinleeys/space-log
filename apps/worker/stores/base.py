@@ -83,6 +83,14 @@ class RecordStore(Protocol):
         """deleting인 기록은 바꾸지 않는다."""
         ...
 
+    def fail_analyzing(self, record_id: str | None = None) -> int:
+        """analysis_status가 analyzing인 기록을 failed로 바꾼다 (record_id를 주면 그 기록만). 바꾼 개수.
+
+        분석은 이 서버 안에서만 돌므로, 켜질 때 analyzing인 기록은 하던 분석이 끊긴 것이다.
+        '다시 시도'가 나오게 해 화면이 '분석 중'에 멈추지 않게 한다
+        """
+        ...
+
     def list_stale(self, older_than_minutes: int, limit: int) -> list[str]:
         """queued·processing인 채로 older_than_minutes분보다 오래된 기록 id. 오래된 것부터 limit개까지.
 

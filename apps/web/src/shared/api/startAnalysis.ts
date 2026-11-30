@@ -42,7 +42,7 @@ export async function startAnalysis(
     return {
       ok: false,
       code: 'ANALYSIS_NOT_SUPPORTED',
-      message: '메모·하이라이트는 AI 분석을 하지 않아요',
+      message: '챗봇 답 기록은 AI 분석을 하지 않아요',
     };
   if (r.record_group?.ai_search_excluded)
     return { ok: false, code: 'AI_DISABLED_GROUP', message: AI_OFF_MESSAGE };

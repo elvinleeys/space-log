@@ -95,6 +95,8 @@ describe('faq · chips · 제목', () => {
     const after = chipsFor(['이번 주 기록 정리해줘']);
     expect(after).toHaveLength(4);
     expect(after).not.toContain('이번 주 기록 정리해줘');
+    // '정리해줘'와 겹치는 '알려주세요'는 칩에 두지 않는다 (FAQ 탭에는 남음)
+    expect(chipsFor([])).not.toContain('이번 주 기록 알려주세요');
   });
   it('대화 제목은 첫 질문 앞 40자', () => {
     expect(conversationTitle('  짧은   질문 ')).toBe('짧은 질문');

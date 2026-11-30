@@ -27,8 +27,10 @@ export const CONTENT_RECORD_TYPES: readonly RecordType[] = [
   'highlight',
 ];
 
-/** 'AI 분석하기' 버튼이 보이는 형식 */
+/** 'AI 분석하기' 버튼이 보이는 형식 (메모·하이라이트도, 2026-11-30 결정. AI로 저장한 기록은 화면에서 버튼만 숨김) */
 export const ANALYZABLE_RECORD_TYPES: readonly RecordType[] = [
+  'memo',
+  'highlight',
   'url',
   'video',
   'file',

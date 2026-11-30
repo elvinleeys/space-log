@@ -64,6 +64,8 @@ export function ChatPanel({
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
   const abort = useRef<AbortController | null>(null);
+  // 창을 연 뒤 목록을 받기 전에 이미 묻거나 새 대화를 시작했으면, 늦게 온 목록이 화면을 목록으로 바꾸지 않게 한다
+  const touched = useRef(false);
   const body = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -120,7 +122,8 @@ export function ChatPanel({
     fetchConversations().then((list) => {
       if (!live) return;
       setConversations(list);
-      if (list.length) setView('list');
+      if (list.length)
+        setView((v) => (v === 'thread' && !touched.current ? 'list' : v));
     });
     return () => {
       live = false;
@@ -154,6 +157,7 @@ export function ChatPanel({
   const ask = async (raw: string) => {
     const q = raw.trim();
     if (!q || busy) return;
+    touched.current = true;
     setView('thread');
     setText('');
     setBusy(true);
@@ -213,6 +217,7 @@ export function ChatPanel({
   };
 
   const startNew = () => {
+    touched.current = true;
     abort.current?.abort();
     setBusy(false);
     setConversationId(null);
@@ -228,6 +233,7 @@ export function ChatPanel({
   const openConversation = async (id: string) => {
     const c = await fetchConversation(id);
     if (!c) {
+      onToast('대화를 불러오지 못했어요. 다시 시도해 주세요.');
       void loadList();
       return;
     }
@@ -344,7 +350,7 @@ export function ChatPanel({
           {back && (
             <button
               type="button"
-              aria-label="새 대화"
+              aria-label="대화 목록"
               onClick={toList}
               className="grid size-10 flex-none place-items-center rounded-[12px] border border-line-control bg-field"
             >
