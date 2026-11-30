@@ -12,6 +12,7 @@
 | --- | --- | --- |
 | `spacelog-prototype.html` | `docs/design/` | 프로토타입. 기록 넣기 방식(①②③④)처럼 갈리는 것은 파일을 나누지 않고 이 파일 안의 모드로 넣습니다 |
 | `spacelog-login.html` | `docs/design/` | 로그인 시안 |
+| `test-app.html` | `docs/design/` | 수집앱 시안. 앱 화면 녹화가 어려워 시연 영상 촬영용으로 만든 웹 시안이며, 서버·DB에 연결하지 않고 화면에서만 동작합니다. 문구·크기·색은 실제 수집앱(`apps/desktop`)을 따릅니다 |
 | `design.md` | `docs/design/` | 디자인 기준 (색, 간격, 용어 표기) |
 | `screen-definition.md` | `docs/screen-definition/` | 화면정의서 원본 |
 | `screen-definition.html` | `docs/screen-definition/` | 화면정의서 안내 html. md에서 내보낸 결과물이라, md가 바뀌면 다시 내보냅니다 |
