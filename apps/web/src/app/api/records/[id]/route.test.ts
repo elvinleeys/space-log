@@ -7,13 +7,29 @@ const RECORD = {
   error_message: null,
   suggested_group_id: 'g1',
 };
-const state = { authed: true, record: RECORD as typeof RECORD | null };
+const state = {
+  authed: true,
+  record: RECORD as typeof RECORD | null,
+  updated: null as Record<string, unknown> | null,
+  patch: null as Record<string, unknown> | null,
+};
 
-// supabase-js 체이닝 흉내: select → eq → maybeSingle
+// supabase-js 체이닝 흉내: select → eq → maybeSingle, update → eq → neq → select → maybeSingle
+let mode: 'get' | 'patch' = 'get';
 const query = {
   select: () => query,
   eq: () => query,
-  maybeSingle: async () => ({ data: state.record, error: null }),
+  neq: () => query,
+  update: (v: Record<string, unknown>) => {
+    mode = 'patch';
+    state.patch = v;
+    return query;
+  },
+  maybeSingle: async () => {
+    const m = mode;
+    mode = 'get';
+    return { data: m === 'patch' ? state.updated : state.record, error: null };
+  },
 };
 
 vi.mock('@/shared/api/supabase/server', () => ({
@@ -23,7 +39,7 @@ vi.mock('@/shared/api/supabase/server', () => ({
       : null,
 }));
 
-const { GET } = await import('./route');
+const { GET, PATCH } = await import('./route');
 const call = (id: string) =>
   GET(new Request(`https://web.test/api/records/${id}`), {
     params: Promise.resolve({ id }),
@@ -32,6 +48,8 @@ const call = (id: string) =>
 beforeEach(() => {
   state.authed = true;
   state.record = RECORD;
+  state.patch = null;
+  state.updated = { record_id: ID, original_context: '메모', source_url: null };
 });
 
 describe('GET /api/records/{id}', () => {
@@ -52,5 +70,39 @@ describe('GET /api/records/{id}', () => {
   it('로그인하지 않았으면 401', async () => {
     state.authed = false;
     expect((await call(ID)).status).toBe(401);
+  });
+});
+
+const patch = (id: string, body: unknown) =>
+  PATCH(
+    new Request(`https://web.test/api/records/${id}`, {
+      method: 'PATCH',
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id }) },
+  );
+
+describe('PATCH /api/records/{id}', () => {
+  it('메모·링크를 저장하고 저장된 값을 돌려준다', async () => {
+    const res = await patch(ID, {
+      original_context: '메모',
+      source_url: ' https://a.test ',
+    });
+    expect(res.status).toBe(200);
+    expect(state.patch).toEqual({
+      original_context: '메모',
+      source_url: 'https://a.test',
+    });
+    expect((await res.json()).record.original_context).toBe('메모');
+  });
+
+  it('잘못된 본문은 400, 없는 기록은 404, 로그인하지 않았으면 401', async () => {
+    expect((await patch(ID, 'not json')).status).toBe(400);
+    expect((await patch(ID, { source_url: 'ftp://x' })).status).toBe(400);
+    expect((await patch('abc', { original_context: 'x' })).status).toBe(404);
+    state.updated = null;
+    expect((await patch(ID, { original_context: 'x' })).status).toBe(404);
+    state.authed = false;
+    expect((await patch(ID, { original_context: 'x' })).status).toBe(401);
   });
 });

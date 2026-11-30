@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useState, type ReactNode } from 'react';
 import { GroupDot, type GroupSummary } from '@/entities/group';
 import { RecordRow, type RecordListItem } from '@/entities/record';
 import { DeleteRecordsButton } from '@/features/delete-records';
@@ -28,6 +29,7 @@ export function RecordList({
   byGroup,
   truncated,
   toggleHref,
+  detail,
 }: {
   items: RecordListItem[];
   groups: GroupSummary[];
@@ -39,7 +41,16 @@ export function RecordList({
   byGroup: boolean;
   truncated: boolean;
   toggleHref: { all: string; group: string };
+  /** 기록 상세. 있으면 머리줄(기록 n개 · 보기)은 두고 표 자리에 상세를 보여 준다 (시안 '1D 기록 상세') */
+  detail?: ReactNode;
 }) {
+  const params = useSearchParams();
+  // 기록 상세는 목록 자리에서 열린다 (기간·그룹·검색어는 그대로)
+  const detailHref = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    next.set('record', id);
+    return `/?${next.toString()}`;
+  };
   const [selected, setSelected] = useState<string[]>([]);
   const [armed, setArmed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -85,6 +96,7 @@ export function RecordList({
         query={query}
         dateLabel={addedDateLabel(item.created_at)}
         groupName={g?.name}
+        href={detailHref(item.record_id)}
         leading={
           <SelectBox
             checked={selected.includes(item.record_id)}
@@ -166,43 +178,49 @@ export function RecordList({
         )}
         <span className="flex-1 max-wide:hidden" />
 
-        {selected.length > 0 && (
+        {!detail && selected.length > 0 && (
           <span className="text-small font-semibold whitespace-nowrap max-wide:hidden">
             {selected.length}개 선택
           </span>
         )}
-        <MoveRecordsMenu
-          ids={selected}
-          groups={groups}
-          onMoved={(m) => {
-            choose([]);
-            setToast(m);
-          }}
-          onError={setToast}
-        />
-        <DeleteRecordsButton
-          ids={selected}
-          armed={armed}
-          onArm={setArmed}
-          onDone={() => choose([])}
-          onError={(m) => {
-            setArmed(false);
-            setToast(m);
-          }}
-        />
-        {selected.length > 0 && (
-          <button
-            type="button"
-            onClick={cancel}
-            className={`${toolBtn} max-wide:hidden`}
-          >
-            취소
-          </button>
+        {!detail && (
+          <>
+            <MoveRecordsMenu
+              ids={selected}
+              groups={groups}
+              onMoved={(m) => {
+                choose([]);
+                setToast(m);
+              }}
+              onError={setToast}
+            />
+            <DeleteRecordsButton
+              ids={selected}
+              armed={armed}
+              onArm={setArmed}
+              onDone={() => choose([])}
+              onError={(m) => {
+                setArmed(false);
+                setToast(m);
+              }}
+            />
+            {selected.length > 0 && (
+              <button
+                type="button"
+                onClick={cancel}
+                className={`${toolBtn} max-wide:hidden`}
+              >
+                취소
+              </button>
+            )}
+          </>
         )}
       </div>
 
+      {detail}
+
       {/* 검색 결과가 0개면 표 안에 한 줄 (시안), 그 밖의 0개는 표 대신 가운데 안내 */}
-      {(n > 0 || query) && (
+      {!detail && (n > 0 || query) && (
         <div className="overflow-hidden rounded-window border border-line-strong bg-table max-wide:min-h-0 max-wide:overflow-y-auto max-wide:overscroll-contain">
           <div
             className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel ${n === 0 ? 'hidden' : ''}`}
@@ -258,7 +276,7 @@ export function RecordList({
 
       {/* 빈 상태: 표 대신 표와 하단 버튼(기록 넣기·물어보기) 사이 검은 공간 정중앙에 두 줄, 첫 줄이 더 굵다.
           기록이 아예 없으면 N1·N3, 기간·검색에 없으면 N5 (화면정의서). 아래 여백 안으로 늘려(-mb) 버튼 바로 위까지를 가운데 맞춤 범위로 삼는다 */}
-      {n === 0 && !query && (
+      {!detail && n === 0 && !query && (
         <div className="-mb-3 flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center break-keep max-wide:-mb-4">
           {noRecords ? (
             <>
@@ -282,7 +300,7 @@ export function RecordList({
         </div>
       )}
 
-      {truncated && (
+      {!detail && truncated && (
         <p className="text-center text-small text-fg-muted">
           최근 {n}개만 보여요. 기간이나 검색어로 좁혀 보세요.
         </p>

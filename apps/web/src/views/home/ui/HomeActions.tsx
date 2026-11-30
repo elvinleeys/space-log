@@ -10,6 +10,8 @@ import {
   type AddSeed,
 } from '@/features/add-record';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
+import { Toast } from '@/shared/ui/Toast';
+import { HOME_TOAST_EVENT } from '@/widgets/record-detail';
 
 const TIP_OFF = 'spacelog:ask-tip-off';
 
@@ -84,6 +86,15 @@ export function HomeActions({
     }
   };
   const [dragging, setDragging] = useState(false);
+
+  // 화면이 바뀌어 사라진 곳(기록 상세 지우기 등)이 남기는 안내
+  const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
+  useEffect(() => {
+    const show = (e: Event) => setToast((e as CustomEvent<string>).detail);
+    window.addEventListener(HOME_TOAST_EVENT, show);
+    return () => window.removeEventListener(HOME_TOAST_EVENT, show);
+  }, []);
 
   // 그룹 창의 '기록 추가하기' (빈 그룹): 지금 보던 그룹을 고른 채로 1단계를 연다
   useEffect(() => {
@@ -245,6 +256,7 @@ export function HomeActions({
           }}
         />
       )}
+      <Toast message={toast} onDone={clearToast} />
     </>
   );
 }

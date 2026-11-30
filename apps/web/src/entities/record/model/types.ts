@@ -4,13 +4,36 @@ import type {
   SupportedFileType,
 } from '@space-log/shared';
 
+/** 기록 상세 (screens/07-record-detail.md) */
+export interface RecordDetail {
+  record_id: string;
+  record_type: RecordType;
+  /** 화면 제목 (describeRecord) */
+  title: string;
+  /** 종류: 이미지 · 파일 · 링크 · 텍스트 */
+  label: string;
+  /** 종류 정보: 'PNG · 1.2MB', '텍스트 · 520자', 링크 도메인 */
+  kind: string;
+  status: RecordStatus;
+  error_message: string | null;
+  group_id: string;
+  created_at: string;
+  source_url: string | null;
+  /** 화면의 '메모' */
+  original_context: string | null;
+  /** 메모·하이라이트 본문 ('담은 글') */
+  information_content: string | null;
+  /** 같은 그룹 기록 식별값, 목록과 같은 최근 넣은 순 (‹ n / n ›) */
+  siblings: string[];
+}
+
 /** 홈 기록 표 한 줄 */
 export interface RecordListItem {
   record_id: string;
   record_type: RecordType;
   /** 화면 제목 (displayRecordTitle) */
   title: string;
-  /** 제목 아래 종류 표기. 예) 'PDF', '메모 · 90자' */
+  /** 제목 아래 종류 정보. 예) 'PNG · 1.2MB', '텍스트 · 90자', 링크 도메인 */
   kind: string;
   /** 종류 아이콘을 고를 첫 파일 형식 */
   file_type: SupportedFileType | null;

@@ -16,7 +16,10 @@ interface Row {
   status: RecordStatus;
   group_id: string;
   created_at: string;
-  record_file: Pick<RecordFile, 'position' | 'original_name' | 'file_type'>[];
+  record_file: Pick<
+    RecordFile,
+    'position' | 'original_name' | 'file_type' | 'file_size'
+  >[];
 }
 
 /**
@@ -32,7 +35,7 @@ export async function listRecords(opts: {
   let q = supabase
     .from('information_record')
     .select(
-      'record_id, record_type, title, source_url, information_content, status, group_id, created_at, record_file(position, original_name, file_type)',
+      'record_id, record_type, title, source_url, information_content, status, group_id, created_at, record_file(position, original_name, file_type, file_size)',
     )
     .neq('status', 'deleting')
     .order('created_at', { ascending: false })
