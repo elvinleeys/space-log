@@ -84,6 +84,8 @@ export function createCharacterWindow(
   win.setAlwaysOnTop(true, 'floating');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.once('ready-to-show', () => win.show());
+  // ready-to-show가 오지 않아 창이 숨은 채 남는 일이 있어, 페이지를 다 읽었을 때도 보여 준다
+  win.webContents.once('did-finish-load', () => win.show());
   return win;
 }
 

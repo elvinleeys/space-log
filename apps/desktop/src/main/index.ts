@@ -47,18 +47,27 @@ app.whenReady().then(() => {
   );
 
   const openWeb = () => shell.openExternal(WEB_URL);
-  const refreshTray = createTray({
-    loggedIn: () => loadTokens() !== null,
-    // 로그인·로그아웃은 renderer가 맡는다 (기다리는 중·실패 안내와 화면 전환이 거기 있다)
-    login: () => win.webContents.send(IPC.authRequest, 'login'),
-    logout: () => win.webContents.send(IPC.authRequest, 'logout'),
-    openWeb,
-    quit: () => app.quit(),
+  // 저장된 로그인을 읽을 때 macOS 키체인 창이 뜨면 답할 때까지 main이 멈춘다.
+  // 캐릭터가 먼저 보이도록, 로그인을 읽는 일(트레이 메뉴·로그인 상태)은 창이 뜬 뒤로 미룬다
+  const shown = new Promise<void>((resolve) => win.once('show', resolve));
+  let refreshTray = () => {};
+  void shown.then(() => {
+    refreshTray = createTray({
+      loggedIn: () => loadTokens() !== null,
+      // 로그인·로그아웃은 renderer가 맡는다 (기다리는 중·실패 안내와 화면 전환이 거기 있다)
+      login: () => win.webContents.send(IPC.authRequest, 'login'),
+      logout: () => win.webContents.send(IPC.authRequest, 'logout'),
+      openWeb,
+      quit: () => app.quit(),
+    });
   });
 
-  ipcMain.handle(IPC.authLogin, () => login().finally(refreshTray));
+  ipcMain.handle(IPC.authLogin, () => login().finally(() => refreshTray()));
   ipcMain.on(IPC.authCancel, () => cancelLogin());
-  ipcMain.handle(IPC.authStatus, () => ({ loggedIn: loadTokens() !== null }));
+  ipcMain.handle(IPC.authStatus, async () => {
+    await shown;
+    return { loggedIn: loadTokens() !== null };
+  });
   ipcMain.handle(IPC.authLogout, () => {
     clearTokens();
     refreshTray();
