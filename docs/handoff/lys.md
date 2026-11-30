@@ -131,6 +131,8 @@
 - MCP 연결 키를 너그럽게 받기(x-api-key·Bearer·접두어), 키 없음 401·틀린 키 403, 키 만들기 창 복사 시 스크롤 없앰 (#263, 이슈 #261)
 - 다른 사람 Vercel·Netlify 배포 시 바꿀 것(환경변수·Supabase Redirect URLs·데스크톱 웹 주소·MCP 주소) 정리, 배포가 Vercel 횟수 제한으로 실패해 #263 미반영이었던 것 확인 (코드 변경 없음)
 - AI 연결 인증을 OAuth로 전환: Supabase OAuth 2.1 서버(대시보드 켬·동적 등록 켬), app/api/mcp Bearer 확인, /.well-known/oauth-protected-resource, 동의 화면 /oauth/consent, 연결 창 3단계·연결된 앱 목록·끊기, 키 코드 삭제 (#278 머지, 이슈 #274, main 반영 #279)
+- 웹 QA 4건: 모바일 목록 머리줄 z-20, 추천 칩 '이번 주 기록 알려주세요' 삭제, 챗봇 대화 목록 늦게 와도 묻는 화면 유지·열기 실패 토스트, 메모·하이라이트 'AI 분석하기'(웹·worker, AI로 저장 기록은 숨김) (elvinleeys/fix/web-qa-1130, 이슈 #282) (커밋 전)
+- AI 분석 멈춤 수정: worker가 분석하지 않는 형식이면 failed, 켜질 때 analyzing인 기록을 failed로(store.fail_analyzing), '발표 준비 회의록' analyzing → none 되돌림(호스팅 DB 1건) (같은 브랜치) (커밋 전)
 
 ### 막힌 곳
 - 형식·크기 초과 파일 안내 방식이 화면정의서에서 미정 (지금은 빨간 글자로 넣기 막음, docs/spec/screens/05-add-record.md [확인 필요]) → 디자인 담당 결정
@@ -156,6 +158,8 @@
 - bash heredoc 안의 python 스크립트로 TS를 고침 → `\n`·`\\b`가 바뀌어 `SyntaxError: Unterminated string literal` (route.test.ts 등) → 스크립트를 파일로 써서 실행
 - 연결 키(x-api-key 요청 헤더)로 Claude 커스텀 커넥터 연결 → `SpaceLog 로그인 서비스에 등록하지 못했습니다 ... ofid_2b2dd9527bb013d1` (키가 안 맞으면 401이라 Claude가 OAuth 등록 시도, apps/web/src/app/api/mcp/_lib/auth.ts) → 키를 너그럽게 받기·403(#263) 뒤 OAuth로 전환(#278)
 - OAuth 시험에서 Playwright page.route로 Site URL(spacelog-test) 동의 화면 이동을 로컬로 돌리려 함 → 리다이렉트로 넘어간 요청은 가로채지 못해 배포 로그인 화면에서 `Page.fill: Timeout 30000ms exceeded` (임시 시험 스크립트 check_oauth_flow.py) → 주소에서 authorization_id를 꺼내 로컬 /oauth/consent를 직접 엶
+- 대화 열기 재현을 TaskStop으로 끈 줄 알았던 옛 개발 서버(포트 3000)에서 함 → `Error: Jest worker encountered 2 child process exceptions, exceeding retry limit` 로 GET /api/chat/conversations/{id} 500 (apps/web/src/app/api/chat/conversations/[id]/route.ts) → 남은 next 프로세스를 끄고 새로 띄우니 200, 코드 문제 아님
+- 대화 목록이 뜨기 전에 항목을 눌러 재현 → 실제로는 추천 칩이 눌려 `POST /api/chat`이 나감 (widgets/chat-panel/ui/ChatThread.tsx 칩) → 목록이 다 뜬 뒤 누르도록 바꾸고, 이 순간에 목록이 대화를 덮는 문제는 ChatPanel에서 고침
 
 ### 다음 할 일
 - 이미지 최적화: 행성·우주인을 쓰는 크기로 미리 줄인 파일(3D 512px·썸네일 96px)과 next.config headers로 /space 장기 캐시
@@ -171,3 +175,5 @@
 - 로컬 브랜치 elvinleeys/feat/web-mcp 정리 (#251 머지됨)
 - 배포 웹에서 Claude 커넥터 OAuth 연결 확인(기존 커넥터 지우고 서버 주소만), 확인되면 20261130190000 migration 호스팅 적용
 - MCP 저장 기록의 종류 표시가 '텍스트 · 텍스트 · 40자'로 겹침 → app/api/mcp/_lib/store.ts 종류 만들기 확인
+- QA 4건(elvinleeys/fix/web-qa-1130) 커밋·PR, 배포는 가공 서버(Render) 먼저 → 웹 (먼저 웹만 나가면 메모 AI 분석이 '분석 중'에 멈춤)
+- 기록 상세 종류 줄도 '텍스트 · 텍스트 · 38자'로 겹침 → entities/record describeRecord 확인
