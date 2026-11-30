@@ -7,6 +7,11 @@
 import json
 import logging
 import re
+import time
+import traceback
+from pathlib import Path
+
+import httpx
 
 import config
 import pipeline
@@ -37,7 +42,51 @@ class AnalysisError(Exception):
     """정리글을 만들지 못함. 메시지는 로그에만 남긴다."""
 
 
+# 응답을 읽다 연결이 끊기거나(ReadError) 연결하지 못한 일시적 네트워크 오류. 한 번 더 하면 대개 된다
+TRANSIENT_ERRORS = (httpx.TransportError,)
+WORKER_DIR = Path(__file__).resolve().parent
+
+
 def analyze_record(record_id: str, store: RecordStore, index: VectorIndex) -> None:
+    """일시적 네트워크 오류면 잠깐 쉬고 다시 한다 (config.ANALYSIS_ATTEMPTS). 끝내 안 되면 failed."""
+    failure: Exception | None = None
+    for attempt in range(1, config.ANALYSIS_ATTEMPTS + 1):
+        try:
+            _analyze_once(record_id, store, index)
+            return
+        except TRANSIENT_ERRORS as e:
+            failure = e
+            if attempt < config.ANALYSIS_ATTEMPTS:
+                logger.info("record %s: 네트워크 오류로 다시 시도 (%s)", record_id, _where(e))
+                time.sleep(config.ANALYSIS_RETRY_SECONDS)
+        except Exception as e:
+            failure = e
+            break
+    # 기록 내용이 섞일 수 있어 오류 글은 남기지 않고, 오류 종류와 난 자리(파일:함수)만 남긴다
+    logger.warning("record %s: 분석 실패 (%s)", record_id, _where(failure))
+    try:
+        store.set_analysis_status(record_id, "failed")
+    except Exception:
+        # 실패도 저장하지 못하면 analyzing으로 남는다
+        logger.exception("record %s: 분석 실패 상태 저장 실패", record_id)
+
+
+def _where(e: Exception | None) -> str:
+    """오류 종류와 이 서버 코드 안에서 마지막으로 지난 자리. 예) ReadError @ supabase.py:get_record"""
+    if e is None:
+        return "?"
+    ours = [
+        f
+        for f in traceback.extract_tb(e.__traceback__)
+        if Path(f.filename).resolve().is_relative_to(WORKER_DIR)
+        and ".venv" not in Path(f.filename).parts
+    ]
+    at = f" @ {Path(ours[-1].filename).name}:{ours[-1].name}" if ours else ""
+    return f"{type(e).__name__}{at}"
+
+
+def _analyze_once(record_id: str, store: RecordStore, index: VectorIndex) -> None:
+    # 처음 읽기도 여기서 한다: 여기서 끊겨도 다시 하거나 failed로 남는다 (analyzing으로 멈추지 않게)
     record = store.get_record(record_id)
     if (
         record is None
@@ -47,22 +96,17 @@ def analyze_record(record_id: str, store: RecordStore, index: VectorIndex) -> No
         logger.info("record %s: 분석 대상 아님", record_id)
         return
 
-    try:
-        sources = _read_sources(record, store)
-        one_line, key_points = _summarize(record, sources)
+    sources = _read_sources(record, store)
+    one_line, key_points = _summarize(record, sources)
 
-        # 분석하는 동안 지워졌을 수 있어, 저장 직전에 다시 읽는다
-        current = store.get_record(record_id)
-        if current is None or current.status == "deleting":
-            logger.info("record %s: 분석 중 삭제되어 멈춤", record_id)
-            return
-        # 기준 데이터(DB)를 먼저 쓰고 벡터를 그다음에 쓴다
-        store.save_analysis(record_id, one_line, key_points, record.original_context)
-        index.replace_summary(current, "\n".join([one_line, *key_points]))
-    except Exception as e:
-        # 기록 내용이 섞일 수 있어 오류 글은 남기지 않는다
-        logger.warning("record %s: 분석 실패 (%s)", record_id, type(e).__name__)
-        store.set_analysis_status(record_id, "failed")
+    # 분석하는 동안 지워졌을 수 있어, 저장 직전에 다시 읽는다
+    current = store.get_record(record_id)
+    if current is None or current.status == "deleting":
+        logger.info("record %s: 분석 중 삭제되어 멈춤", record_id)
+        return
+    # 기준 데이터(DB)를 먼저 쓰고 벡터를 그다음에 쓴다. 벡터에서 끊겨 다시 하면 둘 다 새로 쓴다
+    store.save_analysis(record_id, one_line, key_points, record.original_context)
+    index.replace_summary(current, "\n".join([one_line, *key_points]))
 
 
 def _read_sources(

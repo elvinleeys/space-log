@@ -93,7 +93,9 @@ export function ListPanel({
   // 그룹을 바꿔도 기간·검색어·보기는 그대로 둔다
   const hrefFor = (groupId: string | null) => {
     const next = new URLSearchParams(params.toString());
-    next.delete('record'); // 그룹을 바꾸면 열려 있던 기록 상세는 닫는다
+    // 그룹을 바꾸면 열려 있던 기록 상세(와 돌아가기 띠)는 닫는다
+    next.delete('record');
+    next.delete('from');
     if (groupId) next.set('group', groupId);
     else next.delete('group');
     const qs = next.toString();

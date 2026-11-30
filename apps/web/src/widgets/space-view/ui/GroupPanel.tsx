@@ -93,6 +93,7 @@ export function GroupPanel({
   const detailHref = (id: string) => {
     const next = new URLSearchParams(params.toString());
     next.set('record', id);
+    next.delete('from');
     return `/?${next.toString()}`;
   };
   const others = groups.filter((g) => g.group_id !== group.group_id);

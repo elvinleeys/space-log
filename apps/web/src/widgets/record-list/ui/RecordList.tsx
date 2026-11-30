@@ -49,6 +49,7 @@ export function RecordList({
   const detailHref = (id: string) => {
     const next = new URLSearchParams(params.toString());
     next.set('record', id);
+    next.delete('from');
     return `/?${next.toString()}`;
   };
   const [selected, setSelected] = useState<string[]>([]);

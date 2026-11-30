@@ -46,6 +46,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 3. 파일 여러 개 + 메모(original_context, 있으면)를 함께 검토해 AI 정리글 1개 생성: 핵심 1줄(one_line) + 요약 3개(key_points) (양식: docs/database.md). 직군별 관점 없이 일반적인 관점으로 쓴다
 4. 요약본 벡터 1개(one_line + key_points)를 기존 요약본 벡터를 지운 뒤 Qdrant에 저장
 5. summary·summary_detail·analyzed_at, analyzed_context(분석 때 메모) 저장, analysis_moved_at 비움, analysis_status done. 실패 시 failed
+- 일시적 네트워크 오류(httpx.TransportError: 응답을 읽다 끊김·연결 실패)면 2초 쉬고 한 번만 다시 한다 (config.ANALYSIS_ATTEMPTS·ANALYSIS_RETRY_SECONDS). AI 답 형식 오류처럼 다시 해도 안 되는 오류는 바로 failed. 로그에는 기록 내용 없이 오류 종류와 난 자리(파일:함수)만 남긴다 (2026-11-30 결정)
 - 저장 직전 status가 deleting이거나 기록이 없으면 멈춘다
 - 'AI 활용 꺼짐'(ai_search_excluded) 그룹의 기록은 분석하지 않는다 (웹 서버가 먼저 거절)
 
@@ -80,7 +81,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 - API는 FastAPI의 TestClient로 테스트 (X-Worker-Secret 거부 확인 포함)
 
 # 미정 — 구현 전에 사용자에게 선택지를 주고 물어볼 것
-- 재시도 방식
+- 재시도 방식 (AI 분석은 정함: 위 'AI 분석 흐름'. 자동 가공의 재시도는 미정)
 - 자막이 없는 영상의 음성 변환 방법, 영상 길이 제한
 - 요약본이 없는 하이라이트·메모의 벡터 재료
 - 메모도 요약할지
