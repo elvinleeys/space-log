@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { FallbackNotice, PeriodBar } from '@/features/select-period';
 import { SearchBox } from '@/features/search-records';
 import { parseView, VIEW_COOKIE } from '@/features/switch-view';
@@ -129,6 +130,11 @@ export async function HomePage({
       </div>
     );
   }
+
+  // Space의 기록 상세는 그 기록의 그룹 창 왼쪽에 뜬다 (F-11). List에서 상세를 연 채 Space로 바꾸거나
+  // 챗봇 출처 카드·다른 그룹의 '함께 볼 만한 기록'으로 열면 group이 없거나 달라 상세만 떠 있게 되므로 그룹을 맞춘다
+  if (view === 'space' && detail && detail.group_id !== groupId)
+    redirect(qs({ group: detail.group_id }));
 
   const total = data.groups.reduce((sum, x) => sum + x.count, 0);
   const detailGroup =
