@@ -79,7 +79,7 @@ cd apps/worker && .venv/bin/pytest    # 가공 서버
 
 | 메뉴 | 어디에 썼나 | 맡은 사람 |
 | --- | --- | --- |
-| Supabase DB | 기록·그룹·파일·연결 키 저장, RLS, migration, [db.md](db.md) | 이영섭, 한가영 |
+| Supabase DB | 기록·그룹·파일 저장, RLS, migration, AI 연결 로그인(OAuth 2.1 서버), [db.md](db.md) | 이영섭, 한가영 |
 | Next.js | 웹 화면·서버 API·서버 액션, Vercel 배포 | 이영섭, 한가영 |
 | RAG 챗봇 | 물어보기: 질문을 벡터로 바꿔 Qdrant에서 내 기록을 찾고, 그 안에서만 답하며 출처를 보여 줌 | 이영섭 (색인을 만드는 가공 서버: 한가영) |
 | MCP | MCP 서버 직접 만들기: Claude·Claude Code에서 내 기록 찾기·저장 (`apps/web/src/app/api/mcp`). 개발 중 Chrome DevTools·Supabase MCP 활용 | 이영섭 (서버), 한가영 (활용) |
@@ -130,6 +130,7 @@ cd apps/worker && .venv/bin/pytest    # 가공 서버
 - 그룹: 이름, 색 7가지, 모양 5가지로 만들고 고치고 합치고 지웁니다
 - 여러 기록을 체크해 한 번에 그룹을 옮기거나 지웁니다
 - 분류 안 된 기록은 카드의 그룹 버튼으로 바로 옮깁니다 (빠른 분류)
+- 지운 기록은 휴지통에 30일 동안 남아, 되살리거나 완전 삭제할 수 있습니다 (Space에서는 휴지통 창)
 
 **Space: 우주로 보기**
 
@@ -175,8 +176,9 @@ AI는 필요할 때만 씁니다. 저장할 때 자동으로 요약하지 않고
 
 ### 6. AI 연결 (평소 쓰는 AI에서 찾기·저장)
 
-- 설정에서 연결 키를 만들어 Claude(웹·데스크톱)나 Claude Code에 넣으면, 그 AI 안에서 내 기록을 찾고 저장·수정·삭제할 수 있습니다 (MCP 서버)
-- AI가 넣은 기록은 'AI로 저장'으로 표시되고, AI가 지운 기록은 30일 뒤 정리됩니다
+- Claude(웹·데스크톱)나 Claude Code에 Spacelog 서버 주소를 넣고 Spacelog에 로그인·동의하면(OAuth), 그 AI 안에서 내 기록을 찾고 저장·수정·삭제할 수 있습니다 (MCP 서버)
+- 연결된 앱은 설정에서 보고 끊을 수 있습니다
+- AI가 넣은 기록은 'AI로 저장'으로 표시되고, AI가 지운 기록도 휴지통에 30일 동안 남습니다
 - '챗봇이 읽지 않을 그룹'은 연결한 AI도 읽거나 저장하지 못합니다
 
 ## 시스템 아키텍처
@@ -266,7 +268,7 @@ flowchart LR
 | 그룹 추천 | 서버 AI (`RECOMMEND_MODEL`) | [prompts/서비스-프롬프트.md](prompts/서비스-프롬프트.md) 3장 v3 | 기존 그룹 번호로만 답하기, 추천은 기록 상세 한 곳, 자동으로 옮기지 않음 |
 | 웹 화면·API | Claude Code | [prompts/이영섭.md](prompts/이영섭.md), `/fsd-slice` | FSD 폴더 구조, 시안 기준 화면, 서버 API 응답 형식 |
 | 물어보기 챗봇 | OpenAI 임베딩 + 서버 AI | [prompts/서비스-프롬프트.md](prompts/서비스-프롬프트.md) 1장 v3 | 내 기록 안에서만 답, 숫자는 서버가 세고 AI는 문장만, 이어 묻기는 같은 대화 안에서만 |
-| AI 연결 (MCP 서버) | Claude Code | [prompts/이영섭.md](prompts/이영섭.md) | 도구 6개, 연결 키는 해시로만 저장, AI가 지운 기록은 30일 보관 |
+| AI 연결 (MCP 서버) | Claude Code | [prompts/이영섭.md](prompts/이영섭.md) | 도구 6개, 처음 연결 키 방식에서 OAuth로 바꿈, AI가 지운 기록은 휴지통에 30일 보관 |
 | 시안·화면정의서·로고 | Claude Design | [prompts/신선이.md](prompts/신선이.md), [prompts/전현우.md](prompts/전현우.md) | 화면 구조와 문구, 우주 콘셉트, 로고 G1, 랜딩 표지 |
 | 랜딩·설치 버튼 | Claude Code | [prompts/한가영.md](prompts/한가영.md) | 표지 3초 뒤 랜딩으로 전환, 카드 차례로 돌리기, 설정에도 설치 버튼 |
 | 화면 확인·DB 조회 | Chrome DevTools MCP, Supabase MCP | — | 배포 주소에서 직접 써 보고 확인할 항목 |
