@@ -1,0 +1,9 @@
+# 영상 작업 중 생기는 파일은 저장소에 올리지 않는다 (용량이 크고, 음원은 이용 조건을 확인하지 못함)
+scenes/
+cards/
+subs/
+fake/
+app-clips/
+*.mp4
+*.webm
+*.mp3
