@@ -46,6 +46,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|woff2?|css|js)$).*)',
+    // .well-known/: MCP OAuth 보호 자원 정보는 로그인 없이 읽혀야 한다
+    '/((?!api/|\\.well-known/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|woff2?|css|js)$).*)',
   ],
 };
