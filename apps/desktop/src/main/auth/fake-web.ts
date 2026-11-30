@@ -1,6 +1,7 @@
 // 개발용 가짜 웹 로그인. 웹 서버 없이 수집앱만 띄울 때 SPACELOG_FAKE_LOGIN=1로 켠다 (설치한 앱에서는 켜지지 않는다). 실제 연결은 web.ts
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBytes } from 'node:crypto';
+import logo from '../../../../../docs/design/logo/spacelog-logo.svg?raw';
 import { challengeFor } from './pkce';
 import type { Tokens } from './web';
 
@@ -33,7 +34,7 @@ export function handleFakeLogin(
   const callback = `/callback?${new URLSearchParams({ code, state: url.searchParams.get('state') ?? '' })}`;
   res.end(
     `<!doctype html><meta charset="utf-8"><title>Spacelog 로그인 (가짜)</title>` +
-      `<h1>Spacelog 로그인</h1>` +
+      `<div style="background:#000;padding:16px;display:inline-block">${logo}</div>` +
       `<p>개발용 가짜 로그인 페이지예요. 실제로는 Spacelog 웹의 로그인 페이지가 열려요.</p>` +
       `<p><a href="${callback}">로그인</a></p>`,
   );
