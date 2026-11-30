@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { groupLightHex, planetImage, toShape } from './planet';
 
 describe('행성 그림', () => {
+  it('작은 칸에는 thumb 폴더의 그림을 쓴다', () => {
+    expect(planetImage('ring', 'red', false, 'thumb')).toBe(
+      '/space/planets/thumb/planet-ring-red.webp',
+    );
+    expect(planetImage('earth', 'red', false, 'thumb')).toBe(
+      '/space/planets/thumb/planet-earth.webp',
+    );
+  });
+
   it('모양·색에 맞는 파일, 지구·탐사선은 색 없음', () => {
     expect(planetImage('ring', 'red', false)).toBe(
       '/space/planets/planet-ring-red.webp',

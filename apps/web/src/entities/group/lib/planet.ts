@@ -39,7 +39,8 @@ export const groupLightHex = (color: string | null, isDefault: boolean) =>
   LIGHT[toColor(color, isDefault)];
 
 /**
- * 행성 그림 주소 (apps/web/public/space/planets, docs/design/assets에서 webp만 복사).
+ * 행성 그림 주소 (apps/web/public/space/planets). 그림은 docs/design/assets 원본을 apps/web/scripts/space-images.py로 줄여 만든다:
+ * 3D용은 긴 쪽 512px(기본 모양은 공 자리만 자른 정사각형), 작은 칸에 쓰는 thumb은 긴 쪽 160px.
  * 색은 미리 칠한 파일을 쓴다 (Safari는 canvas filter를 지원하지 않아 시안처럼 칠할 수 없다). 지구·탐사선은 색이 없다.
  * gray는 성운만 있어 다른 모양이면 파랑 파일을 쓴다
  */
@@ -47,10 +48,12 @@ export function planetImage(
   shape: string | null,
   color: string | null,
   isDefault: boolean,
+  size: 'full' | 'thumb' = 'full',
 ) {
+  const dir = size === 'thumb' ? '/space/planets/thumb' : '/space/planets';
   const s = toShape(shape, isDefault);
-  if (s === 'earth' || s === 'probe') return `/space/planets/planet-${s}.webp`;
+  if (s === 'earth' || s === 'probe') return `${dir}/planet-${s}.webp`;
   const c = toColor(color, isDefault);
   const file = c === 'gray' && s !== 'nebula' ? 'blue' : c;
-  return `/space/planets/planet-${s}-${file}.webp`;
+  return `${dir}/planet-${s}-${file}.webp`;
 }
