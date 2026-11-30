@@ -1,19 +1,22 @@
 'use client';
 
 import { Download, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { DOWNLOADS, INSTALL_NOTES, INSTALL_STEPS } from '../model/content';
 
 /**
- * '수집앱 설치하기' 버튼과 설치 안내 창 (시안 F-27 설치 안내).
+ * '수집앱 설치하기' 버튼과 설치 안내 창 (시안 F-27 설치 안내). 랜딩과 계정 영역에서 쓴다.
  * 주소 끝에 #install을 붙여 들어오면 창이 열린 채로 뜬다
  */
 export function InstallButton({
   className,
   openOnHash = false,
+  children,
 }: {
   className: string;
+  /** 버튼 안 내용. 주지 않으면 아이콘 + '수집앱 설치하기' */
+  children?: ReactNode;
   /** 주소의 #install로 창을 여는 버튼. 화면에 버튼이 둘이라 한쪽에만 준다 */
   openOnHash?: boolean;
 }) {
@@ -38,8 +41,12 @@ export function InstallButton({
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={className}>
-        <Download aria-hidden="true" className="size-4 opacity-85" />
-        수집앱 설치하기
+        {children ?? (
+          <>
+            <Download aria-hidden="true" className="size-4 opacity-85" />
+            수집앱 설치하기
+          </>
+        )}
       </button>
       {/* 좁은 화면에서는 위쪽 버튼 줄이 숨겨지므로 창은 body에 그린다 */}
       {open &&
