@@ -90,6 +90,18 @@ class RecordStore(Protocol):
         """
         ...
 
+    def list_trashed(self, older_than_days: int, limit: int) -> list[str]:
+        """AI(MCP)가 지운 지 older_than_days일이 지난 기록 id (trashed_at이 오래된 것부터 limit개)."""
+        ...
+
+    def mark_deleting(self, record_id: str) -> None:
+        """기록 삭제 절차 1단계: status를 deleting으로 (이때부터 가공·분석이 멈춘다)."""
+        ...
+
+    def delete_record(self, record_id: str) -> None:
+        """기록 삭제 절차 마지막 단계: DB에서 지운다 (record_file 등은 CASCADE)."""
+        ...
+
     def set_embedding_model(self, record_id: str, model: str) -> None:
         """벡터를 만든 임베딩 모델을 남긴다 (Qdrant 재생성 때 확인). deleting인 기록은 바꾸지 않는다."""
         ...

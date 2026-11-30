@@ -15,6 +15,8 @@ export interface RecordDetail {
   label: string;
   /** 종류 정보: 'PNG · 1.2MB', '텍스트 · 520자', 링크 도메인 */
   kind: string;
+  /** AI 연결(MCP)로 저장한 기록 → '· AI로 저장' */
+  by_ai: boolean;
   status: RecordStatus;
   error_message: string | null;
   group_id: string;
@@ -56,6 +58,8 @@ export interface RecordListItem {
   title: string;
   /** 제목 아래 종류 정보. 예) 'PNG · 1.2MB', '텍스트 · 90자', 링크 도메인 */
   kind: string;
+  /** AI 연결(MCP)로 저장한 기록 → 종류 줄 끝에 '· AI로 저장' */
+  by_ai: boolean;
   /** 종류 아이콘을 고를 첫 파일 형식 */
   file_type: SupportedFileType | null;
   status: RecordStatus;
