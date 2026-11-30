@@ -3,7 +3,7 @@
 import { Check, Copy } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-/** 복사할 글 한 칸 + [복사] 버튼. 누르면 잠깐 '복사됨'으로 바뀐다 */
+/** 복사할 글 한 칸 + [복사] 버튼. 누르면 '복사했어요'로 바뀐다 (이미지 MCP연동 7) */
 export function CopyField({
   value,
   mono = true,
@@ -27,7 +27,6 @@ export function CopyField({
     }
     setCopied(true);
     onCopy?.();
-    setTimeout(() => setCopied(false), 1600);
   };
   return (
     <div className="flex items-center gap-3 rounded-card bg-card-2 py-2.5 pr-2.5 pl-3.5">
@@ -51,7 +50,7 @@ export function CopyField({
         ) : (
           <Copy aria-hidden="true" className="size-3.5" />
         )}
-        {copied ? '복사됨' : '복사'}
+        {copied ? '복사했어요' : '복사'}
       </button>
     </div>
   );

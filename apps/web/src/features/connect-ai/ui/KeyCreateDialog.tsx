@@ -6,10 +6,12 @@ import {
   Folder,
   Monitor,
   Terminal,
+  Trash2,
   TriangleAlert,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { HEADER_NAME, SAMPLE_KEY, SERVER_URL } from '../model/keys';
+import { createAiKey, type AiKeyItem } from '../api/keys';
+import { claudeCodeCommand, headerLine, mcpServerUrl } from '../model/keys';
 import { CopyField } from './CopyField';
 import { dangerBtn, Dialog, primaryBtn, textBtn } from './Dialog';
 
@@ -28,24 +30,29 @@ function Num({ n, children }: { n: number; children: ReactNode }) {
   );
 }
 
-/** AI 연결 키 만들기 4단계 (AI 연결 시안 A안 a02~a07). 키는 예시 값이고 실제로 발급하지 않는다 */
+/**
+ * AI 연결 키 만들기 4단계 (이미지 MCP연동 4~11): 1 안내·이름 → 2 키 복사(한 번만) → 3 Claude에 넣기 → 4 확인.
+ * 1단계 [키 만들기]에서 서버가 키를 만든다. 실패하면 창 아래 붉은 박스로 알린다 (design.md 오류 규칙)
+ */
 export function KeyCreateDialog({
-  onCreate,
+  onCreated,
   onClose,
 }: {
-  /** 1단계에서 [키 만들기]를 누르면 목록에 키를 더한다 */
-  onCreate: (name: string) => void;
+  onCreated: (item: AiKeyItem) => void;
   onClose: () => void;
 }) {
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [confirmClose, setConfirmClose] = useState(false);
+  // 키를 복사하지 않고 닫거나 다음으로 넘어가려 할 때 창 안에서 한 번 더 묻는다
+  const [confirm, setConfirm] = useState<'close' | 'next' | null>(null);
   const [tab, setTab] = useState<'claude' | 'code'>('claude');
 
-  // 키를 복사하지 않고 닫으면 다시 볼 수 없으니 한 번 더 묻는다 (시안 a04)
-  const close = () =>
-    step === 2 && !copied ? setConfirmClose(true) : onClose();
+  // 키를 복사하지 않고 닫으면 다시 볼 수 없으니 한 번 더 묻는다 (이미지 MCP연동 8)
+  const close = () => (step === 2 && !copied ? setConfirm('close') : onClose());
 
   const tabBtn = (id: 'claude' | 'code', label: string, icon: ReactNode) => (
     <button
@@ -98,6 +105,10 @@ export function KeyCreateDialog({
               <EyeOff aria-hidden="true" className="mt-0.5 size-4 flex-none" />
               ‘챗봇이 읽지 않을 그룹’의 기록은 AI가 읽지도 저장하지도 못해요.
             </li>
+            <li className="flex gap-2.5">
+              <Trash2 aria-hidden="true" className="mt-0.5 size-4 flex-none" />
+              AI가 지운 기록은 휴지통에 30일 동안 남아요.
+            </li>
           </ul>
           <label className="flex flex-col gap-2 text-caption">
             <span>
@@ -118,11 +129,10 @@ export function KeyCreateDialog({
         <>
           <span className="text-body-lg font-semibold">키를 복사해 두세요</span>
           <CopyField
-            value={SAMPLE_KEY}
-            suffix="(예시)"
+            value={key}
             onCopy={() => {
               setCopied(true);
-              setConfirmClose(false);
+              setConfirm(null);
             }}
           />
           <p className="flex gap-2.5 rounded-card border border-warn-line bg-warn-surface p-3.5 text-small font-semibold text-warn-text">
@@ -169,14 +179,14 @@ export function KeyCreateDialog({
                 </Num>
                 <Num n={2}>
                   이름에 Spacelog, 서버 주소에 아래 주소를 붙여 넣어요.
-                  <CopyField value={SERVER_URL} />
+                  <CopyField value={mcpServerUrl()} />
                 </Num>
                 <Num n={3}>
                   <span>
                     요청 헤더에 아래 줄을 붙여 넣고{' '}
                     <b className="font-semibold">[추가]</b>를 눌러요.
                   </span>
-                  <CopyField value={`${HEADER_NAME}: ${SAMPLE_KEY}`} />
+                  <CopyField value={headerLine(key)} />
                 </Num>
               </ol>
               <p className="text-small text-fg-muted">
@@ -187,9 +197,7 @@ export function KeyCreateDialog({
             <ol className="flex flex-col gap-3">
               <Num n={1}>
                 터미널에 아래 명령어를 붙여 넣어요.
-                <CopyField
-                  value={`claude mcp add --transport http spacelog ${SERVER_URL} --header "${HEADER_NAME}: ${SAMPLE_KEY}"`}
-                />
+                <CopyField value={claudeCodeCommand(key)} />
               </Num>
               <Num n={2}>
                 <span>
@@ -224,27 +232,49 @@ export function KeyCreateDialog({
       )}
 
       <div className="mt-auto flex flex-col gap-3 pt-2">
-        {confirmClose && (
+        {error && step === 1 && (
+          <p
+            role="alert"
+            className="flex gap-2 rounded-[12px] border border-error-line bg-error-surface px-3.5 py-3 text-small text-error"
+          >
+            <TriangleAlert
+              aria-hidden="true"
+              className="mt-0.5 size-4 flex-none"
+            />
+            {error}
+          </p>
+        )}
+        {confirm && (
           <div
             role="alert"
             className="flex flex-col gap-2 rounded-card border border-line-control bg-card p-3.5 text-caption"
           >
-            키를 복사하지 않았어요. 닫으면 이 키는 다시 볼 수 없어요.
+            {confirm === 'close'
+              ? '키를 복사하지 않았어요. 닫으면 이 키는 다시 볼 수 없어요.'
+              : '키를 복사하지 않았어요. 이 창을 닫으면 키를 다시 볼 수 없으니 먼저 복사해 두세요.'}
             <div className="flex justify-end gap-1">
               <button
                 type="button"
-                onClick={() => setConfirmClose(false)}
+                onClick={() => setConfirm(null)}
                 className="h-8 rounded-full px-3 text-small hover:bg-hover"
               >
                 돌아가기
               </button>
-              <button type="button" onClick={onClose} className={dangerBtn}>
-                닫기
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm === 'close') return onClose();
+                  setConfirm(null);
+                  setStep(3);
+                }}
+                className={dangerBtn}
+              >
+                {confirm === 'close' ? '닫기' : '그래도 다음'}
               </button>
             </div>
           </div>
         )}
-        {!confirmClose && (
+        {!confirm && (
           <div className="flex justify-end gap-1">
             {step === 1 && (
               <button type="button" onClick={onClose} className={textBtn}>
@@ -262,12 +292,23 @@ export function KeyCreateDialog({
             )}
             <button
               type="button"
-              onClick={() => {
-                if (step === 1) onCreate(name);
+              disabled={busy}
+              onClick={async () => {
                 if (step === STEPS) return onClose();
+                // 복사하지 않고 넘어가려 하면 닫을 때처럼 한 번 더 묻는다
+                if (step === 2 && !copied) return setConfirm('next');
+                if (step === 1) {
+                  setBusy(true);
+                  setError(null);
+                  const res = await createAiKey(name);
+                  setBusy(false);
+                  if (!res.ok) return setError(res.message);
+                  setKey(res.key);
+                  onCreated(res.item);
+                }
                 setStep(step + 1);
               }}
-              className={primaryBtn}
+              className={`${primaryBtn} disabled:opacity-60`}
             >
               {step === 1 ? '키 만들기' : step === STEPS ? '완료' : '다음'}
             </button>

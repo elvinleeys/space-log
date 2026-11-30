@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-/** AI 연결 창의 틀: 가운데 카드, 제목 + ✕, Esc로 닫기 (시안 '기록 넣기 창' 틀) */
+/** AI 연결 창의 틀: 챗봇 창과 같은 자리(아래 84px, 폭 440·1100px 미만 400)의 카드, 760px 미만 전체 화면. 제목 + ✕, Esc로 닫기 (이미지 MCP연동 4~14) */
 export function Dialog({
   title,
   onClose,
@@ -24,14 +24,14 @@ export function Dialog({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(0,0,0,0.5)] p-4 backdrop-blur-[6px]"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-[rgba(0,0,0,0.5)] p-4 pb-[84px] backdrop-blur-[6px] max-compact:p-0"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[560px] max-h-full min-w-0 flex-[0_1_440px] flex-col rounded-window border border-line-strong bg-dialog"
+        className="flex h-[560px] max-h-[calc(100dvh-108px)] min-w-0 flex-[0_1_440px] flex-col rounded-window border border-line-strong bg-dialog max-wide:flex-[0_1_400px] max-compact:h-dvh max-compact:max-h-none max-compact:flex-[1_1_auto] max-compact:rounded-none max-compact:border-0"
       >
         <div className="flex flex-none items-center gap-2 py-3 pr-3 pl-4">
           <span className="flex-1 text-caption font-semibold">{title}</span>

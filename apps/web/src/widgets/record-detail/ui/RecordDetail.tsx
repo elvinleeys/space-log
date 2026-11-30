@@ -15,7 +15,7 @@ import {
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { GroupDot, groupAccent, type GroupSummary } from '@/entities/group';
-import type { RecordDetail as Detail } from '@/entities/record';
+import { AI_SAVED_LABEL, type RecordDetail as Detail } from '@/entities/record';
 import { deleteRecords } from '@/features/delete-records';
 import { updateRecord } from '@/features/edit-record';
 import { NewGroupForm } from '@/features/manage-group';
@@ -335,6 +335,7 @@ export function RecordDetail({
               {addedMonthDay(detail.created_at)} 넣음
               {ago > 0 && ` · ${ago}일 전`}
             </span>
+            {detail.by_ai && ` · ${AI_SAVED_LABEL}`}
             {PROCESSING.includes(detail.status) && (
               <span className="text-fg-faint"> · 정리 중</span>
             )}

@@ -14,7 +14,11 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { groupAccent, PlanetThumb, type GroupSummary } from '@/entities/group';
-import { kindIcon, type RecordListItem } from '@/entities/record';
+import {
+  AI_SAVED_LABEL,
+  kindIcon,
+  type RecordListItem,
+} from '@/entities/record';
 import { deleteRecords } from '@/features/delete-records';
 import {
   GroupEditSheet,
@@ -320,6 +324,7 @@ export function GroupPanel({
                     </span>
                     <span className="truncate text-tiny text-fg-muted">
                       {agoLabel(x.created_at)} · {x.kind}
+                      {x.by_ai && ` · ${AI_SAVED_LABEL}`}
                     </span>
                   </span>
                   <ChevronRight
