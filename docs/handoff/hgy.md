@@ -64,6 +64,10 @@
 - 배포 환경에서 수집앱으로 넣은 영상의 AI 분석 `done` 확인, Windows에서 수집앱 동작 확인
 - README 기능 갱신과 시스템 아키텍처·기술 스택 작성(#231), 랜딩 명세 정리(#232)
 - Space 그림 줄이기: 행성 2.6MB → 1.15MB, 우주인 1.1MB → 0.62MB, 썸네일 따로 (#235)
+- 남아 있던 글자 로고를 G1으로(#240), 설치 파일 3개 다시 만들어 릴리스 교체
+- 랜딩 카드 차례 돌리기(#241), 랜딩 앞 표지와 떠다니는 움직임(#249)
+- PRD 최종본(맨 위 `PRD.md`), 팀 위임 로그 초안, 제출서 (PR 전)
+
 
 ### 막힌 곳
 - #212 이전에 넣은 영상 기록은 AI 분석이 계속 `failed`: 자막을 남기지 않았음 (apps/worker/analysis.py:112) → 수집앱으로 다시 넣어야 분석됨
@@ -71,6 +75,8 @@
 - 인터넷에서 받은 맥 설치 파일의 경고 화면 미확인: `spctl`이 설치한 앱을 `rejected`로 판정 (apps/desktop/electron-builder.yml:18) → 실제로 받아 열어 보고 안내 문구 확인 필요
 - AI 연결은 화면만 있음: 서버 주소·헤더 이름·키 최대 개수가 미정 (docs/spec/features/f10-mcp.md) → 팀 결정 필요
 - 시험 기록 24개가 `deleting`으로 남음: 가공 서버 권한에 delete가 없음 (supabase/migrations/20261129130000_worker_service_role_grants.sql) → 프로젝트 주인의 SQL 필요
+- 웹 배포가 Vercel 하루 한도에 걸림: `Deployment rate limited — retry in 24 hours.` (PR #246, #250 배포 상태) → 랜딩 표지(#249)가 main에는 있지만 배포 안 됨. 한도가 풀리면 영섭 님이 main Redeploy
+
 
 ### 실패한 접근
 - 영상 자막을 가공 서버에서 직접 받기 → 배포 서버(Render)에서는 유튜브가 요청을 막아 `자막 없음`으로 떨어짐 (apps/worker/pipeline.py:147) → 수집앱이 받아 넘기는 방식으로 바꿈
@@ -80,7 +86,10 @@
 - 이미 Google로 가입한 계정으로 연동 → `identity_already_exists` (apps/web/src/app/auth/callback/route.ts:18) → 계정 고르기 화면을 항상 띄우고 따로 안내하게 고침
 - 쇼츠 영상으로 자막 넘기기를 확인하려 함 → 자막이 짧아 벡터가 1개라 서버가 직접 받은 경우와 구분되지 않음 (apps/worker/pipeline.py:47) → 서버 기록에 `받은 자막 N자 사용` 줄을 더하고 긴 영상으로 다시 확인
 - 랜딩 문구 'AI가 분류 추천을 해줘요'를 지금 동작과 다르다고 명세에 '확인 필요'로 올림 (docs/spec/screens/12-landing.md:27) → 웹은 넣은 기록에 분류 추천을 해 주므로 맞는 문구였음. 항목을 지움 (#232)
+- 랜딩 표지를 '본 것'으로 처음에 적음 → 개발 모드가 효과를 두 번 실행해 표지가 바로 건너뛰어짐 (apps/web/src/views/landing/ui/LandingCover.tsx:46) → 사라질 때 적도록 옮김
 
 ### 다음 할 일
-- AI 연결의 실제 동작 (키 발급 API, MCP 서버): 서버 주소·헤더 이름·키 최대 개수 결정 뒤
+- Vercel 한도가 풀리면 main 다시 배포 (영섭 님)
+- 제출 파일 이름·위치 맞추기: `docs/위임로그/한가영.md`, `prompts/`, `db.md`, `git.md`
+- README에 고른 메뉴 표와 역할 표, 제출서 빈칸(시연 영상, 발표 자료)
 - 시험 기록과 시험용 그룹 삭제
