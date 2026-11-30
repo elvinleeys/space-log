@@ -1,6 +1,6 @@
 # 역할
 FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 임베딩해 저장한다.
-담당: 웹 담당 개발자 (docs/tasks/dev-b-web.md)
+담당: 개발자 A·B 함께 (docs/tasks/README.md, 작업 목록은 docs/tasks/dev-b-web.md B4)
 
 # 명세
 - docs/spec/features/f04-process-index.md

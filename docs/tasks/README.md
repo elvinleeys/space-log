@@ -1,13 +1,13 @@
 # 작업 분담
 
-개발자 2명이 데스크톱 앱과 웹으로 나눈다. FastAPI 가공 서버(apps/worker)는 웹 담당에 포함한다.
+개발자 2명이 데스크톱 앱과 웹으로 나눈다. FastAPI 가공 서버(apps/worker)는 두 사람이 함께 맡는다 (3차 회의).
 디자이너 2명의 작업은 아직 나누지 않았다.
 
 | 담당 | 파일 | 맡는 폴더 |
 | --- | --- | --- |
 | 개발자 A · 데스크톱 | [dev-a-desktop.md](dev-a-desktop.md) | apps/desktop |
-| 개발자 B · 웹 | [dev-b-web.md](dev-b-web.md) | apps/web, apps/worker |
-| 함께 | 이 파일 아래 '함께 할 일' | packages/shared, packages/ui, supabase/migrations |
+| 개발자 B · 웹 | [dev-b-web.md](dev-b-web.md) | apps/web |
+| 함께 | 이 파일 아래 '함께 할 일' | packages/shared, packages/ui, supabase/migrations, apps/worker |
 
 ## 진행 순서 (제안)
 1. 함께 할 일: 두 사람이 같은 약속 위에서 시작하도록 공통 기반을 먼저 만든다

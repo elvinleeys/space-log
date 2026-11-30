@@ -1,5 +1,5 @@
 # 개발자 A · 데스크톱 앱
-맡는 폴더: apps/desktop (+ packages/shared/src/collect 주 담당, 제안)
+맡는 폴더: apps/desktop (+ packages/shared/src/collect 주 담당, 제안) (+ apps/worker는 개발자 B와 함께, dev-b-web.md B4)
 읽을 것: apps/desktop/CLAUDE.md, docs/spec/screens/01-desktop-collector.md, 02-login.md, docs/spec/features/f01·f02·f03
 
 ## 작업 목록
