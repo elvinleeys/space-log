@@ -14,7 +14,10 @@ export async function GET(request: NextRequest) {
   // Google 연동(link=google)은 이미 로그인한 상태라, 실패해도 로그인 페이지가 아니라 홈으로 돌려보낸다
   const failTo =
     searchParams.get('link') === 'google'
-      ? '/?google=failed'
+      ? // 고른 Google 계정으로 이미 가입한 Spacelog 계정이 따로 있으면 연결할 수 없다
+        searchParams.get('error_code') === 'identity_already_exists'
+        ? '/?google=exists'
+        : '/?google=failed'
       : next === '/reset-password'
         ? '/login?reason=link-expired'
         : '/login?reason=failed';

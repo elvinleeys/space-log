@@ -16,7 +16,11 @@ export async function linkGoogle(): Promise<void> {
   const supabase = await createSessionClient();
   const { data, error } = await supabase.auth.linkIdentity({
     provider: 'google',
-    options: { redirectTo: callback.toString() },
+    options: {
+      redirectTo: callback.toString(),
+      // 브라우저에 Google 계정이 하나만 로그인돼 있어도 어느 계정을 연결할지 고르게 한다
+      queryParams: { prompt: 'select_account' },
+    },
   });
   if (error || !data.url) {
     console.error('Google 연동 시작 실패', error?.code, error?.message);
