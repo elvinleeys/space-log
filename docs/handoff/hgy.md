@@ -59,10 +59,13 @@
 - 원문 조각을 문장·줄 경계에서 자르기(#211), 수집앱이 넘긴 영상 자막을 `record_source_text`에 남기기(#212)
 - README 서비스 소개·기능 정리와 수집앱 그림 2장 (#213, #214, #216)
 - 수집앱으로 넣은 파일·웹 링크 기록에서 AI 추천과 AI 분석이 되는 것 확인
+- 웹 로고를 G1으로 바꾸고 탭 아이콘·미리보기 그림 추가 (#218)
+- 웹 랜딩 페이지와 수집앱 설치 창(#226), 설정에서 수집앱 설치하기(#229)
+- 배포 환경에서 수집앱으로 넣은 영상의 AI 분석 `done` 확인, Windows에서 수집앱 동작 확인
 
 ### 막힌 곳
-- 영상 기록의 AI 분석이 배포 환경에서 `failed`: 가공 서버가 자막을 다시 받지 못함 (apps/worker/analysis.py:112) → #212가 main에 올라가고 Render에 배포돼야 확인 가능. 테이블 `record_source_text`는 호스팅 DB에 생긴 것을 확인함
-- Windows 설치 파일을 실제 Windows에서 실행해 보지 못함 (apps/desktop/electron-builder.yml) → Windows 기기에서 설치 확인 필요
+- #212 이전에 넣은 영상 기록은 AI 분석이 계속 `failed`: 자막을 남기지 않았음 (apps/worker/analysis.py:112) → 수집앱으로 다시 넣어야 분석됨
+- 인텔 맥용 설치 파일을 실제 기기에서 실행해 보지 못함 (apps/desktop/electron-builder.yml:24) → 인텔 맥에서 설치 확인 필요
 - 인터넷에서 받은 맥 설치 파일의 경고 화면 미확인: `spctl`이 설치한 앱을 `rejected`로 판정 (apps/desktop/electron-builder.yml:18) → 실제로 받아 열어 보고 안내 문구 확인 필요
 - AI 연결은 화면만 있음: 서버 주소·헤더 이름·키 최대 개수가 미정 (docs/spec/features/f10-mcp.md) → 팀 결정 필요
 - 시험 기록 24개가 `deleting`으로 남음: 가공 서버 권한에 delete가 없음 (supabase/migrations/20261129130000_worker_service_role_grants.sql) → 프로젝트 주인의 SQL 필요
@@ -76,5 +79,5 @@
 - 쇼츠 영상으로 자막 넘기기를 확인하려 함 → 자막이 짧아 벡터가 1개라 서버가 직접 받은 경우와 구분되지 않음 (apps/worker/pipeline.py:47) → 서버 기록에 `받은 자막 N자 사용` 줄을 더하고 긴 영상으로 다시 확인
 
 ### 다음 할 일
-- develop을 main에 올리고 Render 배포 뒤, 수집앱으로 유튜브 영상을 새로 넣어 AI 분석 확인
-- 수집앱 저장 창 추천 흐름 (A12)
+- AI 연결의 실제 동작 (키 발급 API, MCP 서버): 서버 주소·헤더 이름·키 최대 개수 결정 뒤
+- 시험 기록과 시험용 그룹 삭제
