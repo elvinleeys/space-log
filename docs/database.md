@@ -55,6 +55,18 @@ erDiagram
     ref target_record_id "연결 대상 기록, 필수"
     text status "추천 상태, 필수"
   }
+  chat_conversation["챗봇 대화"] {
+    text conversation_id "대화 식별값, 필수"
+    ref owner_id "사용자, 필수"
+    text title "첫 질문 앞부분, 필수"
+  }
+  chat_message["챗봇 메시지"] {
+    text message_id "메시지 식별값, 필수"
+    ref conversation_id "속한 대화, 필수"
+    text role "user 또는 assistant, 필수"
+    text content "글, 필수"
+    json sources "근거 기록 id 목록"
+  }
   user_settings["사용자 설정 (P1)"] {
     ref user_id "사용자, 필수"
     int reminder_period "리마인드 기간"
@@ -67,6 +79,8 @@ erDiagram
   information_record ||--o{ information_link : "연결을 시작한다"
   information_record ||--o{ information_link : "연결 대상이 된다"
   app_user ||--o| user_settings : "설정한다"
+  app_user ||--o{ chat_conversation : "묻는다"
+  chat_conversation ||--o{ chat_message : "담는다"
 ```
 
 그룹 테이블 이름은 SQL 예약어 group과 겹치지 않게 record_group으로 한다.
@@ -293,8 +307,33 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 - 제외 방식: 검색할 때 ai_search_excluded가 참인 그룹 id 목록을 조건으로 넘겨 group_id가 그 목록에 있는 벡터를 뺀다. 제외를 켜고 끌 때는 Qdrant를 고치지 않는다
 - group_id 갱신: 가공 서버는 저장 직전 DB의 현재 group_id를 읽어 넣는다. 웹 서버는 기록의 그룹을 바꾸거나 그룹 삭제 시 기록을 옮길 때 그 record_id의 벡터 group_id를 함께 갱신한다
 
+## 챗봇 대화 (chat_conversation)
+물어보기 대화 목록 (screens/08-chat.md, 2026-11-30 결정: 계정 데이터로 저장해 어느 기기에서나 보인다). 웹 서버가 로그인한 사용자 세션(RLS, 본인 행만)으로 읽고 쓴다. 사용자를 지우면 함께 지운다.
+
+| 필드 | 타입 | 필수 | 설명 | 예시값 |
+| --- | --- | --- | --- | --- |
+| conversation_id | 글자 | 필수 | 대화 식별값 | conv_001 |
+| owner_id | 참조 | 필수 | 사용자 | user_001 |
+| title | 글자 | 필수 | 첫 질문 앞부분 (목록 제목) | 지난주 회의 메모 찾아줘 |
+| created_at | 날짜시간 | 필수 | 만든 시각 | 2026-11-30 10:00 |
+| updated_at | 날짜시간 | 필수 | 마지막 메시지 시각 (목록 정렬, 'n분 전') | 2026-11-30 10:05 |
+
+## 챗봇 메시지 (chat_message)
+대화 하나의 질문·답. (conversation_id, owner_id)로 대화를 참조해 남의 대화에 붙지 않는다. 대화를 지우면 함께 지운다.
+
+| 필드 | 타입 | 필수 | 설명 | 예시값 |
+| --- | --- | --- | --- | --- |
+| message_id | 글자 | 필수 | 메시지 식별값 | msg_001 |
+| conversation_id | 참조 | 필수 | 속한 대화 | conv_001 |
+| owner_id | 참조 | 필수 | 사용자 | user_001 |
+| role | 글자 | 필수 | user(질문) 또는 assistant(답) | assistant |
+| content | 글자 | 필수 | 질문이나 답의 글 | '회의 메모' 기록이에요… |
+| sources | JSON | 필수 | 답의 근거 기록 id 목록 (출처 카드, 최대 3개). 질문은 빈 배열 | ["record_001"] |
+| created_at | 날짜시간 | 필수 | 만든 시각 | 2026-11-30 10:05 |
+
 ## 관계
 - 사용자 1명 → 그룹 여러 개, 정보 기록 여러 개
 - 그룹 1개 → 정보 기록 여러 개. 정보 기록은 그룹 하나에만 속한다
 - 정보 기록 1개 → 재발견 메모 여러 개, 정보 연결 여러 개, 기록 파일(record_file) 0~10개, Qdrant 벡터 여러 개
 - 사용자 1명 → 사용자 설정 0~1개 (P1)
+- 사용자 1명 → 챗봇 대화 여러 개, 대화 1개 → 메시지 여러 개
