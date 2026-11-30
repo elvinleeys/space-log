@@ -1,3 +1,4 @@
+import { Logo } from '@space-log/ui';
 import { useEffect, useState } from 'react';
 import type { Session } from '@/features/login';
 import { TEXT } from '@/shared/config';
@@ -21,7 +22,7 @@ export function LoginPage({ session }: { session: Session }) {
     <>
       {session.status !== 'loading' && (open || waiting) && (
         <Card className="flex flex-col gap-3 p-4">
-          <p className="text-wordmark font-semibold">SPACELOG</p>
+          <Logo className="h-7 w-auto self-start" />
           <p className="text-ink-sub">
             {waiting ? TEXT.login.waiting : TEXT.login.guide}
           </p>
