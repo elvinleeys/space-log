@@ -2,6 +2,7 @@
 
 import {
   ChevronDown,
+  Download,
   Ellipsis,
   House,
   PanelLeftClose,
@@ -15,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { GroupDot, PlanetThumb, type GroupSummary } from '@/entities/group';
 import { AiConnectRow } from '@/features/connect-ai';
+import { InstallButton } from '@/features/install-desktop';
 import { GoogleLinkRow, type GoogleLinkState } from '@/features/link-google';
 import { LogoutButton } from '@/features/logout';
 import {
@@ -287,6 +289,21 @@ export function ListPanel({
             )}
             <div className="h-px bg-line" />
             <AiConnectRow />
+            <div className="h-px bg-line" />
+            <div className="flex items-center gap-2">
+              <span className="grid size-8 flex-none place-items-center rounded-full bg-card-2">
+                <Download aria-hidden="true" className="size-4" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-caption font-semibold">수집앱</span>
+                <span className="text-small text-pretty break-keep text-fg-muted">
+                  바탕화면에서 바로 저장해요
+                </span>
+              </span>
+              <InstallButton className="h-8 flex-none rounded-full bg-secondary px-3 text-small font-semibold whitespace-nowrap transition-transform duration-200 ease-press active:scale-95">
+                설치하기
+              </InstallButton>
+            </div>
           </section>
         )}
         <ViewSwitch view={view} />
