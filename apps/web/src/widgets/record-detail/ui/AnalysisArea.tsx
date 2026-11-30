@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { groupAccent, type GroupSummary } from '@/entities/group';
 import type { RecordDetail } from '@/entities/record';
 import { clearAnalysis, startAnalysis } from '@/features/analyze-record';
 import { updateRecord } from '@/features/edit-record';
@@ -61,6 +62,8 @@ export function AnalysisArea({
   flushMemo,
   onMemoMoved,
   onToast,
+  groups,
+  onOpenRelated,
 }: {
   detail: RecordDetail;
   /** 지금 칸에 쓴 메모 ('다시 분석' 판단은 저장 전 글로도 바로 한다) */
@@ -69,6 +72,10 @@ export function AnalysisArea({
   flushMemo: () => Promise<void>;
   onMemoMoved: (memo: string) => void;
   onToast: (message: string) => void;
+  /** 함께 볼 만한 기록의 그룹 색 점 */
+  groups: GroupSummary[];
+  /** 함께 볼 만한 기록을 누르면 그 기록 상세로 (지금 기록을 돌아가기 띠에 쌓는다) */
+  onOpenRelated: (recordId: string) => void;
 }) {
   const router = useRouter();
   const id = detail.record_id;
@@ -311,6 +318,29 @@ export function AnalysisArea({
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+        {detail.related.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-tiny text-fg-muted">함께 볼 만한 기록</span>
+            <div className="flex flex-wrap gap-1.5">
+              {detail.related.map((r) => {
+                const g = groups.find((x) => x.group_id === r.group_id);
+                return (
+                  <button
+                    key={r.record_id}
+                    type="button"
+                    onClick={() => onOpenRelated(r.record_id)}
+                    className="flex h-8 max-w-full items-center gap-1.5 rounded-full border border-[rgba(255,255,255,0.2)] px-3 text-tiny whitespace-nowrap transition-transform duration-200 ease-press hover:bg-hover"
+                  >
+                    <i
+                      className={`block size-2 flex-none rounded-full ${g ? groupAccent(g.color, g.is_default).bg : 'bg-fg'}`}
+                    />
+                    <span className="truncate">{r.title}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
         <span className="text-tiny text-fg-muted">

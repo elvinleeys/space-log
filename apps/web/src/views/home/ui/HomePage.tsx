@@ -68,6 +68,11 @@ export async function HomePage({
   // 기록 상세: List는 목록 자리, Space는 그룹 창 왼쪽 창 (화면정의서 F-11)
   const r = first(sp.record);
   const recordId = r && UUID.test(r) ? r : null;
+  // 돌아가기 띠: '함께 볼 만한 기록'으로 지나온 기록들 (쉼표, 마지막이 바로 전 기록)
+  const fromList = (first(sp.from) ?? '')
+    .split(',')
+    .filter((x) => UUID.test(x))
+    .slice(-10);
   // 보기: 주소 view, 없으면 마지막으로 고른 보기(쿠키), 첫 방문은 List
   const view = parseView(
     first(sp.view),
@@ -100,7 +105,7 @@ export async function HomePage({
       getUserName(),
       load(period, parsed?.custom ?? null, query, groupId, panel),
       // 없거나 지운 기록이면 null → 목록을 보여 준다
-      recordId ? getRecordDetail(recordId) : null,
+      recordId ? getRecordDetail(recordId, fromList.at(-1) ?? null) : null,
     ]);
     // 첫 진입(기간을 고르지 않음)은 '오늘', 오늘 기록이 0개면 '이번 주'로 열고 안내 토스트를 띄운다 (N7)
     if (!parsed && !query && data.groups.every((x) => x.count === 0)) {

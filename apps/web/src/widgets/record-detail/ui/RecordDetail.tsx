@@ -5,11 +5,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CornerUpLeft,
   ExternalLink,
   Link2,
   Plus,
   Trash2,
 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { GroupDot, groupAccent, type GroupSummary } from '@/entities/group';
 import type { RecordDetail as Detail } from '@/entities/record';
@@ -110,11 +112,25 @@ export function RecordDetail({
   // 상세가 사라질 때(닫기·이웃 기록) 남은 메모를 보낸다
   useEffect(() => () => void saveMemo(true), [saveMemo]);
 
+  // ‹ ›·닫기는 지나온 기록(from)을 비운다 (F-15: 쌓지 않음)
   const go = (patch: Record<string, string | null>) => {
     void saveMemo(true);
-    update(patch);
+    update({ from: null, ...patch });
   };
   const close = () => go({ record: null });
+
+  // ── 함께 볼 만한 기록 · 돌아가기 띠 (F-15): 주소 from에 지나온 기록을 쉼표로 쌓는다 ──
+  const params = useSearchParams();
+  const fromList = (params.get('from') ?? '').split(',').filter(Boolean);
+  const openRelated = (relatedId: string) =>
+    go({ record: relatedId, from: [...fromList, id].slice(-10).join(',') });
+  const goBack = () => {
+    if (!detail.from) return;
+    go({
+      record: detail.from.record_id,
+      from: fromList.slice(0, -1).join(',') || null,
+    });
+  };
 
   // Esc: 닫기 (입력칸 안에서는 입력칸이 먼저)
   const closeRef = useRef(close);
@@ -249,6 +265,31 @@ export function RecordDetail({
       <div
         className={`flex flex-col gap-4 px-4 pb-4 ${space ? 'min-h-0 flex-1 overflow-y-auto' : ''}`}
       >
+        {detail.from && (
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label={`${detail.from.title}(으)로 돌아가기`}
+            className="flex min-h-11 w-full flex-none items-center gap-2.5 rounded-full border border-line-strong bg-field py-1 pr-1 pl-3.5 text-left transition-[background-color,transform] duration-150 ease-press hover:bg-[rgba(255,255,255,0.1)] active:scale-[0.99]"
+          >
+            <CornerUpLeft
+              aria-hidden="true"
+              className="size-3.5 flex-none opacity-70"
+            />
+            <span className="min-w-0 flex-1 truncate text-caption text-fg-muted">
+              <strong className="font-semibold text-fg">
+                {detail.from.title}
+              </strong>
+              에서 왔어요
+            </span>
+            <span
+              aria-hidden="true"
+              className="flex h-9 flex-none items-center px-3.5 text-caption font-semibold whitespace-nowrap"
+            >
+              돌아가기
+            </span>
+          </button>
+        )}
         <div className="flex flex-col gap-1">
           <h2 className="text-tagline font-semibold [overflow-wrap:anywhere]">
             {detail.title}
@@ -358,6 +399,8 @@ export function RecordDetail({
             setMemoState('saved');
           }}
           onToast={setToast}
+          groups={groups}
+          onOpenRelated={openRelated}
         />
 
         <label className="flex flex-col gap-2">

@@ -61,6 +61,57 @@ export async function deleteSummaryVectors(recordId: string): Promise<void> {
   }
 }
 
+/** '함께 볼 만한 기록' 유사도 기준과 개수 (명세: 0.8 이상 상위 3개, 2026-11-28 결정) */
+export const RELATED_MIN_SCORE = 0.8;
+export const RELATED_LIMIT = 3;
+
+/**
+ * 이 기록의 요약본 벡터와 비슷한 다른 기록의 record_id (유사도 높은 순).
+ * 요약본 벡터는 AI 분석 때만 생긴다. 검색은 같은 사용자(user_id)의 요약본 벡터 안에서만 한다.
+ * Qdrant가 없거나 실패하면 빈 목록 (상세는 그대로 연다). 부르는 쪽이 DB에서 다시 확인한다 (지운 기록 등)
+ */
+export async function findRelatedRecords(recordId: string): Promise<string[]> {
+  const qdrant = getClient();
+  if (!qdrant) return [];
+  try {
+    const { points } = await qdrant.scroll(QDRANT_COLLECTION, {
+      filter: {
+        must: [
+          { key: 'record_id', match: { value: recordId } },
+          { key: 'vector_kind', match: { value: 'summary' } },
+        ],
+      },
+      limit: 1,
+      with_vector: true,
+      with_payload: ['user_id'],
+    });
+    const own = points[0];
+    const userId = own?.payload?.user_id;
+    if (!own || !Array.isArray(own.vector) || typeof userId !== 'string')
+      return [];
+    const { points: hits } = await qdrant.query(QDRANT_COLLECTION, {
+      query: own.vector as number[],
+      filter: {
+        must: [
+          { key: 'user_id', match: { value: userId } },
+          { key: 'vector_kind', match: { value: 'summary' } },
+        ],
+        must_not: [{ key: 'record_id', match: { value: recordId } }],
+      },
+      score_threshold: RELATED_MIN_SCORE,
+      limit: RELATED_LIMIT,
+      with_payload: ['record_id'],
+    });
+    return hits
+      .map((h) => h.payload?.record_id)
+      .filter((id): id is string => typeof id === 'string');
+  } catch (e) {
+    if (!isMissingCollection(e))
+      console.error('[qdrant] 함께 볼 만한 기록 검색 실패:', e);
+    return [];
+  }
+}
+
 /** 기록들의 벡터 group_id를 바꾼다 (그룹 이동). 챗봇·MCP 검색 제외가 group_id로 걸러지기 때문 */
 export async function setRecordVectorsGroup(
   recordIds: string[],
