@@ -20,6 +20,7 @@ import { moveRecords } from '@/features/move-records';
 import { addedMonthDay, daysAgo } from '@/shared/lib/period';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
 import { Toast } from '@/shared/ui/Toast';
+import { AnalysisArea } from './AnalysisArea';
 
 /** 상세를 닫은 뒤에도 보일 안내 (홈 하단 버튼 HomeActions가 받아 띄운다) */
 export const HOME_TOAST_EVENT = 'spacelog:toast';
@@ -48,7 +49,7 @@ type MemoState = 'idle' | 'saving' | 'saved' | 'error';
  * 기록 상세 (screens/07-record-detail.md, 화면정의서 F-11~F-13·F-16, 시안 W-03).
  * List는 목록 자리에서 바뀌고(페이지가 길어짐), Space는 그룹 창 왼쪽 창(창 안 스크롤).
  * 부르는 쪽이 key={record_id}로 그려 기록마다 상태를 새로 시작한다.
- * shortcut: AI 분석(F-14)·함께 볼 만한 기록(F-15)·AI 추천은 다음 PR, 이웃 기록이 기간 밖이면 기간을 넓히는 규칙은 아직 없다
+ * shortcut: 함께 볼 만한 기록(F-15)·AI 추천은 다음 PR, 이웃 기록이 기간 밖이면 기간을 넓히는 규칙은 아직 없다
  */
 export function RecordDetail({
   detail,
@@ -76,21 +77,27 @@ export function RecordDetail({
   const latest = useRef(memo);
   latest.current = memo;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 저장은 한 번에 하나씩 차례로 보낸다. 겹쳐 보내면 먼저 보낸 옛 메모가 늦게 도착해 새 메모를 덮을 수 있다
+  const queue = useRef<Promise<void>>(Promise.resolve());
   const saveMemo = useCallback(
-    async (keepalive = false) => {
+    (keepalive = false) => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
-      const value = latest.current;
-      if (value === saved.current) return;
-      if (!keepalive) setMemoState('saving');
-      const res = await updateRecord(
-        id,
-        { original_context: value },
-        { keepalive },
-      );
-      if (res.ok) saved.current = value;
-      if (keepalive) return;
-      setMemoState(res.ok ? 'saved' : 'error');
+      queue.current = queue.current.then(async () => {
+        // 보낼 때의 최신 메모를 읽는다 (기다리는 동안 더 쓴 글까지)
+        const value = latest.current;
+        if (value === saved.current) return;
+        if (!keepalive) setMemoState('saving');
+        const res = await updateRecord(
+          id,
+          { original_context: value },
+          { keepalive },
+        );
+        if (res.ok) saved.current = value;
+        if (keepalive) return;
+        setMemoState(res.ok ? 'saved' : 'error');
+      });
+      return queue.current;
     },
     [id],
   );
@@ -339,6 +346,19 @@ export function RecordDetail({
             </div>
           </section>
         )}
+
+        <AnalysisArea
+          detail={detail}
+          memo={memo}
+          flushMemo={() => saveMemo()}
+          onMemoMoved={(m) => {
+            if (timer.current) clearTimeout(timer.current);
+            saved.current = m;
+            setMemo(m);
+            setMemoState('saved');
+          }}
+          onToast={setToast}
+        />
 
         <label className="flex flex-col gap-2">
           <span className="flex justify-between">

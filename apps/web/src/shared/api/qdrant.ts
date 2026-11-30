@@ -42,6 +42,25 @@ export async function deleteRecordVectors(recordIds: string[]): Promise<void> {
   }
 }
 
+/** 기록 하나의 요약본 벡터(vector_kind summary)만 지운다. AI 분석 '지우기' (원문 조각 벡터는 남아 챗봇 검색은 계속된다) */
+export async function deleteSummaryVectors(recordId: string): Promise<void> {
+  const qdrant = getClient();
+  if (!qdrant) return;
+  try {
+    await qdrant.delete(QDRANT_COLLECTION, {
+      wait: true,
+      filter: {
+        must: [
+          { key: 'record_id', match: { value: recordId } },
+          { key: 'vector_kind', match: { value: 'summary' } },
+        ],
+      },
+    });
+  } catch (e) {
+    if (!isMissingCollection(e)) throw e;
+  }
+}
+
 /** 기록들의 벡터 group_id를 바꾼다 (그룹 이동). 챗봇·MCP 검색 제외가 group_id로 걸러지기 때문 */
 export async function setRecordVectorsGroup(
   recordIds: string[],

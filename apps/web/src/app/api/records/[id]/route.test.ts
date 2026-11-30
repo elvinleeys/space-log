@@ -9,7 +9,7 @@ const RECORD = {
 };
 const state = {
   authed: true,
-  record: RECORD as typeof RECORD | null,
+  record: RECORD as Record<string, unknown> | null,
   updated: null as Record<string, unknown> | null,
   patch: null as Record<string, unknown> | null,
 };
@@ -104,5 +104,35 @@ describe('PATCH /api/records/{id}', () => {
     expect((await patch(ID, { original_context: 'x' })).status).toBe(404);
     state.authed = false;
     expect((await patch(ID, { original_context: 'x' })).status).toBe(401);
+  });
+});
+
+describe('PATCH 메모에 옮기기 (move_analysis)', () => {
+  const analyzed = {
+    record_type: 'url',
+    status: 'done',
+    original_context: '내 메모',
+    summary: '한 줄',
+    summary_detail: { one_line: '한 줄', key_points: ['가', '나', '다'] },
+    analysis_status: 'done',
+    analyzed_context: '내 메모',
+    analysis_moved_at: null,
+  };
+
+  it('요약 3개를 메모 끝에 덧붙이고 옮긴 시각을 남긴다', async () => {
+    state.record = analyzed;
+    const res = await patch(ID, { move_analysis: true });
+    expect(res.status).toBe(200);
+    expect(state.patch?.original_context).toBe('내 메모\n\n· 가\n· 나\n· 다');
+    expect(typeof state.patch?.analysis_moved_at).toBe('string');
+    expect(state.patch).not.toHaveProperty('move_analysis');
+  });
+
+  it('이미 옮겼으면 409 ANALYSIS_ALREADY_MOVED', async () => {
+    state.record = { ...analyzed, analysis_moved_at: '2026-11-30T00:00:00Z' };
+    const res = await patch(ID, { move_analysis: true });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe('ANALYSIS_ALREADY_MOVED');
+    expect(state.patch).toBeNull();
   });
 });

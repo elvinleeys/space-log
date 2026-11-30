@@ -12,13 +12,18 @@ export interface UpdateRecordRequest {
   original_context?: string | null;
   /** 출처 링크 (http·https) */
   source_url?: string | null;
+  /** '메모에 옮기기': 서버가 AI 분석 요약 3개를 메모 끝에 덧붙이고 옮긴 시각을 남긴다. 다른 칸과 같이 보낼 수 없다 */
+  move_analysis?: true;
 }
 
+type UpdateRecordValue = {
+  original_context?: string | null;
+  source_url?: string | null;
+  move_analysis?: true;
+};
+
 export type UpdateRecordValidation =
-  | {
-      ok: true;
-      value: { original_context?: string | null; source_url?: string | null };
-    }
+  | { ok: true; value: UpdateRecordValue }
   | { ok: false; code: ApiErrorCode; message: string };
 
 const text = (v: unknown): string | null | undefined =>
@@ -41,10 +46,7 @@ export function validateUpdateRecordRequest(
   if (!input || typeof input !== 'object' || Array.isArray(input))
     return fail('요청 본문이 올바르지 않아요');
   const body = input as Record<string, unknown>;
-  const value: {
-    original_context?: string | null;
-    source_url?: string | null;
-  } = {};
+  const value: UpdateRecordValue = {};
 
   if ('original_context' in body) {
     const memo = text(body.original_context);
@@ -64,6 +66,13 @@ export function validateUpdateRecordRequest(
       return fail('http나 https로 시작하는 주소를 넣어 주세요');
     value.source_url = t || null;
   }
+  if ('move_analysis' in body) {
+    if (body.move_analysis !== true)
+      return fail('move_analysis는 true만 보낼 수 있어요');
+    if (Object.keys(value).length)
+      return fail('메모에 옮기기는 다른 칸과 따로 보내 주세요');
+    value.move_analysis = true;
+  }
   if (!Object.keys(value).length) return fail('고칠 내용이 없어요');
   return { ok: true, value };
 }
@@ -72,6 +81,6 @@ export function validateUpdateRecordRequest(
 export interface UpdateRecordResponse {
   record: Pick<
     InformationRecord,
-    'record_id' | 'original_context' | 'source_url'
+    'record_id' | 'original_context' | 'source_url' | 'analysis_moved_at'
   >;
 }

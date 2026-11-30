@@ -1,4 +1,5 @@
 import type {
+  AnalysisStatus,
   RecordStatus,
   RecordType,
   SupportedFileType,
@@ -25,6 +26,15 @@ export interface RecordDetail {
   information_content: string | null;
   /** 같은 그룹 기록 식별값, 목록과 같은 최근 넣은 순 (‹ n / n ›) */
   siblings: string[];
+  // AI 분석 (packages/shared analysis.ts 버튼 규칙의 재료)
+  summary: string | null;
+  summary_detail: Record<string, unknown> | null;
+  analysis_status: AnalysisStatus;
+  analyzed_at: string | null;
+  analyzed_context: string | null;
+  analysis_moved_at: string | null;
+  /** 그룹이 'AI 활용 꺼짐'이면 AI 분석하기·다시 분석을 끈다 (이미 있는 분석은 보여 줌) */
+  ai_disabled: boolean;
 }
 
 /** 홈 기록 표 한 줄 */
