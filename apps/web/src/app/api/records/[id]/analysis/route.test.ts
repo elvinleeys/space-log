@@ -55,6 +55,7 @@ function from() {
   return q;
 }
 
+vi.mock('server-only', () => ({}));
 vi.mock('@/shared/api/supabase/server', () => ({
   getAuthedClient: async () =>
     state.authed ? { supabase: { from }, user: { id: 'u1' } } : null,

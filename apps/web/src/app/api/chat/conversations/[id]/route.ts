@@ -4,6 +4,7 @@ import {
   type ApiErrorBody,
   type ConversationResponse,
   type ApiErrorCode,
+  type ChatReport,
   type ChatRole,
 } from '@space-log/shared';
 import { getAuthedClient } from '@/shared/api/supabase/server';
@@ -41,7 +42,7 @@ export async function GET(
       .maybeSingle<{ conversation_id: string; title: string }>(),
     supabase
       .from('chat_message')
-      .select('message_id, role, content, sources, saved_record_id')
+      .select('message_id, role, content, sources, saved_record_id, report')
       .eq('conversation_id', id)
       .order('created_at')
       .returns<
@@ -51,6 +52,7 @@ export async function GET(
           content: string;
           sources: string[];
           saved_record_id: string | null;
+          report: ChatReport | null;
         }[]
       >(),
   ]);

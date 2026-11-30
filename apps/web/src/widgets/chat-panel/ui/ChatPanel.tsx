@@ -9,7 +9,7 @@ import {
   Settings,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GroupSummary } from '@/entities/group';
 import {
   askChat,
@@ -24,6 +24,7 @@ import { guideSpot, GUIDE_TARGET } from '../lib/guide';
 import { GUIDE_LINE, type ChatBubble, type GuideSpot } from '../model/types';
 import { ChatSettings } from './ChatSettings';
 import { ChatThread } from './ChatThread';
+import { ReportWindow } from './ReportWindow';
 import { ConversationList } from './ConversationList';
 import { FaqView } from './FaqView';
 
@@ -68,6 +69,14 @@ export function ChatPanel({
   const panel = useRef<HTMLElement>(null);
   const dim = useRef<HTMLDivElement>(null);
   const saving = useRef(new Set<string>());
+  // 긴 답 새 창으로 보고 있는 말풍선
+  const [reading, setReading] = useState<string | null>(null);
+  const readingRef = useRef(reading);
+  readingRef.current = reading;
+  const chatBox = useCallback(
+    () => panel.current?.getBoundingClientRect() ?? null,
+    [],
+  );
 
   // 길잡이가 나가 있으면 뒤 덮개에 그 자리만 구멍을 내고 클릭을 통과시킨다 (시안 spotlight)
   useEffect(() => {
@@ -120,7 +129,11 @@ export function ChatPanel({
   }, []);
 
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (readingRef.current) setReading(null);
+      else onClose();
+    };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
@@ -175,6 +188,7 @@ export function ChatPanel({
             streaming: false,
             action: e.action,
             messageId: e.message_id,
+            report: e.report ?? null,
             text: flew ? b.text + GUIDE_LINE : b.text,
           }));
         } else
@@ -227,6 +241,7 @@ export function ChatPanel({
         action: null,
         messageId: m.role === 'assistant' ? m.message_id : null,
         savedRecordId: m.saved_record_id,
+        report: m.report,
       })),
     );
     setView('thread');
@@ -303,6 +318,9 @@ export function ChatPanel({
     },
   ];
   const canSend = !!text.trim() && !busy;
+  const readingBubble = reading
+    ? bubbles.find((b) => b.key === reading)
+    : undefined;
   // 시안: 말풍선이 있는 대화만 뒤로 버튼, 새 대화·목록은 우주먼지 점, FAQ·설정은 제목만
   const back = view === 'thread' && bubbles.length > 0;
   const orb = !back && (view === 'thread' || view === 'list');
@@ -372,6 +390,7 @@ export function ChatPanel({
                 onOpenFaq={() => setView('faq')}
                 onAction={shortcut}
                 onToggleSave={(key) => void toggleSave(key)}
+                onRead={setReading}
               />
             </div>
             <form
@@ -442,6 +461,16 @@ export function ChatPanel({
           ))}
         </nav>
       </section>
+      {readingBubble?.report && (
+        <ReportWindow
+          report={readingBubble.report}
+          saved={!!readingBubble.savedRecordId}
+          chatBox={chatBox}
+          onToggleSave={() => void toggleSave(readingBubble.key)}
+          onToast={onToast}
+          onClose={() => setReading(null)}
+        />
+      )}
     </>
   );
 }
