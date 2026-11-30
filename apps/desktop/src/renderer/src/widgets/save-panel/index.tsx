@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
 import { GroupDot, type Group } from '@/entities/group';
 import { itemLabel, type CollectItem } from '@/entities/record';
 import { api } from '@/shared/api';
@@ -79,12 +79,13 @@ export function SavePanel({ item, onSave, onCancel }: Props) {
           <GroupDot color={selected?.color} />
           {TEXT.save.group}
         </label>
-        <div className="flex gap-2">
+        {/* 기본 화살표는 오른쪽 끝에 붙어서, 숨기고 입력칸 안쪽 여백에 맞춰 따로 그린다 */}
+        <div className="relative flex">
           <select
             id="save-group"
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className={`${FIELD} h-11 min-w-0 flex-1 font-semibold`}
+            className={`${FIELD} h-11 min-w-0 flex-1 appearance-none pr-10 font-semibold`}
           >
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
@@ -92,6 +93,10 @@ export function SavePanel({ item, onSave, onCancel }: Props) {
               </option>
             ))}
           </select>
+          <ChevronDown
+            className="text-ink-sub pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2"
+            aria-hidden="true"
+          />
         </div>
       </div>
 
