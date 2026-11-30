@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+import config
 import pipeline
 from index.base import Chunk
 from pipeline import process_record
@@ -210,6 +211,25 @@ def test_수집앱이_보낸_자막이_있으면_유튜브에_가지_않고_그_
     process_record("r1", store, index, "수집앱이 받은 자막")
     assert [c.text for c in index.saved["r1"]] == ["수집앱이 받은 자막"]
     assert store.records["r1"].status == "done"
+    # 다시 가져올 수 없는 글이라 AI 분석용으로 남긴다
+    assert store.source_texts["r1"] == "수집앱이 받은 자막"
+
+
+def test_남기는_자막은_분석이_읽는_길이까지만이다(store, index, monkeypatch):
+    monkeypatch.setattr(config, "ANALYSIS_MAX_CHARS", 10)
+    store.add(record(record_type="video", source_url="https://youtu.be/abc"))
+    process_record("r1", store, index, "가" * 25)
+    assert store.source_texts["r1"] == "가" * 10
+
+
+def test_자막을_남기지_못해도_기록은_done이다(store, index, monkeypatch):
+    def broken(record_id, text):
+        raise RuntimeError("테이블 없음")
+
+    monkeypatch.setattr(store, "save_source_text", broken)
+    store.add(record(record_type="video", source_url="https://youtu.be/abc"))
+    process_record("r1", store, index, "수집앱이 받은 자막")
+    assert store.records["r1"].status == "done"
 
 
 def test_자막은_영상_기록에만_쓰고_비어_있으면_전처럼_가져온다(store, index, monkeypatch):
@@ -217,6 +237,8 @@ def test_자막은_영상_기록에만_쓰고_비어_있으면_전처럼_가져�
     store.add(record(record_type="video", source_url="https://youtu.be/abc"))
     process_record("r1", store, index, "  ")
     assert [c.text for c in index.saved["r1"]] == ["서버가 받은 자막"]
+    # 서버가 직접 받은 자막과 영상이 아닌 기록의 글은 남기지 않는다
+    assert store.source_texts == {}
 
     store.add(record(record_id="r2", record_type="memo", information_content="메모 글"))
     process_record("r2", store, index, "엉뚱한 자막")

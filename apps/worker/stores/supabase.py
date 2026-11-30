@@ -120,6 +120,22 @@ class SupabaseStore:
         )
         return [row["record_id"] for row in rows]
 
+    def save_source_text(self, record_id: str, text: str) -> None:
+        self.client.table("record_source_text").upsert(
+            {"record_id": record_id, "content": text}
+        ).execute()
+
+    def get_source_text(self, record_id: str) -> str | None:
+        rows = (
+            self.client.table("record_source_text")
+            .select("content")
+            .eq("record_id", record_id)
+            .limit(1)
+            .execute()
+            .data
+        )
+        return rows[0]["content"] if rows else None
+
     def set_embedding_model(self, record_id: str, model: str) -> None:
         self._update_record(record_id, {"embedding_model": model})
 

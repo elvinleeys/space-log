@@ -1,0 +1,362 @@
+'use client';
+
+import type { ConversationListResponse } from '@space-log/shared';
+import {
+  ArrowLeft,
+  ArrowUp,
+  CircleHelp,
+  MessagesSquare,
+  Settings,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { GroupSummary } from '@/entities/group';
+import {
+  askChat,
+  fetchConversation,
+  fetchConversations,
+  removeConversation,
+} from '@/features/ask-chat';
+import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
+import type { ChatBubble } from '../model/types';
+import { ChatSettings } from './ChatSettings';
+import { ChatThread } from './ChatThread';
+import { ConversationList } from './ConversationList';
+import { FaqView } from './FaqView';
+
+type View = 'thread' | 'list' | 'faq' | 'settings';
+type Conversation = ConversationListResponse['conversations'][number];
+
+const FAILED = '답을 만들지 못했어요. 잠시 후 다시 시도해 주세요.';
+let seq = 0;
+const keyOf = () => `b${++seq}`;
+
+/**
+ * 물어보기 창 (시안 '챗봇 우주먼지', 화면 08). 아래 탭 FAQ · 대화 · 설정.
+ * 나눈 대화가 있으면 목록부터, 없으면 새 대화. 답은 받는 대로 말풍선이 채워진다
+ */
+export function ChatPanel({
+  groups,
+  onClose,
+}: {
+  groups: GroupSummary[];
+  onClose: () => void;
+}) {
+  const update = useQueryUpdate();
+  const [view, setView] = useState<View>('thread');
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [bubbles, setBubbles] = useState<ChatBubble[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState('');
+  const abort = useRef<AbortController | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  const loadList = async () => {
+    const list = await fetchConversations();
+    setConversations(list);
+    return list;
+  };
+  useEffect(() => {
+    let live = true;
+    fetchConversations().then((list) => {
+      if (!live) return;
+      setConversations(list);
+      if (list.length) setView('list');
+    });
+    return () => {
+      live = false;
+      abort.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+
+  // 새 글이 오면 맨 아래로
+  useEffect(() => {
+    if (view === 'thread')
+      body.current?.scrollTo({ top: body.current.scrollHeight });
+  }, [bubbles, busy, view]);
+
+  const patchLast = (f: (b: ChatBubble) => ChatBubble) =>
+    setBubbles((all) =>
+      all.at(-1)?.role === 'assistant'
+        ? [...all.slice(0, -1), f(all.at(-1) as ChatBubble)]
+        : all,
+    );
+
+  const ask = async (raw: string) => {
+    const q = raw.trim();
+    if (!q || busy) return;
+    setView('thread');
+    setText('');
+    setBusy(true);
+    setBubbles((all) => [
+      ...all,
+      { key: keyOf(), role: 'user', text: q, sources: [], action: null },
+      {
+        key: keyOf(),
+        role: 'assistant',
+        text: '',
+        sources: [],
+        action: null,
+        streaming: true,
+      },
+    ]);
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    await askChat(
+      q,
+      conversationId,
+      (e) => {
+        if (e.type === 'meta') {
+          setConversationId(e.conversation_id);
+          patchLast((b) => ({ ...b, sources: e.sources }));
+        } else if (e.type === 'delta')
+          patchLast((b) => ({ ...b, text: b.text + e.text }));
+        else if (e.type === 'done')
+          patchLast((b) => ({ ...b, streaming: false, action: e.action }));
+        else
+          patchLast((b) => ({
+            ...b,
+            text: b.text ? `${b.text}\n\n${e.message}` : e.message || FAILED,
+            streaming: false,
+            failed: true,
+          }));
+      },
+      ctrl.signal,
+    );
+    if (ctrl.signal.aborted) return;
+    // 끝 신호 없이 끊긴 경우
+    patchLast((b) =>
+      b.streaming
+        ? { ...b, streaming: false, failed: !b.text, text: b.text || FAILED }
+        : b,
+    );
+    setBusy(false);
+    input.current?.focus();
+  };
+
+  const startNew = () => {
+    abort.current?.abort();
+    setBusy(false);
+    setConversationId(null);
+    setBubbles([]);
+    setView('thread');
+  };
+  const toList = () => {
+    abort.current?.abort();
+    setBusy(false);
+    void loadList();
+    setView('list');
+  };
+  const openConversation = async (id: string) => {
+    const c = await fetchConversation(id);
+    if (!c) {
+      void loadList();
+      return;
+    }
+    setConversationId(c.conversation_id);
+    setBubbles(
+      c.messages.map((m) => ({
+        key: m.message_id,
+        role: m.role,
+        text: m.content,
+        sources: m.sources,
+        action: null,
+      })),
+    );
+    setView('thread');
+  };
+  const remove = async (id: string) => {
+    setConversations((all) => all.filter((c) => c.conversation_id !== id));
+    if (id === conversationId) {
+      setConversationId(null);
+      setBubbles([]);
+    }
+    if (!(await removeConversation(id))) void loadList();
+  };
+  const openRecord = (recordId: string) => {
+    update({ record: recordId });
+    onClose();
+  };
+  const chatTab = () =>
+    bubbles.length || !conversations.length ? setView('thread') : toList();
+
+  const firstQuestion = bubbles.find((b) => b.role === 'user')?.text;
+  const title =
+    view === 'settings'
+      ? '설정'
+      : view === 'faq'
+        ? '자주 묻는 질문'
+        : view === 'list'
+          ? '대화'
+          : (firstQuestion ?? '우주먼지');
+  const tabs = [
+    {
+      key: 'faq',
+      label: 'FAQ',
+      Icon: CircleHelp,
+      on: view === 'faq',
+      go: () => setView('faq'),
+    },
+    {
+      key: 'chat',
+      label: '대화',
+      Icon: MessagesSquare,
+      on: view === 'thread' || view === 'list',
+      go: chatTab,
+    },
+    {
+      key: 'settings',
+      label: '설정',
+      Icon: Settings,
+      on: view === 'settings',
+      go: () => setView('settings'),
+    },
+  ];
+  const canSend = !!text.trim() && !busy;
+  // 시안: 말풍선이 있는 대화만 뒤로 버튼, 새 대화·목록은 우주먼지 점, FAQ·설정은 제목만
+  const back = view === 'thread' && bubbles.length > 0;
+  const orb = !back && (view === 'thread' || view === 'list');
+
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0 z-[41] bg-[rgba(0,0,0,0.4)] backdrop-blur-[4px] max-compact:hidden"
+      />
+      <section
+        role="dialog"
+        aria-label="우주먼지에게 물어보기"
+        className={`fixed bottom-[84px] left-1/2 z-[42] flex max-h-[calc(100dvh-108px)] w-[440px] max-w-[calc(100%-48px)] -translate-x-1/2 flex-col overflow-hidden rounded-window border border-[rgba(255,255,255,0.14)] bg-chat shadow-float max-wide:w-[400px] max-compact:inset-0 max-compact:z-[70] max-compact:h-dvh max-compact:max-h-none max-compact:w-full max-compact:max-w-none max-compact:translate-x-0 max-compact:rounded-none max-compact:border-0 ${view === 'faq' ? 'h-auto' : 'h-[560px]'}`}
+      >
+        <header className="flex flex-none items-center gap-2.5 border-b border-[rgba(255,255,255,0.1)] p-3">
+          {/* 시안: 새 대화(말풍선 없음)는 뒤로 버튼 대신 우주먼지 점 */}
+          {back && (
+            <button
+              type="button"
+              aria-label="새 대화"
+              onClick={toList}
+              className="grid size-10 flex-none place-items-center rounded-[12px] border border-line-control bg-field"
+            >
+              <ArrowLeft aria-hidden="true" className="size-4" />
+            </button>
+          )}
+          {orb && (
+            <span
+              aria-hidden="true"
+              className="size-7 flex-none rounded-full bg-[radial-gradient(circle,#fff_0%,rgba(255,255,255,0.35)_30%,transparent_70%)]"
+            />
+          )}
+          <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">
+            {title}
+          </span>
+          <button
+            type="button"
+            aria-label="챗봇 닫기"
+            onClick={onClose}
+            className="grid size-8 flex-none place-items-center rounded-full hover:bg-hover"
+          >
+            {/* 시안 x.svg는 14px 칸을 꽉 채운 모양이라 lucide 아이콘을 두 배로 그린다 */}
+            <X
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="size-7 opacity-80"
+            />
+          </button>
+        </header>
+
+        {view === 'thread' && (
+          <>
+            <div
+              ref={body}
+              aria-live="polite"
+              className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-4"
+            >
+              <ChatThread
+                bubbles={bubbles}
+                busy={busy}
+                onAsk={ask}
+                onOpenRecord={openRecord}
+                onOpenFaq={() => setView('faq')}
+                onOpenSettings={() => setView('settings')}
+              />
+            </div>
+            <form
+              className="relative flex-none p-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void ask(text);
+              }}
+            >
+              <textarea
+                ref={input}
+                rows={1}
+                maxLength={400}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  // 한글 조합 중 Enter는 글자 확정이라 보내지 않는다
+                  if (
+                    e.key === 'Enter' &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    void ask(text);
+                  }
+                }}
+                placeholder="기록이나 사용법을 물어보세요"
+                aria-label="우주먼지에게 물어보기"
+                className="block [field-sizing:content] max-h-28 min-h-[52px] w-full resize-none rounded-[26px] border border-[rgba(255,255,255,0.18)] bg-field py-[15px] pr-14 pl-4 text-caption placeholder:text-placeholder focus:border-link focus:outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="묻기"
+                disabled={!canSend}
+                className={`absolute right-5 bottom-5 grid size-9 place-items-center rounded-full ${canSend ? 'bg-[rgba(255,255,255,0.16)]' : 'bg-transparent'}`}
+              >
+                <ArrowUp
+                  aria-hidden="true"
+                  className={`size-4 ${canSend ? '' : 'opacity-40'}`}
+                />
+              </button>
+            </form>
+          </>
+        )}
+        {view === 'faq' && <FaqView onBack={chatTab} />}
+        {view === 'list' && (
+          <ConversationList
+            items={conversations}
+            onOpen={openConversation}
+            onRemove={remove}
+            onNew={startNew}
+          />
+        )}
+        {view === 'settings' && <ChatSettings groups={groups} />}
+
+        <nav className="grid flex-none grid-cols-3 gap-1.5 border-t border-[rgba(255,255,255,0.1)] px-2 py-1.5">
+          {tabs.map(({ key, label, Icon, on, go }) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={on ? 'page' : undefined}
+              onClick={go}
+              className={`flex h-11 items-center justify-center gap-1.5 rounded-full text-caption font-semibold ${on ? 'bg-[rgba(255,255,255,0.12)] text-fg' : 'text-[rgba(255,255,255,0.6)] hover:text-fg'}`}
+            >
+              <Icon aria-hidden="true" className="size-4" />
+              {label}
+            </button>
+          ))}
+        </nav>
+      </section>
+    </>
+  );
+}

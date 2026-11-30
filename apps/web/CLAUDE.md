@@ -55,6 +55,10 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 화면 세션: proxy.ts가 매 요청 Supabase 쿠키를 갱신하고 로그인 안 된 화면 요청을 '/login?next='로 보낸다. 로그인·가입·로그아웃은 서버 액션(features/auth-by-email·sign-up·auth-by-google·logout·reset-password)
 
 # 챗봇 (Next.js 서버에서 처리)
+- API: `POST /api/chat { question(1~400자), conversation_id? }` → 줄마다 JSON(NDJSON) `meta{conversation_id, sources}` → `delta{text}` 여러 번 → `done{message_id, action}` (또는 `error`). 형식은 packages/shared ChatStreamEvent·splitNdjson. 대화 `GET /api/chat/conversations`, `GET·DELETE /api/chat/conversations/{id}`
+- 질문 갈래(entities/chat detectIntent): FAQ와 맞는 사용법 질문 → FAQ 답 그대로(AI 없음), 기간 정리('이번 주 기록 정리해줘') → 그 기간 기록으로 AI 답, 나머지 → 질문 벡터로 Qdrant 검색 → DB 재확인(status done, 꺼진 그룹 제외) → AI 답. 출처 최대 3개
+- 답 AI: `AI_PROVIDER`·`AI_API_KEY`·`CHAT_MODEL`(비우면 openai는 gpt-6.2-sol, 나머지는 가공 서버 기본값), SDK 없이 회사별 스트리밍 API를 fetch (shared/api/ai/stream.ts). 질문 임베딩 shared/api/ai/embed.ts
+- 대화는 chat_conversation·chat_message에 질문·답마다 저장. '챗봇이 읽지 않을 그룹'은 features/chat-settings 서버 액션
 - 질문 벡터는 worker와 같은 임베딩 모델로 만든다. 모델 이름은 한 곳의 설정값을 같이 쓸 것
 - Qdrant 연결 코드는 서버 코드에만 두고, packages/shared/src/vector의 인터페이스를 구현한다
 - Qdrant 검색에는 user_id 필터를 반드시 건다
@@ -84,5 +88,4 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - AI 그룹 추천: 1순위 기록 상세 'AI 추천'은 구현됨(`POST /api/records/{id}/recommendation` → 가공 서버 `/recommend`, '분류 안 된 기록'이 아니면 409 NOT_IN_DEFAULT_GROUP, AI 활용 꺼짐 403 AI_DISABLED_GROUP, 가공 전 409 RECORD_NOT_READY, 남은 suggested_group_id가 있으면 AI를 부르지 않음). 남은 것: 2순위 저장 창(웹 기록 넣기, 데스크톱) 추천 흐름은 파일을 넣는 즉시 기록을 만들고 가공 서버가 추천, '넣기' 전 기록은 목록·검색·챗봇에서 숨기고 닫으면 삭제 (데스크톱에서도 부를 수 있는 API, docs/spec/screens/05-add-record.md)
 - 그룹 삭제 시 옮길 그룹 고르는 방식, '분류 안 된 기록' 보호
 - 실패한 기록 삭제를 다시 시도하는 주체 (가공 서버의 주기 작업, 웹 서버)
-- 챗봇의 사용법 질문 처리, 대화 기록 저장
 - 그 밖은 docs/open-questions.md

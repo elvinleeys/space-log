@@ -55,6 +55,18 @@ erDiagram
     ref target_record_id "연결 대상 기록, 필수"
     text status "추천 상태, 필수"
   }
+  chat_conversation["챗봇 대화"] {
+    text conversation_id "대화 식별값, 필수"
+    ref owner_id "사용자, 필수"
+    text title "첫 질문 앞부분, 필수"
+  }
+  chat_message["챗봇 메시지"] {
+    text message_id "메시지 식별값, 필수"
+    ref conversation_id "속한 대화, 필수"
+    text role "user 또는 assistant, 필수"
+    text content "글, 필수"
+    json sources "근거 기록 id 목록"
+  }
   user_settings["사용자 설정 (P1)"] {
     ref user_id "사용자, 필수"
     int reminder_period "리마인드 기간"
@@ -67,6 +79,8 @@ erDiagram
   information_record ||--o{ information_link : "연결을 시작한다"
   information_record ||--o{ information_link : "연결 대상이 된다"
   app_user ||--o| user_settings : "설정한다"
+  app_user ||--o{ chat_conversation : "묻는다"
+  chat_conversation ||--o{ chat_message : "담는다"
 ```
 
 그룹 테이블 이름은 SQL 예약어 group과 겹치지 않게 record_group으로 한다.
@@ -168,6 +182,19 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 
 토큰은 저장하지 않는다. 교환 때 웹 세션과 별개의 새 세션을 발급해 응답으로만 돌려준다.
 
+## 남겨 둔 원문 (record_source_text)
+
+수집앱이 넘긴 영상 자막을 AI 분석·그룹 추천용으로 남겨 두는 곳. 배포된 가공 서버는 유튜브에서 자막을 다시 받을 수 없어, 벡터만 만들고 버리면 영상은 분석할 수 없다. 용량을 아끼려고 다시 가져올 수 없는 글만, 분석이 읽는 길이까지만 넣는다. 기사·웹페이지 원문은 넣지 않는다 (다시 가져올 수 있다).
+
+| 필드 | 형식 | 필수 | 설명 | 예시 |
+| --- | --- | --- | --- | --- |
+| record_id | UUID | 필수 | 기록 식별값 (기본키). 기록을 지우면 함께 지워진다 | |
+| content | 글자 | 필수 | 자막 글. 앞 60,000자까지 (가공 서버 config.ANALYSIS_MAX_CHARS) | |
+| created_at | 날짜시간 | 필수 | 남긴 시각 | |
+
+- 가공 서버(service_role)만 읽고 쓴다. RLS를 켜고 정책을 두지 않아 브라우저·수집앱은 읽을 수 없다
+- 같은 기록을 다시 가공하면 덮어쓴다
+
 ## 비밀키(service_role) 권한
 호스팅 Supabase는 새 public 테이블에 비밀키 역할(service_role)의 권한을 자동으로 주지 않는다. 비밀키로 읽거나 쓰는 테이블은 migration에서 필요한 권한만 명시한다. 비밀키로 쓰는 테이블을 새로 만들거나 가공 서버가 새 테이블을 쓰게 되면 권한도 함께 추가한다.
 
@@ -177,6 +204,7 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 | record_file | select | 가공 서버 (파일 목록 읽기) |
 | record_group | select | 가공 서버 (그룹 추천 후보 읽기) |
 | desktop_login_code | select, insert, delete | 웹 서버 (데스크톱 로그인 코드) |
+| record_source_text | select, insert, update | 가공 서버 (수집앱이 넘긴 영상 자막 남기기·읽기) |
 
 ## AI 정리글 양식
 사용자가 'AI 분석하기'(다시 분석)를 누르거나 챗봇으로 기록 분석을 요청하면 가공 서버가 URL, 파일, 캡처, 영상 링크 기록을 이 양식으로 정리해 summary_detail에 저장한다 (저장 때 자동으로 만들지 않는다). 메모·하이라이트는 정리하지 않는다. 파일(여러 개면 모두)의 내용과 메모(original_context, 있으면)를 함께 검토하고, 직군별 관점 없이 일반적인 관점으로 쓴다. 기록 상세에는 핵심 1줄, 요약 3개, 함께 볼 만한 기록(연관 기록)을 보여 준다.
@@ -279,8 +307,33 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 - 제외 방식: 검색할 때 ai_search_excluded가 참인 그룹 id 목록을 조건으로 넘겨 group_id가 그 목록에 있는 벡터를 뺀다. 제외를 켜고 끌 때는 Qdrant를 고치지 않는다
 - group_id 갱신: 가공 서버는 저장 직전 DB의 현재 group_id를 읽어 넣는다. 웹 서버는 기록의 그룹을 바꾸거나 그룹 삭제 시 기록을 옮길 때 그 record_id의 벡터 group_id를 함께 갱신한다
 
+## 챗봇 대화 (chat_conversation)
+물어보기 대화 목록 (screens/08-chat.md, 2026-11-30 결정: 계정 데이터로 저장해 어느 기기에서나 보인다). 웹 서버가 로그인한 사용자 세션(RLS, 본인 행만)으로 읽고 쓴다. 사용자를 지우면 함께 지운다.
+
+| 필드 | 타입 | 필수 | 설명 | 예시값 |
+| --- | --- | --- | --- | --- |
+| conversation_id | 글자 | 필수 | 대화 식별값 | conv_001 |
+| owner_id | 참조 | 필수 | 사용자 | user_001 |
+| title | 글자 | 필수 | 첫 질문 앞부분 (목록 제목) | 지난주 회의 메모 찾아줘 |
+| created_at | 날짜시간 | 필수 | 만든 시각 | 2026-11-30 10:00 |
+| updated_at | 날짜시간 | 필수 | 마지막 메시지 시각 (목록 정렬, 'n분 전') | 2026-11-30 10:05 |
+
+## 챗봇 메시지 (chat_message)
+대화 하나의 질문·답. (conversation_id, owner_id)로 대화를 참조해 남의 대화에 붙지 않는다. 대화를 지우면 함께 지운다.
+
+| 필드 | 타입 | 필수 | 설명 | 예시값 |
+| --- | --- | --- | --- | --- |
+| message_id | 글자 | 필수 | 메시지 식별값 | msg_001 |
+| conversation_id | 참조 | 필수 | 속한 대화 | conv_001 |
+| owner_id | 참조 | 필수 | 사용자 | user_001 |
+| role | 글자 | 필수 | user(질문) 또는 assistant(답) | assistant |
+| content | 글자 | 필수 | 질문이나 답의 글 | '회의 메모' 기록이에요… |
+| sources | JSON | 필수 | 답의 근거 기록 id 목록 (출처 카드, 최대 3개). 질문은 빈 배열 | ["record_001"] |
+| created_at | 날짜시간 | 필수 | 만든 시각 | 2026-11-30 10:05 |
+
 ## 관계
 - 사용자 1명 → 그룹 여러 개, 정보 기록 여러 개
 - 그룹 1개 → 정보 기록 여러 개. 정보 기록은 그룹 하나에만 속한다
 - 정보 기록 1개 → 재발견 메모 여러 개, 정보 연결 여러 개, 기록 파일(record_file) 0~10개, Qdrant 벡터 여러 개
 - 사용자 1명 → 사용자 설정 0~1개 (P1)
+- 사용자 1명 → 챗봇 대화 여러 개, 대화 1개 → 메시지 여러 개

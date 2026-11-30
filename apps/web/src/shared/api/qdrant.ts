@@ -112,6 +112,55 @@ export async function findRelatedRecords(recordId: string): Promise<string[]> {
   }
 }
 
+/** 챗봇 검색: 한 번에 가져오는 벡터 수와 최소 유사도 (요약본·원문 조각 모두) */
+export const CHAT_SEARCH_LIMIT = 24;
+/**
+ * shortcut: 0.35는 text-embedding-3-small에서 관련 없는 글(대략 0.1~0.25)을 거르는 어림값이다,
+ * 실제 질문으로 '찾지 못했어요'가 잦거나 엉뚱한 기록이 잡히면 조정한다
+ */
+export const CHAT_MIN_SCORE = 0.35;
+
+/**
+ * 챗봇 질문 벡터로 이 사용자의 기록을 찾는다 (F9). user_id 필터 필수, 'AI 활용 꺼짐' 그룹은 group_id로 뺀다.
+ * 같은 기록의 벡터 여러 개(원문 조각·요약본)는 가장 가까운 것 하나로 묶어 record_id를 가까운 순으로 돌려준다.
+ * Qdrant가 없으면 빈 목록. 실패하면 throw (부르는 쪽이 오류 답을 보낸다)
+ */
+export async function searchRecords(
+  vector: number[],
+  userId: string,
+  excludedGroupIds: string[],
+): Promise<string[]> {
+  const qdrant = getClient();
+  if (!qdrant) return [];
+  try {
+    const { points } = await qdrant.query(QDRANT_COLLECTION, {
+      query: vector,
+      filter: {
+        must: [{ key: 'user_id', match: { value: userId } }],
+        ...(excludedGroupIds.length
+          ? {
+              must_not: [
+                { key: 'group_id', match: { any: excludedGroupIds } },
+              ],
+            }
+          : {}),
+      },
+      score_threshold: CHAT_MIN_SCORE,
+      limit: CHAT_SEARCH_LIMIT,
+      with_payload: ['record_id'],
+    });
+    const ids: string[] = [];
+    for (const p of points) {
+      const id = p.payload?.record_id;
+      if (typeof id === 'string' && !ids.includes(id)) ids.push(id);
+    }
+    return ids;
+  } catch (e) {
+    if (isMissingCollection(e)) return [];
+    throw e;
+  }
+}
+
 /** 기록들의 벡터 group_id를 바꾼다 (그룹 이동). 챗봇·MCP 검색 제외가 group_id로 걸러지기 때문 */
 export async function setRecordVectorsGroup(
   recordIds: string[],

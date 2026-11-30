@@ -41,7 +41,8 @@ def process_record(
             if record.record_type in FILE_RECORD_TYPES
             else []
         )
-        if record.record_type == "video" and transcript and transcript.strip():
+        received = record.record_type == "video" and bool(transcript and transcript.strip())
+        if received:
             sources = [(None, transcript)]
             logger.info("record %s: 받은 자막 %d자 사용", record_id, len(transcript))
         else:
@@ -71,6 +72,16 @@ def process_record(
             store.delete_files([f.file_path for f in files])
         except Exception:
             logger.exception("record %s: 원본 삭제 실패 (기록은 done)", record_id)
+
+    # 받은 자막은 다시 가져올 수 없어(배포 서버는 유튜브가 막는다) AI 분석·추천용으로 남긴다.
+    # 분석이 읽는 길이까지만 넣는다. 실패해도 기록은 done으로 둔다 (그때는 분석만 안 된다)
+    if received:
+        try:
+            kept = transcript[: config.ANALYSIS_MAX_CHARS]
+            store.save_source_text(record_id, kept)
+            logger.info("record %s: 자막 %d자 저장", record_id, len(kept))
+        except Exception:
+            logger.exception("record %s: 자막 저장 실패 (기록은 done)", record_id)
 
     # 추천은 덧붙이는 일이다. 실패해도 기록은 done으로 둔다
     try:
