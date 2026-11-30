@@ -49,3 +49,21 @@ describe('validateUpdateRecordRequest', () => {
     ).toBe(true);
   });
 });
+
+describe('메모에 옮기기 (move_analysis)', () => {
+  it('true만, 다른 칸과 같이 보낼 수 없다', () => {
+    expect(validateUpdateRecordRequest({ move_analysis: true })).toEqual({
+      ok: true,
+      value: { move_analysis: true },
+    });
+    expect(validateUpdateRecordRequest({ move_analysis: 'yes' }).ok).toBe(
+      false,
+    );
+    expect(
+      validateUpdateRecordRequest({
+        move_analysis: true,
+        original_context: 'x',
+      }).ok,
+    ).toBe(false);
+  });
+});

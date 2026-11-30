@@ -25,5 +25,15 @@ class AnalyzeAccepted(BaseModel):
     accepted: bool = True
 
 
+class RecommendRequest(BaseModel):
+    record_id: UUID
+
+
+class RecommendResult(BaseModel):
+    record_id: UUID
+    # 추천한 기존 그룹. 없거나 고르지 못했으면 None
+    group_id: str | None = None
+
+
 class Health(BaseModel):
     ok: bool = True

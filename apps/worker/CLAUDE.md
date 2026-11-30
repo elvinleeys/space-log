@@ -35,7 +35,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
    - 원문을 못 가져온 링크·영상(인스타그램, 유료 기사, 자막 없음, 유튜브의 서버 차단)과 원문이 50자 미만인 URL은 실패로 두지 않고 링크만 저장한다: 제목·주소·메모로 벡터를 만들어 done (config.MIN_PAGE_TEXT)
    - 하이라이트: 요약하지 않고 선택 문장 그대로
 5. 원문 조각 벡터 여러 개를 만들어 Qdrant에 저장 (AI 정리글은 만들지 않음)
-6. '분류 안 된 기록'이면 뽑은 글자·파일 이름·메모로 기존 그룹 중 하나를 추천해 suggested_group_id에 저장 (그룹은 옮기지 않음). 기록 상세 'AI 추천' 버튼으로 온 요청도 같은 방식(뽑은 글자 + 메모 + 기존 그룹)으로 추천하고, 웹이 기록 상세 그룹 목록에 결과를 보여 줄 수 있게 한다. 2순위로 저장 창(웹 기록 넣기·데스크톱)에서 미리 올린 '넣기' 전 기록도 같은 방식으로 추천한다 (docs/spec/features/f03-group-recommend.md)
+6. '분류 안 된 기록'이면 뽑은 글자·파일 이름·메모로 기존 그룹 중 하나를 추천해 suggested_group_id에 저장 (그룹은 옮기지 않음). 기록 상세 'AI 추천' 버튼은 `POST /recommend`(동기 응답 `{ group_id }`)로 받아, 글자를 원본·출처에서 다시 읽고(analysis.read_sources) 같은 방식(뽑은 글자 + 메모 + 기존 그룹)으로 추천해 바로 돌려준다 (suggested_group_id에도 남김, 실패하면 group_id null). 2순위로 저장 창(웹 기록 넣기·데스크톱)에서 미리 올린 '넣기' 전 기록도 같은 방식으로 추천한다 (docs/spec/features/f03-group-recommend.md)
 7. Supabase에 embedding_model 저장
 8. status를 done으로. 실패 시 failed + error_message 저장
 9. done이고 source_url이 있는 파일 기록이면 Storage 원본 삭제
@@ -46,6 +46,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 3. 파일 여러 개 + 메모(original_context, 있으면)를 함께 검토해 AI 정리글 1개 생성: 핵심 1줄(one_line) + 요약 3개(key_points) (양식: docs/database.md). 직군별 관점 없이 일반적인 관점으로 쓴다
 4. 요약본 벡터 1개(one_line + key_points)를 기존 요약본 벡터를 지운 뒤 Qdrant에 저장
 5. summary·summary_detail·analyzed_at, analyzed_context(분석 때 메모) 저장, analysis_moved_at 비움, analysis_status done. 실패 시 failed
+- 일시적 네트워크 오류(httpx.TransportError: 응답을 읽다 끊김·연결 실패)면 2초 쉬고 한 번만 다시 한다 (config.ANALYSIS_ATTEMPTS·ANALYSIS_RETRY_SECONDS). AI 답 형식 오류처럼 다시 해도 안 되는 오류는 바로 failed. 로그에는 기록 내용 없이 오류 종류와 난 자리(파일:함수)만 남긴다 (2026-11-30 결정)
 - 저장 직전 status가 deleting이거나 기록이 없으면 멈춘다
 - 'AI 활용 꺼짐'(ai_search_excluded) 그룹의 기록은 분석하지 않는다 (웹 서버가 먼저 거절)
 
@@ -80,7 +81,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 - API는 FastAPI의 TestClient로 테스트 (X-Worker-Secret 거부 확인 포함)
 
 # 미정 — 구현 전에 사용자에게 선택지를 주고 물어볼 것
-- 재시도 방식
+- 재시도 방식 (AI 분석은 정함: 위 'AI 분석 흐름'. 자동 가공의 재시도는 미정)
 - 자막이 없는 영상의 음성 변환 방법, 영상 길이 제한
 - 요약본이 없는 하이라이트·메모의 벡터 재료
 - 메모도 요약할지

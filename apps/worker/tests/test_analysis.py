@@ -1,9 +1,12 @@
 import json
+import logging
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+import config
 import pipeline
 from ai import text as ai_text
 from analysis import analyze_record
@@ -157,6 +160,61 @@ def test_원본도_출처도_없으면_failed다(store, index, monkeypatch):
     store.blobs.clear()
     analyze_record("r1", store, index)
     assert store.analysis_status["r1"] == "failed"
+
+
+class FlakyIndex(RecordingIndex):
+    """요약본 벡터 저장이 앞의 n번은 연결이 끊긴다 (httpx.ReadError)"""
+
+    def __init__(self, fails):
+        super().__init__()
+        self.fails = fails
+
+    def replace_summary(self, record, text):
+        if self.fails:
+            self.fails -= 1
+            raise httpx.ReadError("connection closed")
+        super().replace_summary(record, text)
+
+
+def test_일시적_네트워크_오류는_한_번_다시_해서_done(store, monkeypatch, caplog):
+    monkeypatch.setattr(config, "ANALYSIS_RETRY_SECONDS", 0)
+    caplog.set_level(logging.INFO, logger="analysis")
+    prompts = answer(monkeypatch, GOOD)
+    store.add(record(), [txt()])
+    flaky = FlakyIndex(fails=1)
+    analyze_record("r1", store, flaky)
+    assert store.analysis_status["r1"] == "done"
+    assert "r1" in flaky.summaries and len(prompts) == 2
+    assert "ReadError @ test_analysis.py:replace_summary" in caplog.text
+
+
+def test_다시_해도_끊기면_failed고_난_자리를_남긴다(store, monkeypatch, caplog):
+    monkeypatch.setattr(config, "ANALYSIS_RETRY_SECONDS", 0)
+    answer(monkeypatch, GOOD)
+    store.add(record(), [txt()])
+    analyze_record("r1", store, FlakyIndex(fails=5))
+    assert store.analysis_status["r1"] == "failed"
+    assert "분석 실패 (ReadError @ test_analysis.py:replace_summary)" in caplog.text
+
+
+def test_처음_읽다_끊겨도_analyzing으로_멈추지_않는다(store, index, monkeypatch):
+    monkeypatch.setattr(config, "ANALYSIS_RETRY_SECONDS", 0)
+    answer(monkeypatch, GOOD)
+    store.add(record(), [txt()])
+
+    def broken(record_id):
+        raise httpx.ConnectError("no route")
+
+    monkeypatch.setattr(store, "get_record", broken)
+    analyze_record("r1", store, index)
+    assert store.analysis_status["r1"] == "failed"
+
+
+def test_다시_해도_안_되는_오류는_바로_failed(store, index, monkeypatch):
+    prompts = answer(monkeypatch, "JSON이 아닌 답")
+    store.add(record(), [txt()])
+    analyze_record("r1", store, index)
+    assert store.analysis_status["r1"] == "failed" and len(prompts) == 1
 
 
 def test_긴_글은_상한까지만_보낸다(store, index, monkeypatch):

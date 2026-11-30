@@ -5,11 +5,14 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CornerUpLeft,
   ExternalLink,
   Link2,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { GroupDot, groupAccent, type GroupSummary } from '@/entities/group';
 import type { RecordDetail as Detail } from '@/entities/record';
@@ -17,9 +20,12 @@ import { deleteRecords } from '@/features/delete-records';
 import { updateRecord } from '@/features/edit-record';
 import { NewGroupForm } from '@/features/manage-group';
 import { moveRecords } from '@/features/move-records';
+import { requestRecommendation } from '@/features/recommend-group';
 import { addedMonthDay, daysAgo } from '@/shared/lib/period';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
+import { LoadingDots } from '@/shared/ui/LoadingDots';
 import { Toast } from '@/shared/ui/Toast';
+import { AnalysisArea } from './AnalysisArea';
 
 /** 상세를 닫은 뒤에도 보일 안내 (홈 하단 버튼 HomeActions가 받아 띄운다) */
 export const HOME_TOAST_EVENT = 'spacelog:toast';
@@ -48,7 +54,7 @@ type MemoState = 'idle' | 'saving' | 'saved' | 'error';
  * 기록 상세 (screens/07-record-detail.md, 화면정의서 F-11~F-13·F-16, 시안 W-03).
  * List는 목록 자리에서 바뀌고(페이지가 길어짐), Space는 그룹 창 왼쪽 창(창 안 스크롤).
  * 부르는 쪽이 key={record_id}로 그려 기록마다 상태를 새로 시작한다.
- * shortcut: AI 분석(F-14)·함께 볼 만한 기록(F-15)·AI 추천은 다음 PR, 이웃 기록이 기간 밖이면 기간을 넓히는 규칙은 아직 없다
+ * shortcut: 이웃·함께 볼 만한 기록이 지금 기간 밖이면 기간을 넓히는 규칙(F-11)은 아직 없다, 목록과 상세를 오갈 때 불편하면 넣는다
  */
 export function RecordDetail({
   detail,
@@ -76,21 +82,27 @@ export function RecordDetail({
   const latest = useRef(memo);
   latest.current = memo;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 저장은 한 번에 하나씩 차례로 보낸다. 겹쳐 보내면 먼저 보낸 옛 메모가 늦게 도착해 새 메모를 덮을 수 있다
+  const queue = useRef<Promise<void>>(Promise.resolve());
   const saveMemo = useCallback(
-    async (keepalive = false) => {
+    (keepalive = false) => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
-      const value = latest.current;
-      if (value === saved.current) return;
-      if (!keepalive) setMemoState('saving');
-      const res = await updateRecord(
-        id,
-        { original_context: value },
-        { keepalive },
-      );
-      if (res.ok) saved.current = value;
-      if (keepalive) return;
-      setMemoState(res.ok ? 'saved' : 'error');
+      queue.current = queue.current.then(async () => {
+        // 보낼 때의 최신 메모를 읽는다 (기다리는 동안 더 쓴 글까지)
+        const value = latest.current;
+        if (value === saved.current) return;
+        if (!keepalive) setMemoState('saving');
+        const res = await updateRecord(
+          id,
+          { original_context: value },
+          { keepalive },
+        );
+        if (res.ok) saved.current = value;
+        if (keepalive) return;
+        setMemoState(res.ok ? 'saved' : 'error');
+      });
+      return queue.current;
     },
     [id],
   );
@@ -103,11 +115,25 @@ export function RecordDetail({
   // 상세가 사라질 때(닫기·이웃 기록) 남은 메모를 보낸다
   useEffect(() => () => void saveMemo(true), [saveMemo]);
 
+  // ‹ ›·닫기는 지나온 기록(from)을 비운다 (F-15: 쌓지 않음)
   const go = (patch: Record<string, string | null>) => {
     void saveMemo(true);
-    update(patch);
+    update({ from: null, ...patch });
   };
   const close = () => go({ record: null });
+
+  // ── 함께 볼 만한 기록 · 돌아가기 띠 (F-15): 주소 from에 지나온 기록을 쉼표로 쌓는다 ──
+  const params = useSearchParams();
+  const fromList = (params.get('from') ?? '').split(',').filter(Boolean);
+  const openRelated = (relatedId: string) =>
+    go({ record: relatedId, from: [...fromList, id].slice(-10).join(',') });
+  const goBack = () => {
+    if (!detail.from) return;
+    go({
+      record: detail.from.record_id,
+      from: fromList.slice(0, -1).join(',') || null,
+    });
+  };
 
   // Esc: 닫기 (입력칸 안에서는 입력칸이 먼저)
   const closeRef = useRef(close);
@@ -162,6 +188,35 @@ export function RecordDetail({
     document.addEventListener('pointerdown', down);
     return () => document.removeEventListener('pointerdown', down);
   }, [moveOpen, newOpen]);
+  // ── 'AI 추천' (F-13, F3 1순위): '분류 안 된 기록'일 때만. 고른 그룹을 목록에 '✦ AI 추천'으로 표시하고 옮기지는 않는다 ──
+  const [recBusy, setRecBusy] = useState(false);
+  const [aiPick, setAiPick] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const recBlocked = detail.ai_disabled
+    ? 'AI를 활용한 기록 수집이 꺼져 있는 그룹이에요. 챗봇 설정에서 켤 수 있어요.'
+    : detail.status !== 'done'
+      ? '정리가 끝나면 추천할 수 있어요'
+      : null;
+  const recommend = async () => {
+    if (recBusy) return;
+    if (recBlocked) return setToast(recBlocked);
+    setRecBusy(true);
+    setMoveOpen(false);
+    setNewOpen(false);
+    const res = await requestRecommendation(id);
+    setRecBusy(false);
+    if (!res.ok) return setToast(res.message);
+    const pick = res.groupId && groups.find((g) => g.group_id === res.groupId);
+    if (!pick || pick.group_id === detail.group_id)
+      return setToast('알맞은 그룹을 찾지 못했어요. 직접 골라 주세요.');
+    setAiPick(pick.group_id);
+    setMoveOpen(true);
+    // 펼친 목록이 보이게 (시안: 본문을 맨 아래로 부드럽게)
+    requestAnimationFrame(() =>
+      listRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+    );
+  };
+
   const moveTo = (groupId: string) =>
     start(async () => {
       setMoveOpen(false);
@@ -242,6 +297,31 @@ export function RecordDetail({
       <div
         className={`flex flex-col gap-4 px-4 pb-4 ${space ? 'min-h-0 flex-1 overflow-y-auto' : ''}`}
       >
+        {detail.from && (
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label={`${detail.from.title}(으)로 돌아가기`}
+            className="flex min-h-11 w-full flex-none items-center gap-2.5 rounded-full border border-line-strong bg-field py-1 pr-1 pl-3.5 text-left transition-[background-color,transform] duration-150 ease-press hover:bg-[rgba(255,255,255,0.1)] active:scale-[0.99]"
+          >
+            <CornerUpLeft
+              aria-hidden="true"
+              className="size-3.5 flex-none opacity-70"
+            />
+            <span className="min-w-0 flex-1 truncate text-caption text-fg-muted">
+              <strong className="font-semibold text-fg">
+                {detail.from.title}
+              </strong>
+              에서 왔어요
+            </span>
+            <span
+              aria-hidden="true"
+              className="flex h-9 flex-none items-center px-3.5 text-caption font-semibold whitespace-nowrap"
+            >
+              돌아가기
+            </span>
+          </button>
+        )}
         <div className="flex flex-col gap-1">
           <h2 className="text-tagline font-semibold [overflow-wrap:anywhere]">
             {detail.title}
@@ -340,6 +420,21 @@ export function RecordDetail({
           </section>
         )}
 
+        <AnalysisArea
+          detail={detail}
+          memo={memo}
+          flushMemo={() => saveMemo()}
+          onMemoMoved={(m) => {
+            if (timer.current) clearTimeout(timer.current);
+            saved.current = m;
+            setMemo(m);
+            setMemoState('saved');
+          }}
+          onToast={setToast}
+          groups={groups}
+          onOpenRelated={openRelated}
+        />
+
         <label className="flex flex-col gap-2">
           <span className="flex justify-between">
             <span className="text-caption font-semibold">메모</span>
@@ -380,31 +475,49 @@ export function RecordDetail({
               스페이스에서도 반영돼요.
             </span>
           </span>
-          <button
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={moveOpen}
-            onClick={() => {
-              setNewOpen(false);
-              setMoveOpen((v) => !v);
-            }}
-            className="flex h-11 items-center gap-2.5 self-start rounded-full border border-line-control pr-3.5 pl-2 transition-transform duration-200 ease-press active:scale-95"
-          >
-            <span className="mx-1.5 grid place-items-center">
-              <GroupDot
-                color={group?.color ?? null}
-                isDefault={group?.is_default ?? false}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={moveOpen}
+              onClick={() => {
+                setNewOpen(false);
+                setMoveOpen((v) => !v);
+              }}
+              className="flex h-11 items-center gap-2.5 self-start rounded-full border border-line-control pr-3.5 pl-2 transition-transform duration-200 ease-press active:scale-95"
+            >
+              <span className="mx-1.5 grid place-items-center">
+                <GroupDot
+                  color={group?.color ?? null}
+                  isDefault={group?.is_default ?? false}
+                />
+              </span>
+              <span className="text-caption">{group?.name ?? '그룹'}</span>
+              <span className="text-tiny text-fg-muted">옮기기</span>
+              <ChevronDown
+                aria-hidden="true"
+                className={`size-3.5 opacity-70 transition-transform duration-200 ${moveOpen ? 'rotate-180' : ''}`}
               />
-            </span>
-            <span className="text-caption">{group?.name ?? '그룹'}</span>
-            <span className="text-tiny text-fg-muted">옮기기</span>
-            <ChevronDown
-              aria-hidden="true"
-              className={`size-3.5 opacity-70 transition-transform duration-200 ${moveOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
+            </button>
+            {group?.is_default && (
+              <button
+                type="button"
+                onClick={() => void recommend()}
+                disabled={recBusy}
+                aria-busy={recBusy}
+                aria-disabled={!!recBlocked}
+                title={recBlocked ?? 'AI가 알맞은 그룹을 찾아 목록에 표시해요'}
+                className={`flex h-11 items-center gap-1.5 rounded-full border border-field-line px-4 text-caption font-semibold whitespace-nowrap transition-transform duration-200 ease-press active:scale-95 ${recBlocked ? 'cursor-not-allowed opacity-[0.38]' : ''}`}
+              >
+                <Sparkles aria-hidden="true" className="size-3.5" />
+                {recBusy ? 'AI 추천 중' : 'AI 추천'}
+                {recBusy && <LoadingDots className="bg-fg" />}
+              </button>
+            )}
+          </div>
           {moveOpen && (
             <div
+              ref={listRef}
               role="listbox"
               aria-label="옮길 그룹"
               className="absolute bottom-[calc(100%-22px)] left-0 z-10 flex max-h-[350px] w-60 flex-col gap-0.5 overflow-y-auto rounded-window border border-card-divider bg-dialog p-1.5 shadow-float"
@@ -442,6 +555,12 @@ export function RecordDetail({
                       />
                     </span>
                     <span className="min-w-0 flex-1 truncate">{g.name}</span>
+                    {aiPick === g.group_id && !on && (
+                      <span className="flex h-6 flex-none items-center gap-1 rounded-full bg-[rgba(255,255,255,0.1)] px-2 text-tiny whitespace-nowrap">
+                        <Sparkles aria-hidden="true" className="size-3" />
+                        AI 추천
+                      </span>
+                    )}
                     {on && (
                       <span className="text-tiny text-fg-muted">현재</span>
                     )}

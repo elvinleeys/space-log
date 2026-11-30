@@ -14,10 +14,6 @@ type AnalysisFields = Pick<
   | 'analysis_moved_at'
 >;
 
-/** 메모 비교용: 앞뒤 공백·줄바꿈 형식 차이는 같은 메모로 본다 */
-const normalizeMemo = (memo: string | null | undefined) =>
-  (memo ?? '').replace(/\r\n/g, '\n').trim();
-
 const hasAnalysis = (r: AnalysisFields) =>
   r.analysis_status === 'done' && (!!r.summary || !!r.summary_detail);
 
@@ -31,12 +27,44 @@ export function canStartAnalysis(r: AnalysisFields): boolean {
   );
 }
 
-/** '다시 분석' 버튼 활성: 분석 내용이 있고, 분석 때와 지금 메모가 다를 때만 (무한 호출 방지) */
+/** '다시 분석'에 필요한 새로 쓴 메모 글자 수 (공백 제외, 2026-11-28 시안 v3) */
+export const REANALYZE_MIN_CHARS = 10;
+
+const squeeze = (s: string | null | undefined) => (s ?? '').replace(/\s/g, '');
+
+/**
+ * 마지막 분석 뒤 메모에 새로 쓴 글자 수 (공백 제외, 시안 W-03 newN과 같은 방식).
+ * 기준 글(분석 때 메모, 옮겼으면 그 끝에 덧붙인 요약 줄까지)과 지금 메모의 앞뒤 같은 부분을 빼고 남은 가운데 길이
+ */
+export function newMemoChars(r: AnalysisFields): number {
+  const base = squeeze(
+    r.analysis_moved_at
+      ? memoWithKeyPoints({
+          original_context: r.analyzed_context,
+          summary_detail: r.summary_detail,
+        })
+      : r.analyzed_context,
+  );
+  const now = squeeze(r.original_context);
+  let p = 0;
+  while (p < base.length && p < now.length && base[p] === now[p]) p++;
+  let q = 0;
+  while (
+    q < base.length - p &&
+    q < now.length - p &&
+    base[base.length - 1 - q] === now[now.length - 1 - q]
+  )
+    q++;
+  return Math.max(0, now.length - p - q);
+}
+
+/** '다시 분석' 버튼 활성: 분석 내용이 있고, 메모에 새로 쓴 글자가 10자 이상일 때만 (무한 호출 방지) */
 export function canReanalyze(r: AnalysisFields): boolean {
   return (
     hasAnalysis(r) &&
     r.status !== 'deleting' &&
-    normalizeMemo(r.original_context) !== normalizeMemo(r.analyzed_context)
+    r.analysis_status !== 'analyzing' &&
+    newMemoChars(r) >= REANALYZE_MIN_CHARS
   );
 }
 
