@@ -4,7 +4,7 @@ import { Logo } from '@space-log/ui';
 import { useEffect, useState } from 'react';
 
 /** 표지를 보여 주는 시간과 흐려지며 사라지는 시간 */
-const SHOW_MS = 2000;
+const SHOW_MS = 5000; // 발표 시연에 맞춘 길이
 const FADE_MS = 800;
 // 같은 탭에서는 한 번만 보여 준다
 const SEEN_KEY = 'spacelog:landing-cover-seen';
