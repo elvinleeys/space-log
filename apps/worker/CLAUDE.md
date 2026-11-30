@@ -31,7 +31,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
    - PDF, HTML, txt, md, csv: 글자 추출
    - jpeg, jpg, png, svg: OCR
    - URL: 원문을 가져와 글자 추출 (원문 글은 저장하지 않음)
-   - 영상 링크(유튜브 등): 자막 또는 음성을 글로 변환. 수집앱이 자막을 받아 가공 요청에 실어 보내면(`transcript`) 유튜브에 가지 않고 그 글을 쓴다 (배포 서버는 유튜브가 막는다. 자막은 저장하지 않는다)
+   - 영상 링크(유튜브 등): 자막 또는 음성을 글로 변환. 수집앱이 자막을 받아 가공 요청에 실어 보내면(`transcript`) 유튜브에 가지 않고 그 글을 쓴다 (배포 서버는 유튜브가 막는다). 이렇게 받은 자막만 가공이 끝난 뒤 record_source_text에 남긴다: 분석이 읽는 길이(config.ANALYSIS_MAX_CHARS)까지, 실패해도 기록은 done
    - 원문을 못 가져온 링크·영상(인스타그램, 유료 기사, 자막 없음, 유튜브의 서버 차단)과 원문이 50자 미만인 URL은 실패로 두지 않고 링크만 저장한다: 제목·주소·메모로 벡터를 만들어 done (config.MIN_PAGE_TEXT)
    - 하이라이트: 요약하지 않고 선택 문장 그대로
 5. 원문 조각 벡터 여러 개를 만들어 Qdrant에 저장 (AI 정리글은 만들지 않음)
@@ -42,7 +42,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 
 # AI 분석 흐름 ('AI 분석하기'·다시 분석·챗봇 요청 때만)
 1. apps/web에서 분석 요청 수신 (X-Worker-Secret). analysis_status는 웹 서버가 analyzing으로 바꿔 둔다
-2. 글자를 다시 읽는다: Storage 원본, 원본이 지워진 출처 링크 파일·URL·영상은 원문을 다시 가져옴 (원문 글은 저장하지 않음)
+2. 글자를 다시 읽는다: Storage 원본, 원본이 지워진 출처 링크 파일·URL·영상은 원문을 다시 가져옴 (원문 글은 저장하지 않음). 영상은 남겨 둔 자막(record_source_text)이 있으면 그것을 먼저 쓴다
 3. 파일 여러 개 + 메모(original_context, 있으면)를 함께 검토해 AI 정리글 1개 생성: 핵심 1줄(one_line) + 요약 3개(key_points) (양식: docs/database.md). 직군별 관점 없이 일반적인 관점으로 쓴다
 4. 요약본 벡터 1개(one_line + key_points)를 기존 요약본 벡터를 지운 뒤 Qdrant에 저장
 5. summary·summary_detail·analyzed_at, analyzed_context(분석 때 메모) 저장, analysis_moved_at 비움, analysis_status done. 실패 시 failed

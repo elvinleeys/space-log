@@ -143,6 +143,33 @@ def test_링크_기록은_원문을_다시_가져와_분석한다(store, index, 
     assert store.analysis_status["r1"] == "done" and "기사 본문" in prompts[0][1]
 
 
+def test_영상은_남겨_둔_자막으로_분석하고_유튜브에_가지_않는다(store, index, monkeypatch):
+    def must_not_call(url):
+        raise AssertionError("유튜브를 부르면 안 됨")
+
+    prompts = answer(monkeypatch, GOOD)
+    monkeypatch.setattr(pipeline, "fetch_transcript", must_not_call)
+    store.add(record(record_type="video", source_url="https://youtu.be/abc"))
+    store.save_source_text("r1", "남겨 둔 자막")
+    analyze_record("r1", store, index)
+    assert store.analysis_status["r1"] == "done" and "남겨 둔 자막" in prompts[0][1]
+
+
+def test_남겨_둔_자막이_없거나_읽지_못하면_전처럼_가져온다(store, index, monkeypatch):
+    prompts = answer(monkeypatch, GOOD)
+    monkeypatch.setattr(pipeline, "fetch_transcript", lambda url: "서버가 받은 자막")
+    store.add(record(record_type="video", source_url="https://youtu.be/abc"))
+    analyze_record("r1", store, index)
+    assert "서버가 받은 자막" in prompts[0][1]
+
+    def broken(record_id):
+        raise RuntimeError("테이블 없음")
+
+    monkeypatch.setattr(store, "get_source_text", broken)
+    analyze_record("r1", store, index)
+    assert store.analysis_status["r1"] == "done" and "서버가 받은 자막" in prompts[1][1]
+
+
 def test_원본이_지워진_출처_링크_파일은_출처에서_다시_가져온다(store, index, monkeypatch):
     prompts = answer(monkeypatch, GOOD)
     monkeypatch.setattr(pipeline, "fetch_url_text", lambda url: "출처 본문")
