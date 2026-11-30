@@ -1,10 +1,10 @@
 import { planetImage, toShape } from '../lib/planet';
 import { groupAccent } from '../lib/groupColor';
 
-// 모양별 그림 자리 (시안 값). 기본은 사진 가운데를 원으로 자른다(background-size 230%, 49% 62%)
+// 모양별 그림 자리 (시안 값). 기본은 공 자리만 미리 잘라 둔 그림이라 칸을 그대로 채운다
 // panel: 그룹 창 머리 썸네일 (W02 th*) — 고리·탐사선이 칸 밖으로 넘친다
 const PANEL: Record<string, string> = {
-  basic: 'top-[-18.3%] left-[-63.7%] w-[230%] max-w-none',
+  basic: 'inset-0 size-full',
   ring: 'top-[-16.5%] left-[-52.2%] h-[136.2%] w-[204.3%] max-w-none',
   nebula: 'inset-[-35%] size-[170%] max-w-none object-contain',
   earth: 'inset-[-3%] size-[106%] max-w-none object-contain',
@@ -49,14 +49,14 @@ export function PlanetThumb({
       {ringBody && (
         <span className="absolute inset-[21.9%] overflow-hidden rounded-full bg-space">
           <img
-            src={planetImage('basic', color, isDefault)}
+            src={planetImage('basic', color, isDefault, 'thumb')}
             alt=""
             className={`absolute ${PANEL.basic}`}
           />
         </span>
       )}
       <img
-        src={planetImage(shape, color, isDefault)}
+        src={planetImage(shape, color, isDefault, 'thumb')}
         alt=""
         className={`absolute ${(swatch ? SWATCH : PANEL)[s]}`}
       />
