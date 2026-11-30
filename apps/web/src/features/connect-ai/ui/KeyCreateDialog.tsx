@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { createAiKey, type AiKeyItem } from '../api/keys';
-import { claudeCodeCommand, headerLine, mcpServerUrl } from '../model/keys';
+import { AI_KEY_HEADER } from '@space-log/shared';
+import { claudeCodeCommand, mcpServerUrl } from '../model/keys';
 import { CopyField } from './CopyField';
 import { dangerBtn, Dialog, primaryBtn, textBtn } from './Dialog';
 
@@ -182,11 +183,14 @@ export function KeyCreateDialog({
                   <CopyField value={mcpServerUrl()} />
                 </Num>
                 <Num n={3}>
+                  {/* Claude 커넥터의 요청 헤더는 이름·값 칸이 나뉘어 있어 값 칸에는 키만 넣는다 */}
                   <span>
-                    요청 헤더에 아래 줄을 붙여 넣고{' '}
+                    요청 헤더 이름은{' '}
+                    <b className="font-mono font-semibold">{AI_KEY_HEADER}</b>를
+                    고르고, 값에 아래 키를 붙여 넣은 뒤{' '}
                     <b className="font-semibold">[추가]</b>를 눌러요.
                   </span>
-                  <CopyField value={headerLine(key)} />
+                  <CopyField value={key} />
                 </Num>
               </ol>
               <p className="text-small text-fg-muted">

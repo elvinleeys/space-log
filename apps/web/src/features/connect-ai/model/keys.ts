@@ -6,7 +6,7 @@ export const mcpServerUrl = () =>
     ? '/api/mcp'
     : `${window.location.origin}/api/mcp`;
 
-/** Claude 요청 헤더에 넣을 한 줄 (이미지 '{헤더 이름}: sl_…') */
+/** Claude Code --header에 넣는 한 줄. Claude 커넥터 화면은 이름·값 칸이 나뉘어 값에 키만 넣는다 */
 export const headerLine = (key: string) => `${AI_KEY_HEADER}: ${key}`;
 
 /** Claude Code에 넣는 명령어 한 줄 (같은 키) */
