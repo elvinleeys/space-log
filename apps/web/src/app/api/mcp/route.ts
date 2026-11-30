@@ -1,7 +1,7 @@
-// /api/mcp — Spacelog MCP 서버 (AI 연결, F10). Claude(웹·데스크톱·Claude Code)가 연결 키(x-api-key)로 붙는다.
-// 상태 없는 Streamable HTTP: 요청마다 키를 확인하고 그 사용자의 서버를 새로 만든다
+// /api/mcp — Spacelog MCP 서버 (AI 연결, F10). Claude(웹·데스크톱·Claude Code)가 OAuth 토큰으로 붙는다.
+// 상태 없는 Streamable HTTP: 요청마다 토큰을 확인하고 그 사용자의 서버를 새로 만든다
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { ownerOfKey } from './_lib/auth';
+import { ownerOfToken, resourceMetadataUrl } from './_lib/auth';
 import { createSpacelogMcp } from './_lib/server';
 import { mcpStore } from './_lib/store';
 
@@ -9,31 +9,31 @@ import { mcpStore } from './_lib/store';
 export const maxDuration = 60;
 
 /**
- * 키 문제 응답. 키가 없으면 401(표준), 키를 보냈는데 틀렸거나 폐기됐으면 403.
- * Claude 커넥터는 401을 받으면 OAuth 로그인 등록을 시도해 '로그인 서비스에 등록하지 못했습니다'로 끝나므로,
- * 키를 넣은 경우에는 403으로 키 문제임을 바로 알린다 (이슈 #261)
+ * 토큰이 없거나 만료·폐기됐으면 401 + WWW-Authenticate. Claude는 이 헤더의 보호 자원 정보를 읽어
+ * Supabase OAuth 로그인(동의 화면 /oauth/consent)을 시작하거나 토큰을 갱신한다
  */
-const keyError = (kind: 'missing' | 'invalid') =>
+const unauthorized = (origin: string) =>
   Response.json(
     {
       jsonrpc: '2.0',
       error: {
         code: -32001,
-        message:
-          kind === 'missing'
-            ? '연결 키가 없어요. 요청 헤더 이름 x-api-key, 값에 Spacelog 연결 키(sl_…)를 넣어 주세요.'
-            : '연결 키가 맞지 않거나 폐기됐어요. Spacelog 계정 설정에서 키를 새로 만들어 값에 키(sl_…)만 넣어 주세요.',
+        message: 'Spacelog 로그인이 필요해요. 연결을 다시 진행해 주세요.',
       },
       id: null,
     },
-    { status: kind === 'missing' ? 401 : 403 },
+    {
+      status: 401,
+      headers: {
+        'WWW-Authenticate': `Bearer resource_metadata="${resourceMetadataUrl(origin)}"`,
+      },
+    },
   );
 
 async function handle(request: Request): Promise<Response> {
-  const owner = await ownerOfKey(request);
-  if ('error' in owner) return keyError(owner.error);
-  const { ownerId } = owner;
   const origin = new URL(request.url).origin;
+  const ownerId = await ownerOfToken(request);
+  if (!ownerId) return unauthorized(origin);
   const server = createSpacelogMcp(mcpStore(ownerId, origin));
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
