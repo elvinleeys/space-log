@@ -85,10 +85,11 @@ export function SavePanel({ item, onSave, onCancel }: Props) {
             id="save-group"
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className={`${FIELD} h-11 min-w-0 flex-1 appearance-none pr-10 font-semibold`}
+            // 윈도우는 펼친 목록을 시스템 색(흰 바탕)으로 그려 흰 글씨가 안 보인다. 어두운 색 체계와 항목 색을 지정한다
+            className={`${FIELD} h-11 min-w-0 flex-1 appearance-none pr-10 font-semibold [color-scheme:dark]`}
           >
             {groups.map((g) => (
-              <option key={g.id} value={g.id}>
+              <option key={g.id} value={g.id} className="bg-panel text-ink">
                 {g.name}
               </option>
             ))}
