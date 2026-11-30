@@ -24,6 +24,38 @@ export function requestAnalysis(recordId: string): void {
 }
 
 /**
+ * 기록 상세 'AI 추천': 가공 서버가 기존 그룹 중 하나를 골라 바로 돌려준다 (suggested_group_id에도 남김).
+ * 응답을 기다린다. 가공 서버가 없거나 실패·시간 초과면 null (화면은 '찾지 못했어요')
+ */
+export async function recommendGroup(recordId: string): Promise<string | null> {
+  const base = process.env.WORKER_URL;
+  const secret = process.env.WORKER_SECRET;
+  if (!base || !secret) return null;
+  try {
+    const res = await fetch(new URL('/recommend', base), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Worker-Secret': secret,
+      },
+      body: JSON.stringify({ record_id: recordId }),
+      signal: AbortSignal.timeout(WORKER_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      console.warn(
+        `[worker] 추천 요청 거절 ${res.status} (record ${recordId})`,
+      );
+      return null;
+    }
+    const body = (await res.json()) as { group_id?: unknown };
+    return typeof body.group_id === 'string' ? body.group_id : null;
+  } catch (e) {
+    console.warn(`[worker] 추천 요청 실패 (record ${recordId}):`, e);
+    return null;
+  }
+}
+
+/**
  * 응답을 돌려준 뒤(after) 가공 서버를 부르고 끝까지 기다린다.
  * Vercel 같은 서버리스는 응답 뒤 함수를 멈추므로, 기다리지 않는 fetch는 나가기 전에 끊긴다. after는 끝날 때까지 살려 둔다.
  * 라우트 핸들러·서버 액션 안에서만 부른다 (after는 요청 범위에서만 쓸 수 있다)

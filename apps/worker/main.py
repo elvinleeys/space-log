@@ -11,14 +11,17 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 import config
 from index.base import VectorIndex
 from index.null import NullIndex
-from analysis import analyze_record
+from analysis import analyze_record, read_sources
 from pipeline import process_record, reprocess_stale
+from recommend import recommend_group
 from schemas import (
     AnalyzeAccepted,
     AnalyzeRequest,
     Health,
     ProcessAccepted,
     ProcessRequest,
+    RecommendRequest,
+    RecommendResult,
 )
 from stores.base import RecordStore
 
@@ -114,3 +117,27 @@ def request_analysis(
     """
     background.add_task(analyze_record, str(body.record_id), store, index)
     return AnalyzeAccepted(record_id=body.record_id)
+
+
+@app.post("/recommend", dependencies=[Depends(require_secret)])
+def request_recommend(
+    body: RecommendRequest,
+    store: RecordStore = Depends(get_store),
+) -> RecommendResult:
+    """기록 상세 'AI 추천': 기존 그룹 중 하나를 골라 바로 돌려준다 (suggested_group_id에도 남김).
+
+    글자를 원본·출처에서 다시 읽고 가공 후 추천과 같은 방법으로 고른다. 그룹은 옮기지 않는다.
+    '분류 안 된 기록'이 아니거나 고르지 못하면 group_id None. 'AI 활용 꺼짐'·가공 전 거절은 웹 서버가 먼저 한다.
+    일반 def라 FastAPI가 따로 스레드에서 돌린다 (글자 추출·AI가 서버를 막지 않게)
+    """
+    record_id = str(body.record_id)
+    record = store.get_record(record_id)
+    if record is None or record.status == "deleting":
+        return RecommendResult(record_id=body.record_id)
+    try:
+        group_id = recommend_group(record, read_sources(record, store), store)
+    except Exception as e:
+        # 기록 내용이 섞일 수 있어 오류 종류만 남긴다. 웹은 '찾지 못했어요'를 보여 준다
+        logger.warning("record %s: AI 추천 실패 (%s)", record_id, type(e).__name__)
+        group_id = None
+    return RecommendResult(record_id=body.record_id, group_id=group_id)
