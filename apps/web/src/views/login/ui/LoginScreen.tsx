@@ -1,5 +1,6 @@
 'use client';
 
+import { Logo } from '@space-log/ui';
 import { CircleAlert, Clock, Mail } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EmailLoginForm } from '@/features/auth-by-email';
@@ -63,8 +64,8 @@ export function LoginScreen({ next, reason }: LoginScreenProps) {
         className={`m-auto flex w-full flex-col gap-10 ${mode === 'mail-sent' ? 'max-w-auth-wide' : 'max-w-auth'}`}
       >
         <header className="flex flex-col gap-3 text-center">
-          <h1 className="text-display-sm leading-none font-semibold tracking-logo narrow:text-display">
-            SPACELOG
+          <h1 className="flex justify-center">
+            <Logo className="h-12 w-auto narrow:h-14" />
           </h1>
           <p className="text-row text-field-hint">
             {mode === 'signup'
