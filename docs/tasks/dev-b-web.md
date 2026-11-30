@@ -1,5 +1,5 @@
-# 개발자 B · 웹 (FastAPI 가공 서버 포함)
-맡는 폴더: apps/web, apps/worker
+# 개발자 B · 웹
+맡는 폴더: apps/web (+ apps/worker는 개발자 A와 함께)
 읽을 것: apps/web/CLAUDE.md, apps/worker/CLAUDE.md, docs/spec/ 전체
 
 ## 1단계 · 수집 흐름 (먼저)
@@ -8,7 +8,7 @@
 - [x] B3. 수집 API: 기록 생성·업로드 권한 발급·업로드 완료 알림·worker 가공 요청 전달 (X-Worker-Secret)
   - [x] 기록 생성 + 업로드 권한 발급 (POST /api/records)
   - [x] 업로드 완료 알림 (POST /api/records/{id}/uploaded, #119)
-- [ ] B4. FastAPI worker: Pydantic 요청 모델 정의 → 요청 수신 → 형식별 추출 (PDF·HTML·txt·md·csv, 이미지 OCR, URL, 영상 링크) → 요약 → 요약본·원문 조각 벡터 Qdrant 저장 → 상태 갱신 → 주기적 재처리 + pytest
+- [ ] B4. FastAPI worker (개발자 A·B 함께): Pydantic 요청 모델 정의 → 요청 수신 → 형식별 추출 (PDF·HTML·txt·md·csv, 이미지 OCR, URL, 영상 링크) → 요약 → 요약본·원문 조각 벡터 Qdrant 저장 → 상태 갱신 → 주기적 재처리 + pytest
   - 된 것: Qdrant 색인(index/qdrant.py, 컬렉션 records, OpenAI text-embedding-3-small 임베딩 ai/embed.py), embedding_model 기록. QDRANT_URL·키만 넣으면 저장
   - 남은 것: 주기적 재처리, 이미 done인 기록 벡터 채우기
 - [ ] B5. AI 그룹 추천: 가공 후 추천, 기록 상세 'AI 추천' 버튼(1순위), 챗봇 FAQ (F3)
