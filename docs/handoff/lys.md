@@ -121,11 +121,20 @@
 - Space 그룹 창(이름·기간 칩·체크 이동/삭제·수정·합치기·삭제), 새 그룹 만들기(NewGroupForm), 비행 안내 키 칸, features/manage-group·shared/api/removeRecords (#164)
 - 이미지 용량 검토: Cloudinary 대신 쓰는 크기로 미리 줄인 파일 + /space 장기 캐시 권장 (코드 변경 없음)
 - PR #156(11-29 daily 기록) 머지 확인, 로컬 브랜치 정리
+- 그룹 QA 반영: 목록 창 그룹 행 … 메뉴, '분류 안 된 기록' 편집 잠금, 행성 썸네일 (#180)
+- 기록 상세 1단계 widgets/record-detail(메모 자동 저장·링크·그룹 옮기기·삭제) (#186), AI 분석 /api/records/{id}/analysis (#192), 함께 볼 만한 기록·돌아가기 띠·가공 서버 분석 재시도 (#196), 기록 상세 AI 추천 (#199)
+- 빠른 분류 카드 UnsortedCards와 빈 목록 머리줄 (#207)
+- 물어보기 챗봇 1단계(스트리밍 /api/chat, chat_conversation·chat_message) (#215), 2단계(기록으로 저장·바로가기·길잡이·버튼 끌기·이어 묻기) (#224), 3단계(묶음 분석 보고서·긴 답 새 창·기록 하나 분석·AI 추천) (#238) — PRD 물어보기 ✅
+- 다른 담당 자막 migration과 버전 20261130140000 충돌 → 챗봇 migration을 20261130150000으로 바꾸고 호스팅 기록 repair 후 자막 migration 적용 (#215)
+- AI 연결(MCP): 연결 키 4단계·관리·폐기, app/api/mcp 도구 6개, AI가 지운 기록 30일 보관(trashed_at), 'AI로 저장' 표시, 챗봇 설정 '분류 안 된 기록' 잠금, migration 20261130180000 호스팅 적용 (#251) — PRD MCP ✅
 
 ### 막힌 곳
 - 형식·크기 초과 파일 안내 방식이 화면정의서에서 미정 (지금은 빨간 글자로 넣기 막음, docs/spec/screens/05-add-record.md [확인 필요]) → 디자인 담당 결정
 - Space 처리 중 기록 표시·휴대폰 이동 방식은 시안대로 두고 [확인 필요] 유지 (docs/spec/screens/03-space.md) → 디자인 담당 결정
 - design.md와 tokens.md 값 차이(로딩 점 1s/0.15s vs 1.2s/0.16s, 글자·모서리 단계), tokens.md에 없는 panel-left-open·close 아이콘 (PR #159에 질문) → 디자인 담당 답변
+- Claude 웹·데스크톱 커스텀 커넥터 '요청 헤더' 칸이 베타라 일부 요금제에서 안 보일 수 있음 (MCP 키 3단계 Claude 탭, apps/web/src/features/connect-ai/ui/KeyCreateDialog.tsx) → 실제 Claude 계정으로 연결 확인 필요
+- AI가 지운 기록(30일 보관) 복구 화면 없음 (docs/open-questions.md 'MCP') → 디자인 담당 화면 결정
+- 챗봇 명세의 긴 답 새 창 자리('왼쪽'·1280px)가 시안(오른쪽·가운데)과 달라 시안 기준으로 구현 (docs/spec/screens/08-chat.md) → 디자인 담당 확인
 
 ### 실패한 접근
 - 시안 엔진처럼 행성 색을 canvas `ctx.filter`로 칠하려 함 → Safari(macOS)가 canvas filter를 지원하지 않아 미리 칠한 webp 파일로 바꿈 (apps/web/src/widgets/space-view/lib/engine.ts)
@@ -134,6 +143,10 @@
 - 토스트를 tokens.md 문구대로 기간 바 아래로 옮김 → 일반 토스트는 시안상 하단이라 사용자 지적 (apps/web/src/shared/ui/Toast.tsx) → 하단 76px로 되돌림
 - `npx supabase db push` → `failed to connect to postgres: ... dial error (connect ECONNREFUSED 127.0.0.1:54322)` (CLI 3.4.0 기본 대상이 로컬, supabase/migrations/20261130100000_group_color.sql 적용 중) → `--remote` 붙여 실행
 - 새 그룹 색상 칸에 그룹 창 머리 썸네일 비율을 그대로 씀 → 고리가 옆 칸에 닿고 탐사선이 원 밖으로 나감 (apps/web/src/entities/group/ui/PlanetThumb.tsx) → 시안 npLooks 값의 swatch 비율 추가
+- `supabase db push --remote --yes`로 자막 migration을 바로 적용하려 함 → 호스팅에 이미 `20261130140000`(챗봇)이 기록돼 자막 migration이 적용된 것으로 보여 건너뛸 상황 (supabase/migrations/20261130140000_record_source_text.sql) → 챗봇 쪽을 150000으로 바꾸고 `migration repair` 후 `--include-all`로 적용
+- 우주먼지 길잡이를 setShown 직후 setTimeout(0)으로 위치를 잡음 → 구슬이 그려지기 전이라 `ref` null, 화면 왼쪽 위에 멈춤 (apps/web/src/widgets/chat-panel/ui/GuideOrb.tsx) → useLayoutEffect로 그린 뒤 위치 지정
+- MCP store 테스트에서 저장 검사에 group_id를 넘김 → `그룹을 찾을 수 없어요` (validateCreateRecordRequest가 UUID만 받음, apps/web/src/app/api/mcp/_lib/store.ts) → 그룹은 이름으로 이미 골랐으므로 검사에서 뺌
+- bash heredoc 안의 python 스크립트로 TS를 고침 → `\n`·`\\b`가 바뀌어 `SyntaxError: Unterminated string literal` (route.test.ts 등) → 스크립트를 파일로 써서 실행
 
 ### 다음 할 일
 - 이미지 최적화: 행성·우주인을 쓰는 크기로 미리 줄인 파일(3D 512px·썸네일 96px)과 next.config headers로 /space 장기 캐시
@@ -142,3 +155,8 @@
 - 저장 창 AI 그룹 추천(2순위)을 붙일 때 준비 화면 문구를 '알맞은 그룹을 찾고 있어요'로
 - 시험으로 넣은 유튜브 링크가 '처리 실패' → 가공 서버(Render) 영상 자막 처리 원인 확인
 - 그룹 창은 그룹 기록 200개까지만 불러옴 → 기록이 많은 그룹의 개수 표시 보완
+- 가공 서버(Render) 다시 배포: AI가 지운 기록 30일 정리(pipeline.purge_trashed)와 분석 재시도 반영
+- 배포 웹(Vercel)에 챗봇 환경변수 AI_PROVIDER·AI_API_KEY·EMBEDDING_API_KEY 넣고, 배포 주소 + /api/mcp로 Claude Code 실제 연결 확인
+- 연결 키 5개 제한을 DB에서도 막을지 검토 (지금은 features/connect-ai/api/keys.ts 서버 액션만)
+- B12 남은 것: 닉네임 수정, 이메일 펼치기(⌄) / 공통 상태(화면정의서 0-7: 첫 로딩·404·연결 끊김 띠·로그인 만료)
+- 로컬 브랜치 elvinleeys/feat/web-mcp 정리 (#251 머지됨)
