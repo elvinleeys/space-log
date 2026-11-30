@@ -1,0 +1,239 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>spacelog opening</title>
+<!--
+  시연 영상 오프닝: 흩어진 기록 카드가 Spacelog 행성으로 날아드는 장면.
+  재생용이 아니라 프레임 렌더링용입니다. render_open.py 가 frame(t)를 프레임마다 불러 사진을 찍습니다.
+  모든 카드는 직접 그린 가짜 기록입니다. 실제 서비스 로고, 사람 사진, 개인정보를 쓰지 않습니다.
+  #open = 첫 오프닝(9초), #jump = "며칠 뒤" 장면(2초)
+-->
+<style>
+  html,body{margin:0;background:#02040a;overflow:hidden}
+  canvas{display:block;width:1920px;height:1080px}
+</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const W = 1920, H = 1080, CX = 953, CY = 575;          // 행성 중심(화면)
+const MODE = (location.hash || '#open').slice(1);
+const DUR = MODE === 'jump' ? 2.0 : 9.0;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const FONT = "'Malgun Gothic','맑은 고딕',sans-serif";
+
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R = rng(20261130);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t * t * (3 - 2 * t);
+
+/* ---------- 카드 그림 ---------- */
+const PAL = [['#4f8cff', '#9b6bff'], ['#ff8a5c', '#ff5c93'], ['#2fd1a7', '#2f8cff'], ['#ffd166', '#ff8a5c'], ['#7a8cff', '#3ad0ff']];
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function lines(c, x, y, w, n, gap, col, h = 9){ for (let i = 0; i < n; i++){ const ww = i === n - 1 ? w * (0.4 + R() * 0.3) : w * (0.78 + R() * 0.22);
+  c.fillStyle = col; rr(c, x, y + i * gap, ww, h, h / 2); c.fill(); } }
+function grad(c, x, y, w, h, p){ const gr = c.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, p[0]); gr.addColorStop(1, p[1]); return gr; }
+function plate(c, w, h, dark){ c.fillStyle = dark ? 'rgba(24,28,40,0.96)' : '#f4f7fc'; rr(c, 0, 0, w, h, 24); c.fill(); }
+function text(c, s, x, y, size, col, bold = true){ c.font = (bold ? '700 ' : '400 ') + size + 'px ' + FONT; c.fillStyle = col; c.fillText(s, x, y); }
+
+const TYPES = {
+  video(c, w, h, p){ plate(c, w, h); c.save(); rr(c, 14, 14, w - 28, h - 110, 16); c.clip(); c.fillStyle = grad(c, 14, 14, w, h, p); c.fillRect(0, 0, w, h);
+    const rg = c.createRadialGradient(w * .7, h * .3, 5, w * .7, h * .3, w * .6); rg.addColorStop(0, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = rg; c.fillRect(0, 0, w, h); c.restore();
+    c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.arc(w / 2, (h - 110) / 2 + 14, 34, 0, 7); c.fill();
+    c.fillStyle = p[0]; c.beginPath(); const px = w / 2 - 9, py = (h - 110) / 2 + 14; c.moveTo(px, py - 15); c.lineTo(px + 26, py); c.lineTo(px, py + 15); c.fill();
+    c.fillStyle = '#c9d2e3'; c.beginPath(); c.arc(40, h - 56, 16, 0, 7); c.fill();
+    lines(c, 68, h - 70, w - 100, 2, 24, '#1d2433', 10); },
+  videoTitle(c, w, h, p){ TYPES.video(c, w, h, p); c.fillStyle = '#f4f7fc'; c.fillRect(60, h - 80, w - 80, 40); text(c, 'UX 리서치 질문법', 68, h - 52, 24, '#1d2433'); },
+  article(c, w, h, p){ plate(c, w, h); c.fillStyle = '#dfe6f3'; rr(c, 0, 0, w, 44, 24); c.fill(); c.fillRect(0, 22, w, 22);
+    ['#ff6b5b', '#ffc24b', '#3ad06a'].forEach((k, i) => { c.fillStyle = k; c.beginPath(); c.arc(26 + i * 22, 22, 6, 0, 7); c.fill(); });
+    c.save(); rr(c, 22, 62, w - 44, 130, 14); c.clip(); c.fillStyle = grad(c, 0, 62, w, 130, p); c.fillRect(0, 0, w, h); c.restore();
+    lines(c, 24, 214, w - 48, 2, 26, '#1d2433', 14); lines(c, 24, 276, w - 48, 4, 22, '#a9b4c9', 9); },
+  chat(c, w, h, p){ plate(c, w, h); c.fillStyle = p[0]; rr(c, 0, 0, w, 58, 24); c.fill(); c.fillRect(0, 30, w, 28);
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(32, 29, 14, 0, 7); c.fill();
+    const b = [[0, 190, 64], [1, 150, 44], [0, 210, 84], [1, 170, 44], [0, 120, 44]]; let y = 80;
+    b.forEach(([me, bw, bh]) => { const x = me ? w - bw - 18 : 18; c.fillStyle = me ? p[0] : '#dfe6f3'; rr(c, x, y, bw, bh, 18); c.fill();
+      lines(c, x + 14, y + 14, bw - 28, bh > 60 ? 3 : 2, 18, me ? 'rgba(255,255,255,.85)' : '#8b97ae', 8); y += bh + 14; }); },
+  photo(c, w, h, p){ c.fillStyle = '#fff'; rr(c, 0, 0, w, h, 20); c.fill(); c.save(); rr(c, 14, 14, w - 28, h - 70, 12); c.clip();
+    c.fillStyle = grad(c, 0, 0, 0, h, ['#f9b4a0', '#5a6fd8']); c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,240,200,.95)'; c.beginPath(); c.arc(w * .68, h * .3, 34, 0, 7); c.fill();
+    c.fillStyle = 'rgba(40,52,120,.9)'; c.beginPath(); c.moveTo(0, h * .75); c.lineTo(w * .3, h * .38); c.lineTo(w * .5, h * .62); c.lineTo(w * .72, h * .45); c.lineTo(w, h * .7); c.lineTo(w, h); c.lineTo(0, h); c.fill(); c.restore();
+    lines(c, 24, h - 44, w * .5, 1, 20, '#b6c0d4', 10); },
+  csv(c, w, h, p){ plate(c, w, h); c.fillStyle = p[0]; rr(c, 0, 0, w, 52, 24); c.fill(); c.fillRect(0, 26, w, 26);
+    text(c, '온보딩 리서치.csv', 22, 34, 22, '#fff'); const cols = 4, rows = 6, cw = (w - 36) / cols;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++){ c.fillStyle = r % 2 ? '#e8edf6' : '#f4f7fc'; c.fillRect(18 + k * cw, 66 + r * 36, cw - 4, 30);
+      c.fillStyle = '#9aa6bd'; rr(c, 26 + k * cw, 76 + r * 36, (cw - 20) * (0.4 + R() * .5), 8, 4); c.fill(); } },
+  pdf(c, w, h, p){ plate(c, w, h); c.fillStyle = '#e5484d'; rr(c, 22, 22, 64, 30, 8); c.fill(); text(c, 'PDF', 34, 45, 20, '#fff');
+    lines(c, 24, 78, w - 48, 2, 28, '#1d2433', 14); lines(c, 24, 150, w - 48, 9, 24, '#a9b4c9', 9);
+    c.save(); rr(c, 24, h - 130, w - 48, 100, 12); c.clip(); c.fillStyle = grad(c, 0, h - 130, w, 100, p); c.fillRect(0, 0, w, h); c.restore(); },
+  quote(c, w, h, p){ plate(c, w, h, true); text(c, '“', 26, 80, 90, p[0]);
+    for (let i = 0; i < 4; i++){ const yy = 84 + i * 34, ww = (w - 60) * (i === 3 ? .5 : .85 + R() * .12);
+      if (i === 1 || i === 2){ c.fillStyle = 'rgba(255,213,79,.9)'; rr(c, 28, yy - 4, ww, 20, 5); c.fill(); }
+      c.fillStyle = i === 1 || i === 2 ? '#2a2112' : 'rgba(255,255,255,.55)'; rr(c, 34, yy, ww - 12, 9, 4.5); c.fill(); } },
+  memo(c, w, h){ c.fillStyle = '#fff3b0'; rr(c, 0, 0, w, h, 18); c.fill(); text(c, '메모', 22, 44, 24, '#7a6a1f'); lines(c, 22, 66, w - 44, 4, 30, 'rgba(122,106,31,.45)', 9); },
+  link(c, w, h, p){ plate(c, w, h, true); c.fillStyle = '#0066cc'; rr(c, 22, 24, 74, 74, 18); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(48, 46); c.lineTo(48, 78); c.lineTo(74, 62); c.fill();
+    text(c, 'youtube.com', 116, 52, 18, 'rgba(255,255,255,.55)', false); lines(c, 116, 66, w - 150, 2, 22, 'rgba(255,255,255,.85)', 11); },
+};
+const SPEC = [['video', 440, 300], ['video', 440, 300], ['videoTitle', 440, 300], ['article', 380, 420], ['chat', 300, 440], ['photo', 340, 400],
+  ['csv', 420, 330], ['pdf', 300, 400], ['quote', 420, 230], ['memo', 320, 240], ['link', 460, 124], ['link', 460, 124], ['article', 380, 420], ['chat', 300, 440]];
+const BLUR = [0, 2.5, 5, 9];
+const sprites = [];                                      // sprites[i][level] = canvas
+function makeSprite(spec, pal){
+  const [kind, w, h] = spec, pad = 40, out = [];
+  for (const b of BLUR){
+    const c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2; const x = c.getContext('2d');
+    x.save(); x.translate(pad, pad); x.shadowColor = 'rgba(160,200,255,.55)'; x.shadowBlur = 26; x.fillStyle = '#fff'; rr(x, 0, 0, w, h, 24); x.fill(); x.restore();
+    x.save(); x.translate(pad, pad); TYPES[kind](x, w, h, pal); x.restore();
+    if (b){ const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const y = d.getContext('2d'); y.filter = 'blur(' + b + 'px)'; y.drawImage(c, 0, 0); out.push(d); }
+    else out.push(c);
+  }
+  return out;
+}
+
+/* ---------- 카드 흐름 ---------- */
+const N = MODE === 'jump' ? 34 : 118, cards = [];
+for (let i = 0; i < N; i++){
+  const si = Math.floor(R() * SPEC.length), pal = PAL[Math.floor(R() * PAL.length)];
+  const a = R() * Math.PI * 2, r = 330 + Math.pow(R(), 0.85) * 1150;
+  const near = R() < 0.18;
+  const s0 = near ? 1.0 + R() * 0.38 : 0.42 + R() * 0.6;
+  const tl = MODE === 'jump' ? 99 : 1.1 + Math.pow(R(), 0.8) * 4.6;
+  const dur = Math.max(1.15, 2.7 - (tl - 1) * 0.28) * (0.85 + R() * 0.3);
+  cards.push({ si, pal, a, r, s0, tl, dur, curve: (R() - .5) * 340, yaw: R() * 6.28, yawS: 0.5 + R() * 1.1, roll: (R() - .5) * 0.5, off: R() * 6.28, offR: 0.15 + R() * 0.7,
+    bob: R() * 6.28, fin: 0.05 + R() * 0.8 });
+}
+cards.forEach(c => { c.ta = c.tl + c.dur; });
+
+/* ---------- 별 ---------- */
+const stars = Array.from({ length: 520 }, () => ({ x: (R() - .5) * W * 3, y: (R() - .5) * H * 3, s: R() * 1.5 + .3, a: .25 + R() * .7 }));
+
+/* ---------- 행성(주변 성운을 부드럽게 오려냄) ---------- */
+let planet, logo;
+function loadImg(src){ return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('이미지 없음: ' + src)); im.src = src; }); }
+async function setup(){
+  try { await document.fonts.load('700 30px ' + FONT); } catch (e) {}
+  const [pim, lim] = await Promise.all([loadImg('../assets/planets/planet-basic-blue.png'), loadImg('../logo/spacelog-logo.svg')]);
+  const S = W / pim.width, RAD = 640;
+  planet = document.createElement('canvas'); planet.width = planet.height = RAD * 2; const x = planet.getContext('2d');
+  x.drawImage(pim, 0, 0, pim.width, pim.height, RAD - CX, RAD - CY, pim.width * S, pim.height * S);
+  x.globalCompositeOperation = 'destination-in';
+  const m = x.createRadialGradient(RAD, RAD, RAD * .8, RAD, RAD, RAD); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = m; x.fillRect(0, 0, RAD * 2, RAD * 2);
+  // 원본 그림이 행성 중심 아래 505px(1920 기준)에서 끝나므로, 그 직전에 세로로 지워 가로 경계선이 생기지 않게 한다
+  const vm = x.createLinearGradient(0, 0, 0, RAD * 2); vm.addColorStop(0, '#000'); vm.addColorStop((RAD + 440) / (RAD * 2), '#000'); vm.addColorStop((RAD + 500) / (RAD * 2), 'rgba(0,0,0,0)'); vm.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = vm; x.fillRect(0, 0, RAD * 2, RAD * 2);
+  x.globalCompositeOperation = 'source-over';
+  logo = lim;
+  SPEC.forEach((s, i) => { sprites.push(makeSprite(s, PAL[i % PAL.length])); });
+  return true;
+}
+
+/* ---------- 한 프레임 ---------- */
+function planetScale(t){
+  if (MODE === 'jump') return 0.55;
+  return lerp(0.42, 1.0, ease(clamp((t - 0.6) / 6.6)));
+}
+function drawCard(c, x, y, s, rot, sx, alpha, blur){
+  const set = sprites[c.si]; const bl = clamp(blur) * (BLUR.length - 1), i0 = Math.floor(bl), i1 = Math.min(i0 + 1, BLUR.length - 1), f = bl - i0;
+  const w = set[0].width, h = set[0].height;
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s * sx, s);
+  g.globalAlpha = alpha * (1 - f); g.drawImage(set[i0], -w / 2, -h / 2);
+  if (f > 0.01){ g.globalAlpha = alpha * f; g.drawImage(set[i1], -w / 2, -h / 2); }
+  g.restore();
+}
+function frame(t){
+  const sc = planetScale(t), PR = 511 * sc;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#02040a'; g.fillRect(0, 0, W, H);
+
+  // 별: 카메라가 앞으로 가는 느낌으로 바깥으로 천천히 퍼진다
+  const k = 1 + 0.045 * t;
+  stars.forEach(s => { const x = CX + s.x * k, y = CY + s.y * k; if (x < -5 || x > W + 5 || y < -5 || y > H + 5) return;
+    g.globalAlpha = s.a * (0.6 + 0.4 * Math.sin(t * 2 + s.x)); g.fillStyle = '#cfe0ff'; g.fillRect(x, y, s.s, s.s); });
+  g.globalAlpha = 1;
+
+  // 흡수 반짝임 합계(행성이 카드를 받을 때마다 밝아진다)
+  let pulse = 0; const flashes = [];
+  cards.forEach(c => { const dt = t - c.ta; if (dt >= 0 && dt < 0.7){ const a = 1 - dt / 0.7; pulse += 0.09 * a; flashes.push([c, dt]); } });
+  const eaten = cards.filter(c => c.ta <= t).length / N;
+  const glow = clamp(0.1 + eaten * 0.5 + pulse, 0, 1.1);
+
+  // 행성 + 바깥 빛
+  const fadeIn = clamp(t / 0.9);
+  g.globalAlpha = fadeIn;
+  g.globalCompositeOperation = 'lighter';
+  const halo = g.createRadialGradient(CX, CY, PR * .7, CX, CY, PR * 1.9); halo.addColorStop(0, 'rgba(70,140,255,' + (0.25 * glow) + ')'); halo.addColorStop(1, 'rgba(70,140,255,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = fadeIn * (0.62 + 0.38 * Math.min(1, glow));
+  const pw = planet.width * sc; g.drawImage(planet, CX - pw / 2, CY - pw / 2, pw, pw);
+  g.globalAlpha = 1;
+
+  // 카드 위치 계산
+  const drawn = [];
+  const rush = Math.max(0, 1);
+  cards.forEach(c => {
+    const drift = 1 + 0.05 * Math.min(t, c.tl);
+    const bx = CX + Math.cos(c.a) * c.r * 1.45 * drift, by = CY + Math.sin(c.a) * c.r * 0.9 * drift;
+    const bobx = Math.sin(t * .8 + c.bob) * 10, boby = Math.cos(t * .7 + c.bob) * 12;
+    let x = bx + bobx, y = by + boby, s = c.s0 * drift, alpha = clamp((t - c.fin * 0.5) / 0.9), u = 0;
+    if (MODE === 'jump'){ x = bx + bobx * 2; y = by + boby * 2; alpha = clamp((t + 0.5) / 0.6) * 0.9; }
+    else if (t >= c.tl){
+      u = clamp((t - c.tl) / c.dur);
+      const e = Math.pow(u, 2.1);
+      const tx = CX + Math.cos(c.off) * c.offR * PR * 0.75, ty = CY + Math.sin(c.off) * c.offR * PR * 0.75;
+      const dx = tx - bx, dy = ty - by, len = Math.hypot(dx, dy) || 1;
+      const sw = Math.sin(Math.PI * e) * c.curve;
+      x = lerp(bx + bobx, tx, e) + (-dy / len) * sw; y = lerp(by + boby, ty, e) + (dx / len) * sw;
+      s = lerp(c.s0 * drift, 0.035, Math.pow(u, 1.25));
+      alpha *= 1 - clamp((u - 0.86) / 0.14);
+    }
+    if (alpha <= 0.01 || (t >= c.tl && u >= 1)) return;
+    drawn.push({ c, x, y, s, alpha, u });
+  });
+  drawn.sort((a, b) => a.s - b.s);
+  drawn.forEach(({ c, x, y, s, alpha, u }) => {
+    const sx = Math.cos(c.yaw + t * c.yawS) * 0.28 + 0.72 + (u > 0 ? 0.0 : 0);
+    const rot = c.roll + Math.sin(t * .6 + c.bob) * 0.06 + u * c.roll * 1.6;
+    const blur = clamp((s - 0.7) / 0.9) * 0.75;
+    // 날아갈 때 꼬리(속도감)
+    if (u > 0.12 && u < 0.97){
+      for (let k = 3; k >= 1; k--){ const uu = Math.max(0, u - k * 0.028), ee = Math.pow(uu, 2.1);
+        const bx2 = CX + Math.cos(c.a) * c.r * 1.45 * (1 + 0.05 * c.tl), by2 = CY + Math.sin(c.a) * c.r * 0.9 * (1 + 0.05 * c.tl);
+        const tx = CX + Math.cos(c.off) * c.offR * PR * 0.75, ty = CY + Math.sin(c.off) * c.offR * PR * 0.75;
+        const dx = tx - bx2, dy = ty - by2, len = Math.hypot(dx, dy) || 1, sw = Math.sin(Math.PI * ee) * c.curve;
+        const gx = lerp(bx2, tx, ee) + (-dy / len) * sw, gy = lerp(by2, ty, ee) + (dx / len) * sw, gs = lerp(c.s0 * (1 + 0.05 * c.tl), 0.035, Math.pow(uu, 1.25));
+        drawCard(c, gx, gy, gs, rot, sx, alpha * 0.14 / k * 2, blur + 0.2);
+      }
+    }
+    drawCard(c, x, y, s, rot, sx, alpha, blur);
+  });
+
+  // 카드가 행성에 닿을 때 번쩍임
+  g.globalCompositeOperation = 'lighter';
+  flashes.forEach(([c, dt]) => { const a = 1 - dt / 0.7;
+    const tx = CX + Math.cos(c.off) * c.offR * PR * 0.75, ty = CY + Math.sin(c.off) * c.offR * PR * 0.75, rad = 16 + dt * 95;
+    const f = g.createRadialGradient(tx, ty, 0, tx, ty, rad); f.addColorStop(0, 'rgba(235,245,255,' + (a * a) + ')'); f.addColorStop(0.25, 'rgba(150,195,255,' + (0.55 * a * a) + ')'); f.addColorStop(1, 'rgba(90,150,255,0)');
+    g.fillStyle = f; g.fillRect(tx - rad, ty - rad, rad * 2, rad * 2); });
+  g.globalCompositeOperation = 'source-over';
+
+  if (MODE === 'open'){
+    // 마지막 큰 빛 → 로고와 한 줄
+    const burst = Math.exp(-Math.pow((t - 6.9) / 0.55, 2));
+    if (burst > 0.01){ g.globalCompositeOperation = 'lighter'; const b = g.createRadialGradient(CX, CY, 0, CX, CY, 900); b.addColorStop(0, 'rgba(190,215,255,' + (0.55 * burst) + ')'); b.addColorStop(1, 'rgba(60,120,255,0)');
+      g.fillStyle = b; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    const la = ease(clamp((t - 7.0) / 0.7)), ta = ease(clamp((t - 7.5) / 0.6));
+    if (la > 0){ g.save(); g.globalAlpha = la; const lw = 560, lh = lw * logo.height / logo.width; g.drawImage(logo, CX - lw / 2, CY - lh / 2 - 36 + (1 - la) * 14, lw, lh); g.restore(); }
+    if (ta > 0){ g.save(); g.globalAlpha = ta; g.font = '700 54px ' + FONT; const body = '흩어진 기록, 한곳에', dw = g.measureText('.').width, bw = g.measureText(body).width, x0 = CX - (bw + dw) / 2, y0 = CY + 96 + (1 - ta) * 10;
+      g.fillStyle = '#fff'; g.fillText(body, x0, y0); g.fillStyle = '#0066cc'; g.fillText('.', x0 + bw, y0); g.restore(); }
+    // 시작·끝 검정
+    const fo = clamp((DUR - t) / 0.35); g.globalAlpha = 1 - fo; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    const fi = 1 - clamp(t / 0.5); if (fi > 0){ g.globalAlpha = fi; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  } else {
+    // 며칠 뒤: 차분하게 떠 있는 기록들 위에 한 줄
+    const sh = g.createRadialGradient(CX, CY, 100, CX, CY, 820); sh.addColorStop(0, 'rgba(2,4,10,.78)'); sh.addColorStop(1, 'rgba(2,4,10,0)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+    const ta = ease(clamp((t - 0.1) / 0.5)); g.save(); g.globalAlpha = ta; g.textAlign = 'center'; g.font = '700 104px ' + FONT; g.fillStyle = '#fff';
+    g.fillText('며칠 뒤,', CX, CY - 12); g.fillText('과제를 하다가', CX, CY + 118); g.restore();
+  }
+}
+window.setup = setup; window.frame = frame; window.DUR = DUR;
+</script>
