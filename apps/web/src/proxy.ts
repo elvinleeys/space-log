@@ -3,7 +3,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createProxyClient } from '@/shared/api/supabase/server';
 
-const PUBLIC_PATHS = [/^\/login(\/|$)/, /^\/reset-password(\/|$)/, /^\/auth\//];
+const PUBLIC_PATHS = [
+  /^\/login(\/|$)/,
+  /^\/reset-password(\/|$)/,
+  /^\/auth\//,
+  /^\/landing(\/|$)/,
+];
 
 export async function proxy(request: NextRequest) {
   const applyCookies: Array<(response: NextResponse) => void> = [];
@@ -16,17 +21,21 @@ export async function proxy(request: NextRequest) {
   let response: NextResponse;
   if (!data.user && !PUBLIC_PATHS.some((re) => re.test(pathname))) {
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.search = '';
     // 세션 쿠키는 있는데 사용자를 못 찾으면 오래 써서 만료된 것 (A4 안내)
-    if (
-      request.cookies
-        .getAll()
-        .some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name))
-    )
-      url.searchParams.set('reason', 'expired');
-    if (pathname !== '/') url.searchParams.set('next', pathname + search);
-    response = NextResponse.redirect(url);
+    const expired = request.cookies
+      .getAll()
+      .some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
+    if (pathname === '/' && !expired && !search) {
+      // 처음 온 사람(로그인한 적 없음)에게는 첫 주소에서 랜딩을 보여 준다. 주소는 '/' 그대로 둔다
+      url.pathname = '/landing';
+      response = NextResponse.rewrite(url);
+    } else {
+      url.pathname = '/login';
+      url.search = '';
+      if (expired) url.searchParams.set('reason', 'expired');
+      if (pathname !== '/') url.searchParams.set('next', pathname + search);
+      response = NextResponse.redirect(url);
+    }
   } else {
     // 갱신된 쿠키가 반영된 요청으로 다음 단계에 넘긴다
     response = NextResponse.next({ request });

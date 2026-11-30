@@ -20,6 +20,7 @@
 | [09](screens/09-link.md) | 연결 · 모아보기 (보류) | 웹 | 웹 | P1 | R9 |
 | [10](screens/10-blackhole.md) | 블랙홀 (숨김) | 웹 | 웹 | P1 | R8, R10 |
 | [11](screens/11-settings.md) | 설정 · 계정 | 웹 | 웹 | P0 | R7, R10 |
+| [12](screens/12-landing.md) | 랜딩 페이지 | 웹 | 웹 | P0 | - |
 
 ## 화면정의서에만 있는 기능
 
