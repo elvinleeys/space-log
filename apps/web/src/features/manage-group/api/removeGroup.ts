@@ -3,7 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { setRecordVectorsGroup } from '@/shared/api/qdrant';
 import { removeRecords } from '@/shared/api/removeRecords';
-import { createSessionClient } from '@/shared/api/supabase/server';
+import {
+  createAdminClient,
+  createSessionClient,
+} from '@/shared/api/supabase/server';
 import type { GroupResult } from './updateGroup';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -70,6 +73,18 @@ export async function removeGroup(
     }
   } else if (ids.length) {
     return { ok: false, message: '기록을 옮길지 함께 지울지 골라 주세요' };
+  }
+
+  // AI가 지운(30일 보관) 기록은 RLS로 보이지 않아 위에서 빠졌다. 외래 키에 걸리지 않게 '분류 안 된 기록'으로 옮긴다.
+  // 본인 그룹임은 위 세션 조회(groups)로 확인했으므로 이 그룹 id만 비밀키로 다룬다
+  const home = groups.find((g) => g.is_default);
+  if (home) {
+    const kept = await createAdminClient()
+      .from('information_record')
+      .update({ group_id: home.group_id })
+      .eq('group_id', groupId)
+      .not('trashed_at', 'is', null);
+    if (kept.error) return fail('보관 중인 기록 옮기기', kept.error);
   }
 
   const removed = await supabase

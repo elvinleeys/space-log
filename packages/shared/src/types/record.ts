@@ -158,6 +158,8 @@ export interface InformationRecord {
   collected_from: CollectedFrom;
   embedding_model: string | null;
   created_at: string;
+  /** AI(MCP)가 지운 시각. 있으면 화면·검색·챗봇에서 숨기고 30일 뒤 지운다 */
+  trashed_at: string | null;
 }
 
 /** 기록에 붙은 파일 1개 (기록 1개에 0~10개) */

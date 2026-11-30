@@ -120,6 +120,30 @@ class SupabaseStore:
         )
         return [row["record_id"] for row in rows]
 
+    def list_trashed(self, older_than_days: int, limit: int) -> list[str]:
+        cutoff = (datetime.now(UTC) - timedelta(days=older_than_days)).isoformat()
+        rows = (
+            self.client.table("information_record")
+            .select("record_id")
+            .lt("trashed_at", cutoff)
+            .order("trashed_at")
+            .limit(limit)
+            .execute()
+            .data
+        )
+        return [row["record_id"] for row in rows]
+
+    def mark_deleting(self, record_id: str) -> None:
+        (
+            self.client.table("information_record")
+            .update({"status": "deleting"})
+            .eq("record_id", record_id)
+            .execute()
+        )
+
+    def delete_record(self, record_id: str) -> None:
+        self.client.table("information_record").delete().eq("record_id", record_id).execute()
+
     def save_source_text(self, record_id: str, text: str) -> None:
         self.client.table("record_source_text").upsert(
             {"record_id": record_id, "content": text}
