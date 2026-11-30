@@ -28,6 +28,18 @@ export function clearTokens() {
   rmSync(file(), { force: true });
 }
 
+let onExpired = () => {};
+/** 서버가 로그인을 더는 받아 주지 않아 로그아웃됐을 때 부를 함수 (화면을 로그인 안내로 바꾸는 데 쓴다) */
+export function onSessionExpired(listener: () => void) {
+  onExpired = listener;
+}
+
+/** 서버가 로그인을 거절했다 (웹에서 로그아웃함, refresh token 만료 등). 토큰을 지우고 알린다 */
+export function expireSession() {
+  clearTokens();
+  onExpired();
+}
+
 const REFRESH_BEFORE_SECONDS = 60;
 let refreshing: Promise<string | null> | null = null;
 
@@ -44,7 +56,7 @@ export function accessToken(): Promise<string | null> {
   refreshing ??= refreshTokens(tokens.refreshToken)
     .then((next) => {
       if (next) saveTokens(next);
-      else clearTokens();
+      else expireSession();
       return next?.accessToken ?? null;
     })
     .finally(() => (refreshing = null));

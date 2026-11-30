@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const accessToken = vi.fn<() => Promise<string | null>>();
-vi.mock('../auth/token-store', () => ({ accessToken }));
+const expireSession = vi.fn();
+vi.mock('../auth/token-store', () => ({ accessToken, expireSession }));
 const fetchTranscript = vi.fn<(url: string) => Promise<string | null>>();
 vi.mock('./transcript', () => ({ fetchTranscript }));
 
@@ -68,6 +69,16 @@ describe('그룹·기록 상태 (main)', () => {
     expect(String(fetchMock.mock.calls[0][0])).toBe(
       `${WEB_URL}/api/records/r1`,
     );
+  });
+
+  it('서버가 로그인을 거절하면(401) 로그아웃 처리한다', async () => {
+    accessToken.mockResolvedValue('token');
+    stub(
+      { error: { code: 'UNAUTHORIZED', message: '로그인이 필요해요' } },
+      401,
+    );
+    await expect(listGroups()).rejects.toThrow('로그인이 필요해요');
+    expect(expireSession).toHaveBeenCalledTimes(1);
   });
 
   it('그룹을 만들고, 실패하면 서버 메시지를 error로 돌려준다', async () => {

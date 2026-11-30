@@ -16,7 +16,7 @@ vi.mock('electron', () => ({
 const refreshTokens = vi.fn<(refreshToken: string) => Promise<Tokens | null>>();
 vi.mock('./web', () => ({ refreshTokens }));
 
-const { accessToken, clearTokens, loadTokens, saveTokens } =
+const { accessToken, clearTokens, loadTokens, onSessionExpired, saveTokens } =
   await import('./token-store');
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -61,8 +61,12 @@ describe('accessToken', () => {
   it('갱신할 수 없으면(401) 로그아웃된다', async () => {
     saveTokens({ accessToken: 'a', refreshToken: 'r', expiresAt: now() - 1 });
     refreshTokens.mockResolvedValue(null);
+    const expired = vi.fn();
+    onSessionExpired(expired);
     expect(await accessToken()).toBeNull();
     expect(loadTokens()).toBeNull();
+    // 화면이 로그인 안내로 바뀌도록 알린다
+    expect(expired).toHaveBeenCalledTimes(1);
   });
 
   it('네트워크 오류면 토큰을 지우지 않는다', async () => {
