@@ -27,6 +27,8 @@ const row = {
 const state = {
   authed: true,
   off: [] as { group_id: string; name: string }[],
+  /** 꺼지지 않은 그룹 (의도 판단·AI 추천) */
+  groups: [] as { group_id: string; name: string; is_default: boolean }[],
   found: [REC] as string[],
   records: [row] as (typeof row)[],
   inserts: [] as { table: string; v: Record<string, unknown> }[],
@@ -35,6 +37,10 @@ const state = {
   history: [] as { role: string; content: string; sources: string[] }[],
   embedded: '',
   prompt: '',
+  /** 기록 하나 분석: 대상 기록 (분석 칸) */
+  analysisRow: null as Record<string, unknown> | null,
+  started: 0,
+  recommended: [] as string[],
 };
 
 // supabase-js 체이닝 흉내: 테이블마다 끝 메서드가 돌려줄 값을 고른다
@@ -42,8 +48,11 @@ function from(table: string) {
   let inserting: Record<string, unknown> | null = null;
   const q: Record<string, unknown> = {};
   const self = () => q;
+  q.select = (cols: string) => {
+    q.cols = cols;
+    return q;
+  };
   for (const m of [
-    'select',
     'eq',
     'neq',
     'in',
@@ -52,6 +61,8 @@ function from(table: string) {
     'gte',
     'lt',
     'update',
+    'not',
+    'ilike',
   ])
     q[m] = self;
   q.insert = (v: Record<string, unknown>) => {
@@ -59,12 +70,38 @@ function from(table: string) {
     state.inserts.push({ table, v });
     return q;
   };
+  // 기록 하나 분석: 분석 결과 기다리기는 바로 done, 그 밖은 대상 기록
+  q.maybeSingle = async () =>
+    q.cols === 'analysis_status, summary, summary_detail'
+      ? {
+          data: {
+            analysis_status: 'done',
+            summary: '핵심',
+            summary_detail: {
+              one_line: '핵심',
+              key_points: ['가', '나', '다'],
+            },
+          },
+          error: null,
+        }
+      : { data: state.analysisRow, error: null };
   q.single = async () =>
     table === 'chat_conversation'
       ? { data: { conversation_id: CONV }, error: null }
       : { data: { message_id: 'm1' }, error: null };
   q.returns = async () => {
-    if (table === 'record_group') return { data: state.off, error: null };
+    if (table === 'record_group')
+      return {
+        data: [
+          ...state.groups.map((g) => ({ ...g, ai_search_excluded: false })),
+          ...state.off.map((g) => ({
+            ...g,
+            is_default: false,
+            ai_search_excluded: true,
+          })),
+        ],
+        error: null,
+      };
     if (table === 'information_record')
       return { data: state.records, error: null };
     if (table === 'chat_message') return { data: state.history, error: null };
@@ -93,6 +130,24 @@ vi.mock('@/shared/api/qdrant', () => ({
     return state.found;
   },
 }));
+vi.mock('@/shared/api/startAnalysis', () => ({
+  AI_OFF_MESSAGE: 'AI 꺼짐',
+  ANALYSIS_COLS: 'cols',
+  startAnalysis: async () => {
+    state.started += 1;
+    return { ok: true };
+  },
+}));
+vi.mock('@/shared/api/worker', () => ({
+  recommendGroup: async (id: string) => {
+    state.recommended.push(id);
+    return 'g-plan';
+  },
+}));
+vi.mock('@/app/api/chat/_lib/analyzePlan', async (orig) => ({
+  ...(await orig<object>()),
+  ANALYZE_POLL_MS: 1,
+}));
 vi.mock('@/shared/api/ai/stream', () => ({
   streamAnswer: async function* (_system: string, user: string) {
     state.aiCalls += 1;
@@ -120,6 +175,7 @@ const textOf = (events: ChatStreamEvent[]) =>
 beforeEach(() => {
   state.authed = true;
   state.off = [];
+  state.groups = [];
   state.found = [REC];
   state.records = [row];
   state.inserts = [];
@@ -127,6 +183,9 @@ beforeEach(() => {
   state.history = [];
   state.embedded = '';
   state.prompt = '';
+  state.analysisRow = null;
+  state.started = 0;
+  state.recommended = [];
 });
 
 describe('POST /api/chat', () => {
@@ -145,6 +204,7 @@ describe('POST /api/chat', () => {
       type: 'done',
       message_id: 'm1',
       action: null,
+      report: null,
     });
     const msgs = state.inserts.filter((i) => i.table === 'chat_message');
     expect(msgs.map((m) => m.v.role)).toEqual(['user', 'assistant']);
@@ -183,12 +243,9 @@ describe('POST /api/chat', () => {
     expect(textOf((await ask('온보딩 이야기')).events)).toContain('거기까지는');
   });
 
-  it('기간 정리는 그 기간 기록으로 AI가 답한다', async () => {
+  it('기간 정리는 보고서로 AI가 답하고 출처 카드는 없다 (시안)', async () => {
     const { events } = await ask('이번 주 기록 정리해줘');
-    expect(events[0]).toMatchObject({
-      type: 'meta',
-      sources: [{ record_id: REC }],
-    });
+    expect(events[0]).toMatchObject({ type: 'meta', sources: [] });
     expect(state.aiCalls).toBe(1);
   });
 
@@ -222,6 +279,77 @@ describe('POST /api/chat', () => {
     const { events } = await ask('이전 대화 내용 중 이것을 분석해줘');
     expect(state.embedded).toBe('이전 대화 내용 중 이것을 분석해줘');
     expect(textOf(events)).toContain('거기까지는');
+    expect(state.aiCalls).toBe(0);
+  });
+
+  it('묶음 분석: 서버가 센 보고서 + AI 요약, 보고서를 done과 메시지에 남긴다', async () => {
+    state.groups = [
+      { group_id: 'g-plan', name: '제품 기획', is_default: false },
+    ];
+    const { events } = await ask('이번 주 기록 분석해줘');
+    expect(state.prompt).toContain('센 결과:');
+    const done = events.at(-1);
+    expect(done).toMatchObject({
+      type: 'done',
+      report: {
+        title: '이번 주 기록 정리',
+        overview: [
+          '이번 주에 넣은 기록 1개, 그룹 1곳',
+          '가장 많이 넣은 그룹은 ‘제품 기획’(1개)이에요',
+          '메모를 남긴 기록 0개, 메모가 없는 기록 1개',
+        ],
+        key: '‘온보딩 메모’ 기록이에요.',
+      },
+    });
+    const msg = state.inserts.filter((i) => i.table === 'chat_message')[1];
+    expect(msg.v.report).toMatchObject({ title: '이번 주 기록 정리' });
+  });
+
+  it('꺼진 그룹 보고서는 설정 안내', async () => {
+    state.off = [{ group_id: 'g-off', name: '비밀' }];
+    const { events } = await ask('비밀 그룹 정리해줘');
+    expect(textOf(events)).toContain('챗봇이 읽지 않는 그룹');
+    expect(events.at(-1)).toMatchObject({ action: 'settings' });
+    expect(state.aiCalls).toBe(0);
+  });
+
+  it('분류 안 된 기록 정리해줘: 남은 추천은 바로, 없으면 가공 서버, 가공 전은 다음에', async () => {
+    state.groups = [
+      { group_id: 'g-home', name: '분류 안 된 기록', is_default: true },
+      { group_id: 'g-plan', name: '제품 기획', is_default: false },
+    ];
+    state.records = [
+      { ...row, record_id: 'r1', suggested_group_id: 'g-plan' },
+      { ...row, record_id: 'r2', title: '검색 회의', suggested_group_id: null },
+      { ...row, record_id: 'r3', title: '정리 중 메모', status: 'processing' },
+    ] as unknown as (typeof row)[];
+    const { events } = await ask('분류 안 된 기록 정리해줘');
+    const t = textOf(events);
+    expect(t).toContain('· ‘온보딩 메모’ → 제품 기획');
+    expect(t).toContain('· ‘검색 회의’ → 제품 기획');
+    expect(t).toContain('· ‘정리 중 메모’ → 정리 중이라 다음에 추천할게요');
+    expect(state.recommended).toEqual(['r2']);
+    expect(events.at(-1)).toMatchObject({ action: 'unsorted' });
+    expect(state.aiCalls).toBe(0);
+  });
+
+  it('기록 하나 분석: 메모는 거절, 분석할 수 있으면 시작하고 결과를 기다려 답한다', async () => {
+    state.analysisRow = {
+      record_id: REC,
+      record_type: 'memo',
+      title: '온보딩 메모',
+      analysis_status: 'none',
+      record_group: { ai_search_excluded: false },
+    };
+    let t = textOf((await ask('‘온보딩 메모’ 분석해줘')).events);
+    expect(t).toContain('AI 분석을 하지 않아요');
+    expect(state.started).toBe(0);
+
+    state.analysisRow = { ...state.analysisRow, record_type: 'url' };
+    t = textOf((await ask('‘온보딩 메모’ 분석해줘')).events);
+    expect(state.started).toBe(1);
+    expect(t).toContain('‘온보딩 메모’ 기록을 분석하고 있어요.');
+    expect(t).toContain('핵심\n· 가\n· 나\n· 다');
     expect(state.aiCalls).toBe(0);
   });
 

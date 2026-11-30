@@ -3,6 +3,7 @@ import type { ChatAction } from '@space-log/shared';
 /** 바로가기마다 길잡이가 찾아갈 버튼 (`data-guide` 값). 설정은 챗봇 안이라 날지 않는다 */
 export const GUIDE_TARGET: Record<ChatAction, string | null> = {
   add: 'add',
+  unsorted: null,
   search: 'search',
   week: 'period',
   all: 'period',

@@ -176,7 +176,18 @@ export function HomeActions({
     if (action === 'add') open({ step: 'pick', files: [], text: '' });
     else if (action === 'search')
       window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
-    else if (action === 'space') {
+    else if (action === 'unsorted') {
+      // List '분류 안 된 기록' 그룹 → 빠른 분류 카드에서 옮긴다
+      const home = groups.find((g) => g.is_default);
+      rememberView('list');
+      update({
+        view: 'list',
+        group: home?.group_id ?? null,
+        period: 'all',
+        from: null,
+        to: null,
+      });
+    } else if (action === 'space') {
       rememberView('space');
       update({ view: 'space' });
     } else update({ period: action, from: null, to: null });

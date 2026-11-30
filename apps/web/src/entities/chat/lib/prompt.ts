@@ -1,3 +1,6 @@
+import type { ChatReport } from '@space-log/shared';
+import { NEXT_HEAD } from './report';
+
 /** 답 재료로 쓰는 기록 한 개 (내 기록 안에서만 답한다, F9) */
 export interface ChatMaterial {
   title: string;
@@ -41,13 +44,14 @@ const materialText = (m: ChatMaterial, i: number) =>
 
 /**
  * AI에 보낼 사용자 글: 이전 대화 몇 개 + 기록 재료 + 질문.
- * periodLabel이 있으면 그 기간에 넣은 기록을 그룹별 흐름으로 정리하게 한다
+ * report가 있으면 묶음 분석: 서버가 센 숫자를 함께 주고, 요약과 '다음에 해 볼 것'을 쓰게 한다 (2026-11-30 결정)
  */
 export function buildUserPrompt(opts: {
   question: string;
   materials: ChatMaterial[];
   history: { role: 'user' | 'assistant'; content: string }[];
   periodLabel?: string;
+  report?: ChatReport;
 }): string {
   const history = opts.history
     .slice(-HISTORY_TURNS)
@@ -56,11 +60,19 @@ export function buildUserPrompt(opts: {
         `${h.role === 'user' ? '사용자' : '우주먼지'}: ${cut(h.content, 500)}`,
     )
     .join('\n');
-  const task = opts.periodLabel
-    ? `${opts.periodLabel}에 넣은 기록 ${opts.materials.length}개를 그룹별 흐름이 보이게 정리해 줘.`
-    : history
-      ? '아래 기록과 이전 대화만 근거로 질문에 답해 줘.'
-      : '아래 기록만 근거로 질문에 답해 줘.';
+  const task = opts.report
+    ? [
+        `${opts.periodLabel}에 넣은 기록 ${opts.materials.length}개를 정리해 줘. 숫자는 아래 '센 결과'를 그대로 쓴다.`,
+        `형식: 첫 줄 핵심 한 문장(가장 많이 넣은 그룹 중심으로 몇 개를 모았고 몇 개에 메모를 남겼는지, 예: 이번 주는 ‘제품 기획’ 중심으로 기록 35개를 모았고, 그중 10개에 생각을 남겼어요.)`,
+        `그 아래 '· ' 요약 3개: 눈여겨볼 기록 3개를 골라 각각 '‘기록 제목’ — 그 기록의 핵심 한 줄'로 40자 안팎. 숫자는 되풀이하지 않는다`,
+        `마지막에 '${NEXT_HEAD}:' 한 줄과 그 아래 '· '로 시작하는 제안 2~3개 (기록에 맞는 다음 행동: 메모 남기기, AI 분석, 그룹 정리 등, 한 줄씩)`,
+        `센 결과:\n${[...opts.report.overview, ...opts.report.words.map((w) => `자주 나온 낱말 ${w.word} ${w.count}번`)].map((l) => `- ${l}`).join('\n')}`,
+      ].join('\n')
+    : opts.periodLabel
+      ? `${opts.periodLabel}에 넣은 기록 ${opts.materials.length}개를 그룹별 흐름이 보이게 정리해 줘.`
+      : history
+        ? '아래 기록과 이전 대화만 근거로 질문에 답해 줘.'
+        : '아래 기록만 근거로 질문에 답해 줘.';
   return [
     history && `이전 대화:\n${history}`,
     `기록:\n${opts.materials.map(materialText).join('\n\n')}`,
