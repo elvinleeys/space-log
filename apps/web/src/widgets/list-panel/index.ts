@@ -1,1 +1,1 @@
-export { ListPanel } from './ui/ListPanel';
+export { ListPanel, type PanelAccount } from './ui/ListPanel';

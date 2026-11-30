@@ -10,9 +10,11 @@ import {
   Settings,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { GroupDot, PlanetThumb, type GroupSummary } from '@/entities/group';
+import { AiConnectRow } from '@/features/connect-ai';
+import { GoogleLinkRow, type GoogleLinkState } from '@/features/link-google';
 import { LogoutButton } from '@/features/logout';
 import {
   GroupMenu,
@@ -34,6 +36,20 @@ const FLY_TIPS = [
   ['E', '가까운 그룹에 착륙'],
 ] as const;
 
+/** 목록 창의 이름과 계정 영역에 쓰는 정보 */
+export interface PanelAccount {
+  name: string;
+  email: string;
+  google: GoogleLinkState;
+}
+
+// Google 창에서 돌아왔을 때 주소에 붙어 오는 결과 (?google=)
+const GOOGLE_TOAST: Record<string, string> = {
+  linked: 'Google 계정을 연동했어요',
+  failed: 'Google 연동에 실패했어요',
+  exists: '이미 다른 Spacelog 계정에서 쓰는 Google 계정이에요',
+};
+
 const iconBtn =
   'grid size-9 flex-none place-items-center rounded-full transition-transform duration-200 ease-press hover:bg-hover active:scale-95';
 
@@ -42,7 +58,7 @@ const iconBtn =
  * 1100px 이상은 왼쪽에 떠 있고 접으면 62px 세로 줄, 1100px 미만은 상단바에서 여는 사이드바 (화면정의서 F-25)
  */
 export function ListPanel({
-  userName,
+  account,
   groups,
   total,
   noRecords,
@@ -53,7 +69,7 @@ export function ListPanel({
   drawerOpen,
   onDrawerClose,
 }: {
-  userName: string;
+  account: PanelAccount;
   groups: GroupSummary[];
   /** 지금 기간 안의 전체 기록 수 */
   total: number;
@@ -86,6 +102,22 @@ export function ListPanel({
   const navRef = useRef<HTMLElement>(null);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
+  // 설정 버튼으로 펼치는 계정 영역 (screens/11-settings.md)
+  const [accountOpen, setAccountOpen] = useState(false);
+  const googleResult = params.get('google');
+  useEffect(() => {
+    if (!googleResult) return;
+    const message = GOOGLE_TOAST[googleResult];
+    if (message) {
+      setToast(message);
+      setAccountOpen(true);
+    }
+    // 새로 고쳐도 토스트가 다시 뜨지 않게 주소에서 지운다
+    const next = new URLSearchParams(window.location.search);
+    next.delete('google');
+    const qs = next.toString();
+    router.replace(qs ? `/?${qs}` : '/');
+  }, [googleResult, router]);
   const shown = noRecords ? groups.filter((g) => !g.is_default) : groups;
   const selected = params.get('group');
   // 검색 중이면 숫자 대신 'n개 일치' (screens/03-space.md)
@@ -215,19 +247,47 @@ export function ListPanel({
         </div>
         <div className="flex items-center gap-2 pb-1 pl-2">
           <span className="min-w-0 flex-1 truncate text-caption">
-            {userName}
+            {account.name}
           </span>
           <LogoutButton />
           <button
             type="button"
-            disabled
             aria-label="설정"
-            title="설정은 준비 중이에요"
-            className="grid size-8 flex-none place-items-center rounded-full border border-card-line disabled:opacity-50"
+            title="설정"
+            aria-expanded={accountOpen}
+            onClick={() => setAccountOpen((v) => !v)}
+            className={`grid size-8 flex-none place-items-center rounded-full border border-card-line transition-transform duration-200 ease-press active:scale-95 ${accountOpen ? 'bg-secondary' : 'hover:bg-hover'}`}
           >
             <Settings aria-hidden="true" className="size-3.5" />
           </button>
         </div>
+        {accountOpen && (
+          <section
+            aria-label="계정"
+            className="flex flex-none flex-col gap-3 rounded-[14px] border border-card-line p-3"
+          >
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate font-semibold">{account.name}</span>
+              <span
+                title={account.email}
+                className="truncate text-caption text-fg-muted"
+              >
+                {account.email}
+              </span>
+            </div>
+            {account.google !== 'hidden' && (
+              <>
+                <div className="h-px bg-line" />
+                <GoogleLinkRow
+                  linked={account.google === 'linked'}
+                  onToast={setToast}
+                />
+              </>
+            )}
+            <div className="h-px bg-line" />
+            <AiConnectRow />
+          </section>
+        )}
         <ViewSwitch view={view} />
         <div className="my-1 h-px bg-line" />
 
