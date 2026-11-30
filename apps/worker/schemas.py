@@ -7,6 +7,8 @@ from pydantic import BaseModel
 
 class ProcessRequest(BaseModel):
     record_id: UUID
+    # 수집앱이 받아 보낸 영상 자막. 저장하지 않고 이번 가공에만 쓴다
+    transcript: str | None = None
 
 
 class ProcessAccepted(BaseModel):

@@ -201,6 +201,28 @@ def test_짧은_메모는_그대로_조각이_된다(store, index):
     assert [c.text for c in index.saved["r1"]] == ["안녕"]
 
 
+def test_수집앱이_보낸_자막이_있으면_유튜브에_가지_않고_그_글을_쓴다(store, index, monkeypatch):
+    def must_not_call(url):
+        raise AssertionError("유튜브를 부르면 안 됨")
+
+    monkeypatch.setattr(pipeline, "fetch_transcript", must_not_call)
+    store.add(record(record_type="video", source_url="https://youtu.be/abc"))
+    process_record("r1", store, index, "수집앱이 받은 자막")
+    assert [c.text for c in index.saved["r1"]] == ["수집앱이 받은 자막"]
+    assert store.records["r1"].status == "done"
+
+
+def test_자막은_영상_기록에만_쓰고_비어_있으면_전처럼_가져온다(store, index, monkeypatch):
+    monkeypatch.setattr(pipeline, "fetch_transcript", lambda url: "서버가 받은 자막")
+    store.add(record(record_type="video", source_url="https://youtu.be/abc"))
+    process_record("r1", store, index, "  ")
+    assert [c.text for c in index.saved["r1"]] == ["서버가 받은 자막"]
+
+    store.add(record(record_id="r2", record_type="memo", information_content="메모 글"))
+    process_record("r2", store, index, "엉뚱한 자막")
+    assert [c.text for c in index.saved["r2"]] == ["메모 글"]
+
+
 def test_영상에서_얻은_글은_조각이_된다(store, index, monkeypatch):
     monkeypatch.setattr(pipeline, "fetch_transcript", lambda url: "영상 자막 글")
     store.add(record(record_type="video", source_url="https://youtu.be/abc"))

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  TRANSCRIPT_MAX,
   defaultTitle,
   fileBaseName,
   fileExtension,
@@ -60,6 +61,29 @@ describe('validateCreateRecordRequest · 파일 없는 기록', () => {
         source_url: 'https://youtu.be/x',
       }),
     ).toMatchObject({ ok: true });
+  });
+
+  it('자막은 영상 링크에서만 받고, 너무 길면 앞부분만 쓴다', () => {
+    const video = {
+      ...base,
+      record_type: 'video',
+      source_url: 'https://youtu.be/abc',
+    };
+    const ok = validateCreateRecordRequest({ ...video, transcript: ' 자막 ' });
+    expect(ok.ok && ok.value.transcript).toBe('자막');
+
+    const long = validateCreateRecordRequest({
+      ...video,
+      transcript: '가'.repeat(TRANSCRIPT_MAX + 10),
+    });
+    expect(long.ok && long.value.transcript?.length).toBe(TRANSCRIPT_MAX);
+
+    const url = validateCreateRecordRequest({
+      ...video,
+      record_type: 'url',
+      transcript: '자막',
+    });
+    expect(url.ok && 'transcript' in url.value).toBe(false);
   });
 
   it('형식·수집 경로가 목록에 없거나 본문이 없으면 INVALID_INPUT', () => {

@@ -80,7 +80,8 @@ export async function POST(request: Request) {
   if (insertError) return internalError('기록 생성', insertError);
 
   if (!hasFile) {
-    requestProcessing(recordId);
+    // 자막(영상 링크)은 DB에 넣지 않고 가공 서버에만 넘긴다
+    requestProcessing(recordId, req.transcript);
     return Response.json(
       { record, files: [], uploads: [] } satisfies CreateRecordResponse,
       { status: 201 },

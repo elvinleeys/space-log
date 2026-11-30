@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const accessToken = vi.fn<() => Promise<string | null>>();
 vi.mock('../auth/token-store', () => ({ accessToken }));
+const fetchTranscript = vi.fn<(url: string) => Promise<string | null>>();
+vi.mock('./transcript', () => ({ fetchTranscript }));
 
 const { createGroup, getRecordStatus, listGroups, saveRecord } =
   await import('.');
@@ -97,5 +99,50 @@ describe('그룹·기록 상태 (main)', () => {
     const fetchMock = stub({});
     await expect(listGroups()).rejects.toThrow('로그인이 필요해요');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('영상 링크 자막 (main)', () => {
+  const video = {
+    record_type: 'video' as const,
+    collected_from: 'desktop' as const,
+    source_url: 'https://youtu.be/abc',
+  };
+  const stubCreate = () => {
+    const fetchMock = vi.fn(async (_url: string | URL, _init: RequestInit) =>
+      Response.json(
+        { record: { record_id: 'r1' }, files: [], uploads: [] },
+        { status: 201 },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  it('받은 자막을 기록 생성 요청에 실어 보낸다', async () => {
+    accessToken.mockResolvedValue('token');
+    fetchTranscript.mockResolvedValue('자막 글');
+    const fetchMock = stubCreate();
+    await saveRecord(video, []);
+    expect(fetchTranscript).toHaveBeenCalledWith('https://youtu.be/abc');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({
+      ...video,
+      transcript: '자막 글',
+    });
+  });
+
+  it('자막을 못 받아도 저장은 하고, 영상이 아니면 자막을 찾지 않는다', async () => {
+    accessToken.mockResolvedValue('token');
+    fetchTranscript.mockReset().mockResolvedValue(null);
+    const fetchMock = stubCreate();
+    expect(await saveRecord(video, [])).toEqual({ recordId: 'r1' });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual(
+      video,
+    );
+
+    fetchTranscript.mockClear();
+    stubCreate();
+    await saveRecord(memo, []);
+    expect(fetchTranscript).not.toHaveBeenCalled();
   });
 });

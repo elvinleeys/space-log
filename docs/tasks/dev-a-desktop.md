@@ -24,6 +24,7 @@
 - [x] A11. 실제 서버 연결: 가짜 응답(`shared/api/mock.ts`)을 지우고 실제 구현(`shared/api/real.ts`)으로 교체
   - 경로: 화면 → IPC → `src/main/collect` → 웹 API (토큰은 `accessToken()`). 저장은 `collectRecord`, 그룹 목록 `GET /api/groups`, 그룹 만들기 `POST /api/groups`, 기록 상태 `GET /api/records/{id}`
   - 그룹 색은 서버가 이름(`blue` 등)으로 주고, 화면에서 색상 코드로 바꿔 칠한다 (`entities/group`의 `GROUP_HEX`)
+  - 영상 링크는 main이 유튜브 자막을 받아 기록 생성 요청에 함께 보낸다 (`src/main/collect/transcript.ts`, 8초 제한, 못 받으면 그냥 저장)
   - 남은 것: 저장 창 AI 추천 미리 선택 (`suggested_group_id`, f03 2순위)
 
 ## 다른 담당과 맞물리는 곳
