@@ -19,12 +19,13 @@ const midnight = new Date();
 midnight.setHours(0, 0, 0, 0);
 const norm = (t) => t.replace(/\r/g, '').trim();
 
-// Claude Code는 cwd의 영문·숫자 외 문자를 '-'로 바꾼 폴더에 세션 기록을 둔다
+// Claude Code는 cwd의 영문·숫자 외 문자를 '-'로 바꾼 폴더에 세션 기록을 둔다.
+// macOS는 한글 폴더 이름을 자모로 나눠(NFD) 돌려주므로 합친 형태(NFC)로 바꿔 글자 수를 맞춘다
 const dir = path.join(
   os.homedir(),
   '.claude',
   'projects',
-  process.cwd().replace(/[^A-Za-z0-9]/g, '-'),
+  process.cwd().normalize('NFC').replace(/[^A-Za-z0-9]/g, '-'),
 );
 if (!fs.existsSync(dir)) {
   console.error(`대화 기록 폴더 없음: ${dir}`);
