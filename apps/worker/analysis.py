@@ -113,6 +113,15 @@ def read_sources(
     record: Record, store: RecordStore
 ) -> list[tuple[RecordFile | None, str]]:
     """글자를 다시 읽는다. 뽑은 글자는 저장하지 않으므로 분석할 때마다 원본에서 뽑는다."""
+    if record.record_type == "video":
+        # 수집앱이 넘긴 자막을 남겨 두었으면 그것을 쓴다 (배포 서버는 유튜브에서 다시 받지 못한다)
+        try:
+            kept = store.get_source_text(record.record_id)
+        except Exception:
+            logger.exception("record %s: 남겨 둔 자막 읽기 실패", record.record_id)
+            kept = None
+        if kept:
+            return [(None, kept)]
     if record.record_type not in pipeline.FILE_RECORD_TYPES:
         return pipeline.extract_sources(record, [], store)
     files = store.list_files(record.record_id)

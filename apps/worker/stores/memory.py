@@ -17,6 +17,8 @@ class MemoryStore:
         # 사용자마다 그룹 목록, 기록마다 AI 추천 그룹
         self.groups: dict[str, list[Group]] = {}
         self.suggested: dict[str, str] = {}
+        # 기록마다 남겨 둔 원문 (수집앱이 넘긴 영상 자막)
+        self.source_texts: dict[str, str] = {}
         # 기록마다 저장된 AI 정리글과 분석 상태
         self.analyses: dict[str, dict] = {}
         self.analysis_status: dict[str, str] = {}
@@ -68,6 +70,12 @@ class MemoryStore:
         if record is None or record.status == "deleting":
             return
         self.suggested[record_id] = group_id
+
+    def save_source_text(self, record_id: str, text: str) -> None:
+        self.source_texts[record_id] = text
+
+    def get_source_text(self, record_id: str) -> str | None:
+        return self.source_texts.get(record_id)
 
     def save_analysis(
         self,

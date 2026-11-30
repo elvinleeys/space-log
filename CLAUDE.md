@@ -41,7 +41,7 @@ npm workspaces 모노레포. workspaces는 ["apps/desktop", "apps/web", "package
 # 데이터 원칙
 - Supabase DB가 기준 데이터. Qdrant는 DB와 Storage로 다시 만들 수 있는 검색 색인
 - 출처 링크(source_url)가 있는 파일은 가공 성공(done) 후 Storage 원본을 지우고 출처 링크로 본다. 출처 링크가 없는 파일(내 컴퓨터에서 올린 파일, 화면 캡처)은 원본을 유지한다. 가공에 실패한 파일은 지우지 않는다
-- URL·영상 링크의 원문 글은 저장하지 않는다 (원문 링크만 저장)
+- URL·영상 링크의 원문 글은 저장하지 않는다 (원문 링크만 저장). 예외: 수집앱이 넘긴 영상 자막은 AI 분석·추천용으로 record_source_text에 60,000자까지 남긴다 (배포 서버가 유튜브에서 다시 받지 못한다, docs/decisions.md 2026-11-30)
 - 지원 파일: csv, txt, md, jpeg, jpg, png, svg, HTML, PDF. 파일 1개 10MB까지
 - TS 코드의 Supabase SDK는 packages/shared 안에서만 import. 예외: apps/web 서버 코드는 apps/web/src/shared/api/supabase/server.ts 한 곳에서만 import (비밀키·쿠키 세션 때문). Qdrant SDK는 키가 필요하므로 apps/web 서버 코드에서만 import
 - API 키·비밀값은 서버(apps/web 서버 코드, apps/worker)의 환경변수에만. 데스크톱 앱·브라우저 코드에 넣지 말 것
