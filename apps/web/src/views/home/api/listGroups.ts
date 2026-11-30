@@ -22,16 +22,29 @@ export async function listGroups(
   if (filter) records = records.or(filter);
 
   // shortcut: 기록 수를 행을 받아 세므로 기록이 수만 개가 되면 느려진다, 그때 DB 함수(group by)로 바꾼다
-  const [groups, counted] = await Promise.all([
+  const filtered = Boolean(time || filter);
+  const [groups, counted, all] = await Promise.all([
     supabase
       .from('record_group')
       .select('group_id, name, color, shape, is_default')
       .order('created_at'),
     records.returns<{ group_id: string; created_at: string }[]>(),
+    // 기간·검색이 없으면 위 결과가 곧 전체라 다시 읽지 않는다
+    filtered
+      ? supabase
+          .from('information_record')
+          .select('group_id')
+          .neq('status', 'deleting')
+          .returns<{ group_id: string }[]>()
+      : null,
   ]);
   if (groups.error) throw groups.error;
   if (counted.error) throw counted.error;
+  if (all?.error) throw all.error;
 
+  const totals = new Map<string, number>();
+  for (const r of (all ? all.data : counted.data) ?? [])
+    totals.set(r.group_id, (totals.get(r.group_id) ?? 0) + 1);
   const counts = new Map<string, number>();
   const lastAt = new Map<string, string>();
   for (const r of counted.data ?? []) {
@@ -44,6 +57,7 @@ export async function listGroups(
     .map((g) => ({
       ...g,
       count: counts.get(g.group_id) ?? 0,
+      total: totals.get(g.group_id) ?? 0,
       last_at: lastAt.get(g.group_id) ?? null,
     }))
     .sort((a, b) => Number(a.is_default) - Number(b.is_default));
