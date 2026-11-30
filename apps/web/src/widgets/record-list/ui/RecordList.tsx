@@ -237,7 +237,7 @@ export function RecordList({
           className={`overflow-hidden rounded-window border border-line-strong bg-table max-wide:min-h-0 max-wide:overflow-y-auto max-wide:overscroll-contain ${n === 0 && !query ? 'max-wide:h-0 max-wide:rounded-none max-wide:border-x-0 max-wide:border-b-0' : ''}`}
         >
           <div
-            className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel ${n === 0 && !query ? 'border-b-0 max-wide:hidden' : ''}`}
+            className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-20 max-wide:h-12 max-wide:bg-panel ${n === 0 && !query ? 'border-b-0 max-wide:hidden' : ''}`}
           >
             <span className="flex w-10 flex-none items-center">
               <SelectBox

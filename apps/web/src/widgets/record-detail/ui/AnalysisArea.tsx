@@ -186,6 +186,8 @@ export function AnalysisArea({
     );
 
   if (!has) {
+    // AI(MCP)로 저장한 기록은 'AI 분석하기' 버튼을 두지 않는다. 이미 있는 분석은 그대로 보여 준다 (2026-11-30 결정)
+    if (detail.by_ai) return null;
     if (off)
       return (
         <div className="-mt-1 mb-6 flex flex-none flex-col gap-2">

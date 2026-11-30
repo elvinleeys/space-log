@@ -127,14 +127,23 @@
 - 물어보기 챗봇 1단계(스트리밍 /api/chat, chat_conversation·chat_message) (#215), 2단계(기록으로 저장·바로가기·길잡이·버튼 끌기·이어 묻기) (#224), 3단계(묶음 분석 보고서·긴 답 새 창·기록 하나 분석·AI 추천) (#238) — PRD 물어보기 ✅
 - 다른 담당 자막 migration과 버전 20261130140000 충돌 → 챗봇 migration을 20261130150000으로 바꾸고 호스팅 기록 repair 후 자막 migration 적용 (#215)
 - AI 연결(MCP): 연결 키 4단계·관리·폐기, app/api/mcp 도구 6개, AI가 지운 기록 30일 보관(trashed_at), 'AI로 저장' 표시, 챗봇 설정 '분류 안 된 기록' 잠금, migration 20261130180000 호스팅 적용 (#251) — PRD MCP ✅
+- Claude 커넥터 요청 헤더 안내를 이름·값 칸에 맞게, 값에는 키만 복사 (#256)
+- MCP 연결 키를 너그럽게 받기(x-api-key·Bearer·접두어), 키 없음 401·틀린 키 403, 키 만들기 창 복사 시 스크롤 없앰 (#263, 이슈 #261)
+- 다른 사람 Vercel·Netlify 배포 시 바꿀 것(환경변수·Supabase Redirect URLs·데스크톱 웹 주소·MCP 주소) 정리, 배포가 Vercel 횟수 제한으로 실패해 #263 미반영이었던 것 확인 (코드 변경 없음)
+- AI 연결 인증을 OAuth로 전환: Supabase OAuth 2.1 서버(대시보드 켬·동적 등록 켬), app/api/mcp Bearer 확인, /.well-known/oauth-protected-resource, 동의 화면 /oauth/consent, 연결 창 3단계·연결된 앱 목록·끊기, 키 코드 삭제 (#278 머지, 이슈 #274, main 반영 #279)
+- 웹 QA 4건: 모바일 목록 머리줄 z-20, 추천 칩 '이번 주 기록 알려주세요' 삭제, 챗봇 대화 목록 늦게 와도 묻는 화면 유지·열기 실패 토스트, 메모·하이라이트 'AI 분석하기'(웹·worker, AI로 저장 기록은 숨김) (elvinleeys/fix/web-qa-1130, 이슈 #282) (커밋 전)
+- AI 분석 멈춤 수정: worker가 분석하지 않는 형식이면 failed, 켜질 때 analyzing인 기록을 failed로(store.fail_analyzing), '발표 준비 회의록' analyzing → none 되돌림(호스팅 DB 1건) (같은 브랜치) (커밋 전)
 
 ### 막힌 곳
 - 형식·크기 초과 파일 안내 방식이 화면정의서에서 미정 (지금은 빨간 글자로 넣기 막음, docs/spec/screens/05-add-record.md [확인 필요]) → 디자인 담당 결정
 - Space 처리 중 기록 표시·휴대폰 이동 방식은 시안대로 두고 [확인 필요] 유지 (docs/spec/screens/03-space.md) → 디자인 담당 결정
 - design.md와 tokens.md 값 차이(로딩 점 1s/0.15s vs 1.2s/0.16s, 글자·모서리 단계), tokens.md에 없는 panel-left-open·close 아이콘 (PR #159에 질문) → 디자인 담당 답변
-- Claude 웹·데스크톱 커스텀 커넥터 '요청 헤더' 칸이 베타라 일부 요금제에서 안 보일 수 있음 (MCP 키 3단계 Claude 탭, apps/web/src/features/connect-ai/ui/KeyCreateDialog.tsx) → 실제 Claude 계정으로 연결 확인 필요
+- Claude 웹·데스크톱 커스텀 커넥터 '요청 헤더' 칸이 베타라 일부 요금제에서 안 보일 수 있음 (MCP 키 3단계 Claude 탭, apps/web/src/features/connect-ai/ui/KeyCreateDialog.tsx) → 실제 Claude 계정으로 연결 확인 필요 → 해결: OAuth로 바꿔 요청 헤더 없이 서버 주소만 넣음 (#278)
 - AI가 지운 기록(30일 보관) 복구 화면 없음 (docs/open-questions.md 'MCP') → 디자인 담당 화면 결정
 - 챗봇 명세의 긴 답 새 창 자리('왼쪽'·1280px)가 시안(오른쪽·가운데)과 달라 시안 기준으로 구현 (docs/spec/screens/08-chat.md) → 디자인 담당 확인
+- 실제 Claude 커스텀 커넥터로 OAuth 연결은 아직 확인 못 함, 로컬 MCP SDK 시험만 통과 (apps/web/src/app/api/mcp/route.ts) → 배포 후 Claude에서 서버 주소만 넣고 [연결] → [허용] 확인 필요
+- 연결 키 테이블 삭제 migration 미적용 (supabase/migrations/20261130190000_drop_ai_connect_key.sql) → Claude 연결 확인 뒤 호스팅 적용 승인 필요
+- 동의 화면은 Supabase Site URL 도메인에서만 열림 (지금 https://spacelog-test.vercel.app, apps/web/src/views/oauth-consent) → 운영 주소를 정하면 Site URL 맞추기
 
 ### 실패한 접근
 - 시안 엔진처럼 행성 색을 canvas `ctx.filter`로 칠하려 함 → Safari(macOS)가 canvas filter를 지원하지 않아 미리 칠한 webp 파일로 바꿈 (apps/web/src/widgets/space-view/lib/engine.ts)
@@ -147,6 +156,10 @@
 - 우주먼지 길잡이를 setShown 직후 setTimeout(0)으로 위치를 잡음 → 구슬이 그려지기 전이라 `ref` null, 화면 왼쪽 위에 멈춤 (apps/web/src/widgets/chat-panel/ui/GuideOrb.tsx) → useLayoutEffect로 그린 뒤 위치 지정
 - MCP store 테스트에서 저장 검사에 group_id를 넘김 → `그룹을 찾을 수 없어요` (validateCreateRecordRequest가 UUID만 받음, apps/web/src/app/api/mcp/_lib/store.ts) → 그룹은 이름으로 이미 골랐으므로 검사에서 뺌
 - bash heredoc 안의 python 스크립트로 TS를 고침 → `\n`·`\\b`가 바뀌어 `SyntaxError: Unterminated string literal` (route.test.ts 등) → 스크립트를 파일로 써서 실행
+- 연결 키(x-api-key 요청 헤더)로 Claude 커스텀 커넥터 연결 → `SpaceLog 로그인 서비스에 등록하지 못했습니다 ... ofid_2b2dd9527bb013d1` (키가 안 맞으면 401이라 Claude가 OAuth 등록 시도, apps/web/src/app/api/mcp/_lib/auth.ts) → 키를 너그럽게 받기·403(#263) 뒤 OAuth로 전환(#278)
+- OAuth 시험에서 Playwright page.route로 Site URL(spacelog-test) 동의 화면 이동을 로컬로 돌리려 함 → 리다이렉트로 넘어간 요청은 가로채지 못해 배포 로그인 화면에서 `Page.fill: Timeout 30000ms exceeded` (임시 시험 스크립트 check_oauth_flow.py) → 주소에서 authorization_id를 꺼내 로컬 /oauth/consent를 직접 엶
+- 대화 열기 재현을 TaskStop으로 끈 줄 알았던 옛 개발 서버(포트 3000)에서 함 → `Error: Jest worker encountered 2 child process exceptions, exceeding retry limit` 로 GET /api/chat/conversations/{id} 500 (apps/web/src/app/api/chat/conversations/[id]/route.ts) → 남은 next 프로세스를 끄고 새로 띄우니 200, 코드 문제 아님
+- 대화 목록이 뜨기 전에 항목을 눌러 재현 → 실제로는 추천 칩이 눌려 `POST /api/chat`이 나감 (widgets/chat-panel/ui/ChatThread.tsx 칩) → 목록이 다 뜬 뒤 누르도록 바꾸고, 이 순간에 목록이 대화를 덮는 문제는 ChatPanel에서 고침
 
 ### 다음 할 일
 - 이미지 최적화: 행성·우주인을 쓰는 크기로 미리 줄인 파일(3D 512px·썸네일 96px)과 next.config headers로 /space 장기 캐시
@@ -160,3 +173,7 @@
 - 연결 키 5개 제한을 DB에서도 막을지 검토 (지금은 features/connect-ai/api/keys.ts 서버 액션만)
 - B12 남은 것: 닉네임 수정, 이메일 펼치기(⌄) / 공통 상태(화면정의서 0-7: 첫 로딩·404·연결 끊김 띠·로그인 만료)
 - 로컬 브랜치 elvinleeys/feat/web-mcp 정리 (#251 머지됨)
+- 배포 웹에서 Claude 커넥터 OAuth 연결 확인(기존 커넥터 지우고 서버 주소만), 확인되면 20261130190000 migration 호스팅 적용
+- MCP 저장 기록의 종류 표시가 '텍스트 · 텍스트 · 40자'로 겹침 → app/api/mcp/_lib/store.ts 종류 만들기 확인
+- QA 4건(elvinleeys/fix/web-qa-1130) 커밋·PR, 배포는 가공 서버(Render) 먼저 → 웹 (먼저 웹만 나가면 메모 AI 분석이 '분석 중'에 멈춤)
+- 기록 상세 종류 줄도 '텍스트 · 텍스트 · 38자'로 겹침 → entities/record describeRecord 확인

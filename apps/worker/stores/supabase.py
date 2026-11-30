@@ -106,6 +106,16 @@ class SupabaseStore:
     def set_analysis_status(self, record_id: str, status: str) -> None:
         self._update_record(record_id, {"analysis_status": status})
 
+    def fail_analyzing(self, record_id: str | None = None) -> int:
+        query = (
+            self.client.table("information_record")
+            .update({"analysis_status": "failed"})
+            .eq("analysis_status", "analyzing")
+        )
+        if record_id:
+            query = query.eq("record_id", record_id)
+        return len(query.execute().data or [])
+
     def list_stale(self, older_than_minutes: int, limit: int) -> list[str]:
         cutoff = (datetime.now(UTC) - timedelta(minutes=older_than_minutes)).isoformat()
         rows = (

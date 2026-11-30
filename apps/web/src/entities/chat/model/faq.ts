@@ -126,7 +126,6 @@ export const faqAnswerOf = (q: string) => faqEntryOf(q).answer;
 export const CHIP_POOL = [
   '이번 주 기록 정리해줘',
   '기록은 어떻게 넣어요',
-  '이번 주 기록 알려주세요',
   'AI 분석이 뭐예요',
   '그룹을 지우고 싶어요',
   'Space로 볼 수 있나요',
