@@ -57,6 +57,7 @@ export function RecordRow({
   leading,
   groupName = '',
   href,
+  dateDanger = false,
 }: {
   item: RecordListItem;
   group: ReactNode;
@@ -68,6 +69,8 @@ export function RecordRow({
   groupName?: string;
   /** 기록 상세 주소. 줄 전체를 누르면 열린다 (체크박스는 따로) */
   href?: string;
+  /** 날짜 칸을 붉게 (휴지통 '오늘 지워져요') */
+  dateDanger?: boolean;
 }) {
   const Icon = kindIcon(item);
   return (
@@ -108,7 +111,10 @@ export function RecordRow({
             {item.kind}
             {item.by_ai && ' · AI로 저장'}
             <span className="wide:hidden">
-              {groupName && ` · ${groupName}`} · {dateLabel}
+              {groupName && ` · ${groupName}`} ·{' '}
+              <span className={dateDanger ? 'text-danger' : ''}>
+                {dateLabel}
+              </span>
             </span>
           </span>
         </span>
@@ -116,7 +122,9 @@ export function RecordRow({
       <span className="flex w-40 min-w-0 flex-none items-center gap-2 text-small text-fg-muted max-wide:hidden">
         {group}
       </span>
-      <span className="w-[84px] flex-none text-small text-fg-muted max-wide:hidden">
+      <span
+        className={`w-[84px] flex-none text-small whitespace-nowrap max-wide:hidden ${dateDanger ? 'text-danger' : 'text-fg-muted'}`}
+      >
         {dateLabel}
       </span>
     </li>

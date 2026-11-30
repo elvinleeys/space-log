@@ -197,9 +197,10 @@ describe('MCP store', () => {
     await expect(store().update('r1', {})).rejects.toBeInstanceOf(McpError);
   });
 
-  it('삭제: trashed_at만 남긴다 (30일 보관)', async () => {
+  it('삭제: 휴지통으로 (trashed_at·지운 곳, 30일 보관)', async () => {
     await store().trash('r1');
-    expect(Object.keys(db.updated ?? {})).toEqual(['trashed_at']);
+    expect(Object.keys(db.updated ?? {})).toEqual(['trashed_at', 'trashed_by']);
+    expect((db.updated as { trashed_by: string }).trashed_by).toBe('AI');
     expect(allScoped()).toBe(true);
   });
 

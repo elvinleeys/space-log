@@ -82,6 +82,8 @@ export function mcpStore(
   ownerId: string,
   origin: string,
   db: SupabaseClient = createAdminClient(),
+  /** 휴지통 '지운 곳'에 남길 AI 앱 이름 (OAuth 클라이언트 이름, 예: Claude). 지울 때만 묻는다 */
+  aiName: () => Promise<string> = async () => 'AI',
 ) {
   const toRecord = (r: Row, groups: McpGroup[]): McpRecord => {
     const d = describeRecord({ ...r, files: r.record_file });
@@ -300,13 +302,16 @@ export function mcpStore(
       return toRecord(await one(id), gs);
     },
 
-    /** 삭제: 바로 지우지 않고 30일 보관한다 (화면·검색·챗봇에서는 바로 사라진다) */
+    /** 삭제: 휴지통으로 (30일 보관, 화면·검색·챗봇에서는 바로 사라진다. 지운 곳은 AI 앱 이름) */
     async trash(id: string): Promise<{ title: string }> {
       const [r, gs] = await Promise.all([one(id), groups()]);
       if (!usable(r, gs)) throw new McpError(OFF_GROUP);
       const { error } = await db
         .from('information_record')
-        .update({ trashed_at: new Date().toISOString() })
+        .update({
+          trashed_at: new Date().toISOString(),
+          trashed_by: await aiName(),
+        })
         .eq('record_id', id)
         .eq('owner_id', ownerId);
       if (error) throw error;

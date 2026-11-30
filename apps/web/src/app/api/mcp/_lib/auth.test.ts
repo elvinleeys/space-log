@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 vi.mock('@/shared/api/supabase/server', () => ({
   createStatelessClient: () => null,
+  createAdminClient: () => null,
 }));
 
-const { ownerOfToken, protectedResource, resourceMetadataUrl } =
+const { aiNameOf, ownerOfToken, protectedResource, resourceMetadataUrl } =
   await import('./auth');
 
 function fakeAuth(user: { id: string } | null) {
@@ -65,5 +66,33 @@ describe('보호 자원 정보', () => {
     expect(resourceMetadataUrl('https://web.test')).toBe(
       'https://web.test/.well-known/oauth-protected-resource/api/mcp',
     );
+  });
+});
+
+describe('휴지통 지운 곳: AI 앱 이름', () => {
+  const jwt = (claims: object) =>
+    `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+  const admin = (name: string | null) =>
+    ({
+      auth: {
+        admin: {
+          oauth: {
+            getClient: async (id: string) => ({
+              data: id === 'c1' && name ? { client_name: name } : null,
+            }),
+          },
+        },
+      },
+    }) as never;
+
+  it('토큰의 client_id로 등록된 앱 이름, 모르면 AI', async () => {
+    const r = (t: string) => req({ authorization: `Bearer ${t}` });
+    expect(await aiNameOf(r(jwt({ client_id: 'c1' })), admin('Claude'))).toBe(
+      'Claude',
+    );
+    expect(await aiNameOf(r(jwt({ client_id: 'c1' })), admin(null))).toBe('AI');
+    expect(await aiNameOf(r(jwt({})), admin('Claude'))).toBe('AI');
+    expect(await aiNameOf(req(), admin('Claude'))).toBe('AI');
+    expect(await aiNameOf(r('garbage'), admin('Claude'))).toBe('AI');
   });
 });

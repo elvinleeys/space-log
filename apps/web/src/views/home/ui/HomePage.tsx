@@ -13,9 +13,11 @@ import {
 } from '@/shared/lib/period';
 import { RecordDetail } from '@/widgets/record-detail';
 import { RecordList } from '@/widgets/record-list';
-import { SpaceView } from '@/widgets/space-view';
+import { TrashList } from '@/widgets/trash-list';
+import { SpaceView, TrashPanel } from '@/widgets/space-view';
 import { getRecordDetail } from '../api/getRecordDetail';
 import { getAccount, type Account } from '../api/getAccount';
+import { getTrash, getTrashDetail, trashCount } from '../api/getTrash';
 import { hasAnyRecord } from '../api/hasAnyRecord';
 import { listGroups } from '../api/listGroups';
 import { listRecords } from '../api/listRecords';
@@ -79,7 +81,9 @@ export async function HomePage({
     first(sp.view),
     (await cookies()).get(VIEW_COOKIE)?.value,
   );
-  const panel = view === 'space' && !!groupId;
+  // 휴지통 (?bin=1): 기간은 적용하지 않고 검색어만 (2026-12-01). Space에서는 그룹 창 자리에 휴지통 창
+  const bin = first(sp.bin) === '1';
+  const panel = view === 'space' && !!groupId && !bin;
 
   const qs = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams();
@@ -101,13 +105,25 @@ export async function HomePage({
   let account: Account;
   let data: Awaited<ReturnType<typeof load>>;
   let detail: Awaited<ReturnType<typeof getRecordDetail>> = null;
+  let trash: Awaited<ReturnType<typeof getTrash>>;
+  let binCount: number;
   try {
-    [account, data, detail] = await Promise.all([
+    [account, data, detail, trash, binCount] = await Promise.all([
       getAccount(),
       load(period, parsed?.custom ?? null, query, groupId, panel),
       // 없거나 지운 기록이면 null → 목록을 보여 준다
-      recordId ? getRecordDetail(recordId, fromList.at(-1) ?? null) : null,
+      recordId && !bin
+        ? getRecordDetail(recordId, fromList.at(-1) ?? null)
+        : null,
+      bin ? getTrash(query) : [],
+      trashCount(),
     ]);
+    // 휴지통 기록 상세: ‹ n / n ›는 휴지통 목록 순서
+    if (bin && recordId)
+      detail = await getTrashDetail(
+        recordId,
+        trash.map((x) => x.record_id),
+      );
     // 첫 진입(기간을 고르지 않음)은 '오늘', 오늘 기록이 0개면 '이번 주'로 열고 안내 토스트를 띄운다 (N7)
     if (!parsed && !query && data.groups.every((x) => x.count === 0)) {
       period = 'week';
@@ -133,7 +149,7 @@ export async function HomePage({
 
   // Space의 기록 상세는 그 기록의 그룹 창 왼쪽에 뜬다 (F-11). List에서 상세를 연 채 Space로 바꾸거나
   // 챗봇 출처 카드·다른 그룹의 '함께 볼 만한 기록'으로 열면 group이 없거나 달라 상세만 떠 있게 되므로 그룹을 맞춘다
-  if (view === 'space' && detail && detail.group_id !== groupId)
+  if (view === 'space' && !bin && detail && detail.group_id !== groupId)
     redirect(qs({ group: detail.group_id }));
 
   const total = data.groups.reduce((sum, x) => sum + x.count, 0);
@@ -148,8 +164,16 @@ export async function HomePage({
       view={view}
       panelOpen={panel}
       detailOpen={!!detail}
+      binCount={binCount}
+      binOpen={bin}
       search={<SearchBox />}
-      period={<PeriodBar period={period} range={data.range} />}
+      period={
+        <PeriodBar
+          period={period}
+          range={data.range}
+          disabled={bin && view === 'list'}
+        />
+      }
       notice={fellBack && !noRecords && <FallbackNotice />}
     >
       {view === 'space' && detail && (
@@ -158,17 +182,35 @@ export async function HomePage({
           detail={detail}
           groups={data.groups}
           variant="space"
-          backText={detailGroup?.name ?? '돌아가기'}
+          backText={bin ? '휴지통' : (detailGroup?.name ?? '돌아가기')}
         />
       )}
+      {view === 'space' && bin && <TrashPanel items={trash} />}
       {view === 'space' ? (
         <SpaceView
           groups={data.groups}
           items={data.records.items}
-          groupId={groupId}
+          groupId={bin ? null : groupId}
           period={period}
           query={query}
           noRecords={noRecords}
+        />
+      ) : bin ? (
+        <TrashList
+          items={trash}
+          groups={data.groups}
+          query={query}
+          detail={
+            detail && (
+              <RecordDetail
+                key={detail.record_id}
+                detail={detail}
+                groups={data.groups}
+                variant="list"
+                backText="목록으로"
+              />
+            )
+          }
         />
       ) : (
         <RecordList

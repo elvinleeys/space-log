@@ -30,10 +30,13 @@ const arrow =
 export function PeriodBar({
   period,
   range,
+  disabled = false,
 }: {
   period: Period;
   /** 지금 기간의 날짜 범위. 전체(또는 날짜를 아직 안 고른 직접 지정)는 null */
   range: DayRange | null;
+  /** 기간을 적용하지 않는 화면(List 휴지통)에서는 흐리게 두고 누를 수 없게 한다 */
+  disabled?: boolean;
 }) {
   const update = useQueryUpdate();
   const params = useSearchParams();
@@ -57,7 +60,11 @@ export function PeriodBar({
   return (
     // 넓은 화면: 자리(58px)만 잡고 바는 맨 위에 떠서 아래로 늘어난다. 목록 툴바(z-20)·말풍선(z-30)보다 위.
     // 모바일: 상단바 아래에 끼워 넣어 아래 내용을 민다 (시안 모바일)
-    <div className="relative z-30 flex-none max-wide:w-full wide:h-[58px] wide:w-[465px]">
+    <div
+      aria-disabled={disabled || undefined}
+      title={disabled ? '휴지통에는 기간을 적용하지 않아요' : undefined}
+      className={`relative z-30 flex-none max-wide:w-full wide:h-[58px] wide:w-[465px] ${disabled ? 'pointer-events-none opacity-40' : ''}`}
+    >
       <div className="flex flex-col gap-1.5 rounded-[28px] border border-line-strong bg-float p-1.5 backdrop-blur-[20px] backdrop-saturate-180 wide:absolute wide:top-0 wide:right-0 wide:z-40">
         {/* 모바일은 시안과 달리 가로 스크롤 없이 폭에 맞춘다: 글자는 화면 폭 비례(12~14px), 탭은 남는 폭을 나눠 가진다 */}
         <div className="flex h-11 items-center">
