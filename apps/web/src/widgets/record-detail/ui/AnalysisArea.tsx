@@ -102,7 +102,10 @@ export function AnalysisArea({
     return () => clearInterval(t);
   }, [analyzing, router]);
 
-  if (!ANALYZABLE_RECORD_TYPES.includes(detail.record_type)) return null;
+  // 챗봇 '기록으로 저장'으로 만든 기록은 답이 분석 칸에 들어 있다. 고칠 버튼(다시 분석·옮기기·지우기) 없이 보여만 준다
+  const chat = detail.record_type === 'chat';
+  if (!chat && !ANALYZABLE_RECORD_TYPES.includes(detail.record_type))
+    return null;
 
   const fields = { ...detail, original_context: memo, analysis_status: status };
   const has =
@@ -258,48 +261,50 @@ export function AnalysisArea({
             </span>
           )}
         </span>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={rerun}
-            aria-disabled={!reOk}
-            title={
-              off
-                ? AI_OFF
-                : reOk
-                  ? '바뀐 메모로 다시 분석해요'
-                  : `메모에 ${REANALYZE_MIN_CHARS}자 이상 새로 쓰면 다시 분석할 수 있어요`
-            }
-            className={`${chip} ${reOk ? '' : 'cursor-not-allowed opacity-[0.38]'}`}
-          >
-            <RotateCw aria-hidden="true" className="size-3" />
-            다시 분석
-          </button>
-          <button
-            type="button"
-            onClick={() => void move()}
-            disabled={!moveOk || busy}
-            title={moveOk ? undefined : '이 분석은 이미 메모에 옮겼어요'}
-            className={`${chip} disabled:cursor-not-allowed disabled:opacity-[0.38]`}
-          >
-            <CornerDownRight aria-hidden="true" className="size-3" />
-            메모에 옮기기
-          </button>
-          <button
-            type="button"
-            onClick={() => void clear()}
-            disabled={busy}
-            aria-live="polite"
-            className={
-              armed
-                ? `${chip} border-[#ff6b6b] bg-[rgba(255,107,107,0.14)] text-[#ff8a8a]`
-                : chip
-            }
-          >
-            {!armed && <X aria-hidden="true" className="size-3" />}
-            {armed ? '한 번 더 누르면 지워요' : '지우기'}
-          </button>
-        </div>
+        {!chat && (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={rerun}
+              aria-disabled={!reOk}
+              title={
+                off
+                  ? AI_OFF
+                  : reOk
+                    ? '바뀐 메모로 다시 분석해요'
+                    : `메모에 ${REANALYZE_MIN_CHARS}자 이상 새로 쓰면 다시 분석할 수 있어요`
+              }
+              className={`${chip} ${reOk ? '' : 'cursor-not-allowed opacity-[0.38]'}`}
+            >
+              <RotateCw aria-hidden="true" className="size-3" />
+              다시 분석
+            </button>
+            <button
+              type="button"
+              onClick={() => void move()}
+              disabled={!moveOk || busy}
+              title={moveOk ? undefined : '이 분석은 이미 메모에 옮겼어요'}
+              className={`${chip} disabled:cursor-not-allowed disabled:opacity-[0.38]`}
+            >
+              <CornerDownRight aria-hidden="true" className="size-3" />
+              메모에 옮기기
+            </button>
+            <button
+              type="button"
+              onClick={() => void clear()}
+              disabled={busy}
+              aria-live="polite"
+              className={
+                armed
+                  ? `${chip} border-[#ff6b6b] bg-[rgba(255,107,107,0.14)] text-[#ff8a8a]`
+                  : chip
+              }
+            >
+              {!armed && <X aria-hidden="true" className="size-3" />}
+              {armed ? '한 번 더 누르면 지워요' : '지우기'}
+            </button>
+          </div>
+        )}
       </div>
       <div className="flex flex-col gap-3.5 rounded-[11px] border border-card-divider bg-card-2 p-4">
         {oneLine && (

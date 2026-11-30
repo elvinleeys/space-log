@@ -1,11 +1,19 @@
 'use client';
 
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import type { ChatAction } from '@space-log/shared';
+import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import { FAQ_QUESTIONS, faqAnswerOf } from '@/entities/chat';
+import { FAQ_QUESTIONS, faqEntryOf } from '@/entities/chat';
+import { ACTION_LABEL } from '../model/types';
 
 /** 자주 묻는 질문 (시안 '자주 묻는 질문', 화면정의서 F-22). 처음엔 모두 닫혀 있고 누르면 답이 펼쳐진다 */
-export function FaqView({ onBack }: { onBack: () => void }) {
+export function FaqView({
+  onBack,
+  onAction,
+}: {
+  onBack: () => void;
+  onAction: (action: ChatAction) => void;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
@@ -25,7 +33,7 @@ export function FaqView({ onBack }: { onBack: () => void }) {
       </div>
       {FAQ_QUESTIONS.map(({ q, soon }) => {
         const on = open === q;
-        const a = faqAnswerOf(q);
+        const { answer: a, act } = faqEntryOf(q);
         return (
           <div
             key={q}
@@ -64,11 +72,23 @@ export function FaqView({ onBack }: { onBack: () => void }) {
                 <span className="grid size-[22px] flex-none place-items-center rounded-full bg-fg text-tiny font-semibold text-ink">
                   A
                 </span>
-                <span
-                  className={`min-w-0 flex-1 text-caption leading-[1.55] text-pretty whitespace-pre-wrap ${soon ? 'text-[rgba(255,255,255,0.4)]' : ''}`}
-                >
-                  {a}
-                </span>
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
+                  <span
+                    className={`text-caption leading-[1.55] text-pretty whitespace-pre-wrap ${soon ? 'text-[rgba(255,255,255,0.4)]' : ''}`}
+                  >
+                    {a}
+                  </span>
+                  {act && (
+                    <button
+                      type="button"
+                      onClick={() => onAction(act)}
+                      className="flex h-8 items-center gap-1 rounded-full border border-[rgba(255,255,255,0.3)] px-3 text-tiny transition-transform duration-200 ease-press active:scale-95"
+                    >
+                      {ACTION_LABEL[act]}
+                      <ArrowRight aria-hidden="true" className="size-3" />
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

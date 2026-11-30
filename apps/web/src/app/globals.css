@@ -227,6 +227,37 @@
     }
   }
   /* 기록 넣기 '준비 중' 점 3개: 1.2s, 점마다 0.16s 늦게, 위로 3px 튄다 (시안 slDot) */
+  /* 우주먼지 길잡이 구슬 (시안 chatGlow: sl-glow·sl-glow-spin·sl-twinkle) */
+  --animate-glow-slow: glow 3.2s ease-in-out infinite;
+  --animate-glow-fast: glow 2.1s ease-in-out infinite;
+  --animate-glow-spin: glow-spin 14s linear infinite;
+  @keyframes glow {
+    0%,
+    100% {
+      transform: scale(0.86);
+      opacity: 0.75;
+    }
+    50% {
+      transform: scale(1.12);
+      opacity: 1;
+    }
+  }
+  @keyframes glow-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      transform: scale(0.3);
+      opacity: 0;
+    }
+    50% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
   --animate-dot-bounce: dot-bounce 1.2s infinite ease-in-out;
   @keyframes dot-bounce {
     0%,

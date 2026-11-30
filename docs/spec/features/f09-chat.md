@@ -7,7 +7,8 @@
 - **기록으로 저장**: 분석 답변을 chat 기록(record_type chat, collected_from web, 그룹 '분류 안 된 기록')으로 저장한다. 답변은 summary·summary_detail에, 근거 기록 id는 summary_detail.sources에 둔다. analysis_status는 done이라 'AI 분석하기' 버튼이 없다
 - **AI 추천**: FAQ '분류 안 된 기록 정리해줘'로 '분류 안 된 기록'의 그룹 추천을 요청한다 (F3)
 - **출력**: 답변, 근거 기록 목록 (그룹, 제목), 긴 답의 '새 창으로 보기'(요약 창 → 전체 보고서), '기록으로 저장', 바로가기 버튼
-- **예외**: 관련 기록이 없으면 찾지 못했다고 답한다. 'AI 활용 꺼짐' 그룹이 있으면 '지금 꺼져 있는 그룹: …'과 '챗봇 설정 바로가기'를 함께 보여 준다 (그 그룹에 맞는 기록이 실제로 있는지는 판단하지 않음). [확인 필요: 기록으로 저장하는 API와 chat 기록의 제목] [확인 필요: Storage에 원본이 있는 파일의 원문 조각 글을 답변에 쓸지]
+- **예외**: 관련 기록이 없으면 찾지 못했다고 답한다. 'AI 활용 꺼짐' 그룹이 있으면 '지금 꺼져 있는 그룹: …'과 '챗봇 설정 바로가기'를 함께 보여 준다 (그 그룹에 맞는 기록이 실제로 있는지는 판단하지 않음). [확인 필요: Storage에 원본이 있는 파일의 원문 조각 글을 답변에 쓸지]
 - **정한 것 (2026-11-30)**: 사용법 질문은 FAQ 답 그대로(AI 없음). 처리 중인 기록(status done이 아님)은 검색 답에 넣지 않는다. 기간 정리 요청은 그 기간 기록으로 AI가 답한다. 출처는 최대 3개. 대화는 chat_conversation·chat_message에 저장. 답 AI는 가공 서버와 같은 AI_PROVIDER(openai·claude·gemini)
+- **기록으로 저장 (2026-11-30)**: `POST /api/chat/messages/{id}/record`(이미 저장 409 CHAT_ALREADY_SAVED), 취소 `DELETE` 같은 주소(기록 삭제 절차). 제목 `우주먼지 답변 · {질문 앞 20자}`. chat_message.saved_record_id에 남긴다. Qdrant에는 넣지 않는다
 
 화면: screens/08-chat.md
