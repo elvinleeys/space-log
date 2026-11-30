@@ -104,6 +104,27 @@ def reprocess_stale(store: RecordStore, index: VectorIndex) -> int:
     return len(ids)
 
 
+def purge_trashed(store: RecordStore, index: VectorIndex) -> int:
+    """AI(MCP)가 지운 지 30일이 지난 기록을 기록 삭제 절차로 지운다: deleting → 벡터 → Storage 파일 → DB.
+
+    가공 서버가 켜질 때(잠에서 깰 때 포함) 한 번 부른다. 한 기록이 실패해도 다음 기록은 계속하고,
+    실패한 기록은 trashed_at이 남아 다음에 다시 지운다. 지운 개수를 돌려준다
+    """
+    done = 0
+    for record_id in store.list_trashed(config.TRASH_DAYS, config.TRASH_LIMIT):
+        try:
+            store.mark_deleting(record_id)
+            index.delete_record(record_id)
+            store.delete_files([f.file_path for f in store.list_files(record_id)])
+            store.delete_record(record_id)
+            done += 1
+        except Exception as e:
+            logger.warning("record %s: 보관 기록 지우기 실패 (%s)", record_id, type(e).__name__)
+    if done:
+        logger.info("보관 기간이 지난 기록 %d개 지움", done)
+    return done
+
+
 Source = tuple[RecordFile | None, str]
 
 

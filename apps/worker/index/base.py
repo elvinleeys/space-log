@@ -27,6 +27,10 @@ class VectorIndex(Protocol):
         """
         ...
 
+    def delete_record(self, record_id: str) -> None:
+        """그 기록의 벡터(원문 조각·요약본)를 모두 지운다 (기록 삭제 절차)."""
+        ...
+
     def replace_summary(self, record: Record, text: str) -> None:
         """그 기록의 기존 요약본 벡터를 지우고 새로 저장한다 (기록마다 1개, vector_kind는 summary).
 

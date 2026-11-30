@@ -1,5 +1,6 @@
 import 'server-only';
 import type {
+  CollectedFrom,
   InformationRecord,
   RecordFile,
   RecordStatus,
@@ -30,6 +31,7 @@ interface Row extends AnalysisCols {
   error_message: string | null;
   group_id: string;
   created_at: string;
+  collected_from: CollectedFrom;
   record_file: Pick<
     RecordFile,
     'position' | 'original_name' | 'file_type' | 'file_size'
@@ -69,7 +71,7 @@ export async function getRecordDetail(
   const { data: r, error } = await supabase
     .from('information_record')
     .select(
-      'record_id, record_type, title, source_url, information_content, original_context, status, error_message, group_id, created_at, summary, summary_detail, analysis_status, analyzed_at, analyzed_context, analysis_moved_at, record_file(position, original_name, file_type, file_size), record_group!information_record_group_id_owner_id_fkey(ai_search_excluded)',
+      'record_id, record_type, title, source_url, information_content, original_context, status, error_message, group_id, created_at, collected_from, summary, summary_detail, analysis_status, analyzed_at, analyzed_context, analysis_moved_at, record_file(position, original_name, file_type, file_size), record_group!information_record_group_id_owner_id_fkey(ai_search_excluded)',
     )
     .eq('record_id', recordId)
     .neq('status', 'deleting')
@@ -113,6 +115,7 @@ export async function getRecordDetail(
     title: d.title,
     label: d.label,
     kind: d.kind,
+    by_ai: r.collected_from === 'mcp',
     status: r.status,
     error_message: r.error_message,
     group_id: r.group_id,

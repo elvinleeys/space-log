@@ -6,6 +6,9 @@ import {
   SUPPORTED_FILE_TYPES,
   type CreateRecordRequest,
 } from '@space-log/shared';
+import { classifyLink } from '@/shared/lib/classifyLink';
+
+export { classifyLink };
 
 type FileLike = { name: string; size: number };
 
@@ -23,27 +26,7 @@ export interface Draft<F extends FileLike = FileLike> {
   groupId: string;
 }
 
-// 가공 서버(apps/worker/processors/video.py)가 자막을 가져올 수 있는 곳만 영상 링크로 본다 (데스크톱 classifyUrl과 같은 규칙)
-const VIDEO_HOSTS = ['youtube.com', 'youtu.be'];
 const URL_IN_TEXT = /https?:\/\/\S+/g;
-
-/** 주소 하나면 url·video, 아니면 null */
-export function classifyLink(
-  text: string,
-): { kind: 'url' | 'video'; url: string; host: string } | null {
-  const value = text.trim();
-  if (!value || /\s/.test(value)) return null;
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-  const host = url.hostname.replace(/^(www|m)\./, '');
-  const video = VIDEO_HOSTS.some((v) => host === v || host.endsWith(`.${v}`));
-  return { kind: video ? 'video' : 'url', url: url.href, host };
-}
 
 /** 붙여넣거나 끌어다 놓은 글을 링크 항목과 나머지 글 항목으로 나눈다 */
 export function splitText(text: string): Item[] {

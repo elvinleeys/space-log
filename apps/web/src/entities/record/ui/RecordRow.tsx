@@ -106,6 +106,7 @@ export function RecordRow({
           </span>
           <span className="truncate text-tiny leading-[14px] text-fg-muted">
             {item.kind}
+            {item.by_ai && ' · AI로 저장'}
             <span className="wide:hidden">
               {groupName && ` · ${groupName}`} · {dateLabel}
             </span>

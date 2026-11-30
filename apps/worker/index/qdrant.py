@@ -69,6 +69,18 @@ class QdrantIndex:
             [(c.text, {"chunk_index": c.chunk_index, "file_id": c.file_id}, c.file_id, c.chunk_index) for c in texts],
         )
 
+    def delete_record(self, record_id: str) -> None:
+        self.ensure_collection()
+        self.client.delete(
+            self.collection,
+            points_selector=models.FilterSelector(
+                filter=models.Filter(
+                    must=[models.FieldCondition(key="record_id", match=models.MatchValue(value=record_id))]
+                )
+            ),
+            wait=True,
+        )
+
     def replace_summary(self, record: Record, text: str) -> None:
         self._replace(record, "summary", [(text, {}, None, 0)] if text.strip() else [])
 

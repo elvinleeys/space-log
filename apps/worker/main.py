@@ -12,7 +12,7 @@ import config
 from index.base import VectorIndex
 from index.null import NullIndex
 from analysis import analyze_record, read_sources
-from pipeline import process_record, reprocess_stale
+from pipeline import process_record, purge_trashed, reprocess_stale
 from recommend import recommend_group
 from schemas import (
     AnalyzeAccepted,
@@ -34,6 +34,10 @@ def _reprocess_on_start() -> None:
         reprocess_stale(get_store(), get_index())
     except Exception:
         logger.exception("멈춘 기록 다시 처리 실패")
+    try:
+        purge_trashed(get_store(), get_index())
+    except Exception:
+        logger.exception("보관 기간이 지난 기록 지우기 실패")
 
 
 @asynccontextmanager

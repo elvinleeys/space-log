@@ -40,6 +40,20 @@ function table(name: string) {
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/shared/api/supabase/server', () => ({
   createSessionClient: async () => ({ from: table }),
+  // 보관 중(trashed) 기록 옮기기: 남긴 호출만 확인
+  createAdminClient: () => ({
+    from: () => {
+      const q = {
+        update: () => q,
+        eq: () => q,
+        not: () => {
+          calls.push('admin:move-trashed');
+          return Promise.resolve({ error: null });
+        },
+      };
+      return q;
+    },
+  }),
 }));
 vi.mock('@/shared/api/qdrant', () => ({
   setRecordVectorsGroup: async (ids: string[], g: string) =>
@@ -103,13 +117,18 @@ describe('그룹 지우기·합치기', () => {
     expect(calls).toEqual([
       `update:information_record:{"group_id":"${G2}"}`,
       `qdrant:${R1}>${G2}`,
+      'admin:move-trashed',
       'delete:record_group',
     ]);
   });
 
   it('기록까지 지우기: 기록 삭제 절차 뒤 그룹을 지운다', async () => {
     expect(await removeGroup(G1, { withRecords: true })).toEqual({ ok: true });
-    expect(calls).toEqual([`remove:${R1}`, 'delete:record_group']);
+    expect(calls).toEqual([
+      `remove:${R1}`,
+      'admin:move-trashed',
+      'delete:record_group',
+    ]);
   });
 
   it('기록이 있는데 방법이 없거나, 분류 안 된 기록이면 지우지 않는다', async () => {
@@ -122,6 +141,6 @@ describe('그룹 지우기·합치기', () => {
   it('빈 그룹은 바로 지운다', async () => {
     records = [];
     expect(await removeGroup(G2)).toEqual({ ok: true });
-    expect(calls).toEqual(['delete:record_group']);
+    expect(calls).toEqual(['admin:move-trashed', 'delete:record_group']);
   });
 });

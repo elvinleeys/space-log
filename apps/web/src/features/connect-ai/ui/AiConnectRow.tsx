@@ -1,15 +1,28 @@
 'use client';
 
+import { AI_KEY_LIMIT } from '@space-log/shared';
 import { ChevronRight, Plug } from 'lucide-react';
-import { useState } from 'react';
-import { newKey, type AiKey } from '../model/keys';
+import { useCallback, useEffect, useState } from 'react';
+import { listAiKeys, type AiKeyItem } from '../api/keys';
 import { KeyCreateDialog } from './KeyCreateDialog';
 import { KeyListDialog } from './KeyListDialog';
 
-/** 계정 영역의 AI 연결 줄 (AI 연결 시안 A안 a01). 화면만 있고 실제 연결은 아직 없다 */
+/**
+ * 계정 영역의 AI 연결 줄 (이미지 MCP연동 1·2·3). 키가 없으면 '연결 키 n개 · 관리' 줄이 없고,
+ * 5개를 다 만들면 [키 발급]을 누를 수 없고 이유와 할 일을 한 줄로 알린다
+ */
 export function AiConnectRow() {
-  const [keys, setKeys] = useState<AiKey[]>([]);
+  const [keys, setKeys] = useState<AiKeyItem[]>([]);
   const [open, setOpen] = useState<'create' | 'list' | null>(null);
+  const reload = useCallback(async () => {
+    const list = await listAiKeys();
+    if (list) setKeys(list);
+  }, []);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const full = keys.length >= AI_KEY_LIMIT;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -25,11 +38,19 @@ export function AiConnectRow() {
         <button
           type="button"
           onClick={() => setOpen('create')}
-          className="h-8 flex-none rounded-full bg-secondary px-3 text-small font-semibold whitespace-nowrap transition-transform duration-200 ease-press active:scale-95"
+          disabled={full}
+          aria-describedby={full ? 'ai-key-full' : undefined}
+          className="h-8 flex-none rounded-full bg-secondary px-3 text-small font-semibold whitespace-nowrap transition-transform duration-200 ease-press active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
         >
           키 발급
         </button>
       </div>
+      {full && (
+        <p id="ai-key-full" className="text-tiny text-pretty break-keep">
+          키는 {AI_KEY_LIMIT}개까지 만들 수 있어요. 쓰지 않는 키를 폐기한 뒤
+          만들어 주세요.
+        </p>
+      )}
       {keys.length > 0 && (
         <button
           type="button"
@@ -48,18 +69,22 @@ export function AiConnectRow() {
       )}
       {open === 'create' && (
         <KeyCreateDialog
-          onCreate={(name) =>
-            setKeys((list) => [newKey(name, list.length), ...list])
-          }
+          onCreated={(item) => setKeys((list) => [item, ...list])}
           onClose={() => setOpen(null)}
         />
       )}
       {open === 'list' && (
         <KeyListDialog
           keys={keys}
-          onRevoke={(id) => setKeys((list) => list.filter((k) => k.id !== id))}
-          onNew={() => setOpen('create')}
-          onClose={() => setOpen(null)}
+          onRevoked={(id) =>
+            setKeys((list) => list.filter((k) => k.key_id !== id))
+          }
+          onNew={() => setOpen(full ? 'list' : 'create')}
+          canCreate={!full}
+          onClose={() => {
+            setOpen(null);
+            void reload();
+          }}
         />
       )}
     </div>

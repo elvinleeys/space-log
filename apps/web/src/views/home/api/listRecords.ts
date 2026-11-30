@@ -1,5 +1,10 @@
 import 'server-only';
-import type { RecordFile, RecordStatus, RecordType } from '@space-log/shared';
+import type {
+  CollectedFrom,
+  RecordFile,
+  RecordStatus,
+  RecordType,
+} from '@space-log/shared';
 import { describeRecord, type RecordListItem } from '@/entities/record';
 import { createSessionClient } from '@/shared/api/supabase/server';
 import { searchFilter } from '../lib/searchFilter';
@@ -16,6 +21,7 @@ interface Row {
   status: RecordStatus;
   group_id: string;
   created_at: string;
+  collected_from: CollectedFrom;
   record_file: Pick<
     RecordFile,
     'position' | 'original_name' | 'file_type' | 'file_size'
@@ -35,7 +41,7 @@ export async function listRecords(opts: {
   let q = supabase
     .from('information_record')
     .select(
-      'record_id, record_type, title, source_url, information_content, status, group_id, created_at, record_file(position, original_name, file_type, file_size)',
+      'record_id, record_type, title, source_url, information_content, status, group_id, created_at, collected_from, record_file(position, original_name, file_type, file_size)',
     )
     .neq('status', 'deleting')
     .order('created_at', { ascending: false })
@@ -59,6 +65,7 @@ export async function listRecords(opts: {
         record_type: r.record_type,
         title: d.title,
         kind: d.kind,
+        by_ai: r.collected_from === 'mcp',
         file_type: d.firstFileType,
         status: r.status,
         group_id: r.group_id,
