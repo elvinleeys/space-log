@@ -1,3 +1,4 @@
+import { Logo } from '@space-log/ui';
 import { redirect } from 'next/navigation';
 import { NewPasswordForm } from '@/features/reset-password';
 import { createSessionClient } from '@/shared/api/supabase/server';
@@ -13,8 +14,8 @@ export async function ResetPasswordPage() {
     <main className="fixed inset-0 flex overflow-auto bg-space p-6">
       <div className="m-auto flex w-full max-w-auth flex-col gap-10">
         <header className="flex flex-col gap-3 text-center">
-          <h1 className="text-display-sm leading-none font-semibold tracking-logo narrow:text-display">
-            SPACELOG
+          <h1 className="flex justify-center">
+            <Logo className="h-12 w-auto narrow:h-14" />
           </h1>
           <p className="text-row text-field-hint">새 비밀번호를 정해 주세요</p>
         </header>

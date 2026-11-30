@@ -11,6 +11,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   buildUserPrompt,
+  HISTORY_TURNS,
   conversationTitle,
   detectIntent,
   SYSTEM_PROMPT,
@@ -18,6 +19,7 @@ import {
   type ChatPeriod,
 } from '@/entities/chat';
 import { embedText } from '@/shared/api/ai/embed';
+import { followUpOf, type HistoryRow } from './_lib/followUp';
 import { streamAnswer } from '@/shared/api/ai/stream';
 import { searchRecords } from '@/shared/api/qdrant';
 import { getAuthedClient } from '@/shared/api/supabase/server';
@@ -81,17 +83,17 @@ export async function POST(request: Request) {
       ? body.conversation_id
       : null;
 
-  // 대화: 있으면 이어서(이전 질문·답을 함께 보냄), 없으면 새로 만든다 (RLS로 본인 대화만)
+  // 대화: 있으면 이어서(이전 질문·답과 그 출처를 함께 쓴다), 없으면 새로 만든다 (RLS로 본인 대화만)
   let conversationId = askedId;
-  let history: { role: 'user' | 'assistant'; content: string }[] = [];
+  let history: HistoryRow[] = [];
   if (conversationId) {
     const { data, error } = await supabase
       .from('chat_message')
-      .select('role, content')
+      .select('role, content, sources')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: false })
-      .limit(6)
-      .returns<{ role: 'user' | 'assistant'; content: string }[]>();
+      .limit(HISTORY_TURNS)
+      .returns<HistoryRow[]>();
     if (error) return internal('대화 조회', error);
     history = (data ?? []).reverse();
   } else {
@@ -119,7 +121,7 @@ export async function POST(request: Request) {
       const send = (e: ChatStreamEvent) =>
         controller.enqueue(encoder.encode(`${JSON.stringify(e)}\n`));
       try {
-        const plan = await prepare(supabase, user.id, question);
+        const plan = await prepare(supabase, user.id, question, history);
         send({ type: 'meta', conversation_id: cid, sources: plan.sources });
         let answer = '';
         if (plan.text !== null) {
@@ -129,7 +131,7 @@ export async function POST(request: Request) {
           const prompt = buildUserPrompt({
             question,
             materials: plan.materials,
-            history,
+            history: history.map(({ role, content }) => ({ role, content })),
             periodLabel: plan.periodLabel,
           });
           for await (const piece of streamAnswer(
@@ -179,15 +181,21 @@ interface Plan {
   action: ChatAction | null;
 }
 
-/** 질문 의도에 맞게 재료를 모은다: FAQ 답 / 기간 기록 / 기록 검색 */
+/** 질문 의도에 맞게 재료를 모은다: FAQ 답 / 기간 기록 / 기록 검색 (+ 같은 대화의 앞 답 출처) */
 async function prepare(
   supabase: SupabaseClient,
   userId: string,
   question: string,
+  history: HistoryRow[],
 ): Promise<Plan> {
   const intent = detectIntent(question);
   if (intent.kind === 'faq')
-    return { sources: [], text: intent.answer, materials: [], action: null };
+    return {
+      sources: [],
+      text: intent.answer,
+      materials: [],
+      action: intent.act,
+    };
 
   const { data: off, error } = await supabase
     .from('record_group')
@@ -227,13 +235,19 @@ async function prepare(
     };
   }
 
-  const vector = await embedText(question);
-  const ids = await searchRecords(
+  // 이어 묻기: 직전 질문을 붙여 '이것'·'그거' 같은 질문도 맥락으로 찾고, 앞 답의 출처를 재료에 더한다
+  const follow = followUpOf(history);
+  const vector = await embedText(
+    follow.lastQuestion ? `${follow.lastQuestion}\n${question}` : question,
+  );
+  const found = await searchRecords(
     vector,
     userId,
     offGroups.map((g) => g.group_id),
   );
-  // 가공이 끝난 기록만 (벡터는 가공 뒤에 생긴다, 2026-11-30 결정)
+  // 출처 카드는 이번 검색 결과가 먼저, 앞 답의 출처는 그 뒤 (주제가 바뀌면 검색 결과가 앞선다)
+  const ids = [...new Set([...found, ...follow.sourceIds])];
+  // 가공이 끝난 기록만 (벡터는 가공 뒤에 생긴다, 2026-11-30 결정). 꺼진 그룹·지운 기록은 loadRecords가 뺀다
   const rows = (await loadRecords(supabase, ids))
     .filter((r) => r.status === 'done')
     .slice(0, MATERIAL_LIMIT);

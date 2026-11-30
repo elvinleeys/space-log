@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chipsFor, faqAnswerOf } from '../model/faq';
+import { chipsFor, faqAnswerOf, faqEntryOf, FAQ_QUESTIONS } from '../model/faq';
 import { conversationTitle, detectIntent } from './intent';
 import { buildUserPrompt, summaryOf } from './prompt';
 
@@ -41,6 +41,24 @@ describe('detectIntent', () => {
 describe('faq · chips · 제목', () => {
   it('FAQ 탭 답은 시안 문구', () => {
     expect(faqAnswerOf('기록은 어떻게 넣어요')).toContain('기록 넣기');
+  });
+  it('FAQ 바로가기는 시안 act 그대로', () => {
+    const acts = Object.fromEntries(
+      FAQ_QUESTIONS.map(({ q }) => [q, faqEntryOf(q).act]),
+    );
+    expect(acts).toMatchObject({
+      '기록은 어떻게 넣어요': 'add',
+      '이번 주 기록 알려주세요': 'week',
+      'AI 분석이 뭐예요': null,
+      '그룹을 지우고 싶어요': null,
+      'Space로 볼 수 있나요': 'space',
+      '기록이 안 보여요': 'all',
+      '기록을 검색할 수 있나요': 'search',
+    });
+    const off = detectIntent('기록이 안 보여요');
+    expect(off.kind === 'faq' && off.act).toBe('all');
+    const i = detectIntent('기록은 어떻게 넣나요');
+    expect(i.kind === 'faq' && i.act).toBe('add');
   });
   it('추천 칩: 처음 5개, 물은 뒤 4개, 물은 것 빼기', () => {
     expect(chipsFor([])).toHaveLength(5);

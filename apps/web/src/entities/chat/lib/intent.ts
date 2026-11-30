@@ -1,10 +1,11 @@
-import { FAQ_ANSWERS } from '../model/faq';
+import type { ChatAction } from '@space-log/shared';
+import { FAQ_ANSWERS, FAQ_QUESTIONS } from '../model/faq';
 
 /** 기간 정리에서 다루는 기간 (shared/lib/period의 Period와 같은 이름) */
 export type ChatPeriod = 'today' | 'week' | 'month';
 
 export type ChatIntent =
-  | { kind: 'faq'; answer: string }
+  | { kind: 'faq'; answer: string; act: ChatAction | null }
   | { kind: 'period'; period: ChatPeriod }
   | { kind: 'search'; wantFind: boolean };
 
@@ -29,9 +30,12 @@ export function detectIntent(question: string): ChatIntent {
   if (summarize && period) return { kind: 'period', period };
 
   const wantFind = /찾아|찾기|찾고|찾을|어디|있었|있어\?/.test(q);
-  const howTo = /뭐|무엇|어떻게|방법|할 수|나요|려면/.test(q) && !wantFind;
+  // FAQ 질문을 그대로 물으면(추천 칩 '기록이 안 보여요' 등) 사용법 질문으로 본다
+  const howTo =
+    (/뭐|무엇|어떻게|방법|할 수|나요|려면/.test(q) && !wantFind) ||
+    FAQ_QUESTIONS.some((f) => !f.soon && f.q === q);
   const faq = howTo && FAQ_ANSWERS.find((f) => f.match.test(q));
-  if (faq) return { kind: 'faq', answer: faq.answer };
+  if (faq) return { kind: 'faq', answer: faq.answer, act: faq.act ?? null };
 
   return {
     kind: 'search',

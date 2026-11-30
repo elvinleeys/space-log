@@ -3,14 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
 import { Toast } from '@/shared/ui/Toast';
-import { SPACE_FAILED_EVENT, VIEW_COOKIE, type HomeView } from '../model/view';
+import { rememberView, SPACE_FAILED_EVENT, type HomeView } from '../model/view';
 
 const SPACE_FAILED = 'Space 보기를 불러오지 못했어요. List로 보여 드려요.';
-
-/** 고른 보기를 기억한다 (첫 방문은 List, 그다음부터 마지막 보기. screens/03-space.md) */
-function rememberView(view: HomeView) {
-  document.cookie = `${VIEW_COOKIE}=${view}; path=/; max-age=31536000; samesite=lax`;
-}
 
 /** 보기 전환 [List | Space]. 기간·그룹·검색어는 그대로 둔다 */
 export function ViewSwitch({ view }: { view: HomeView }) {
@@ -40,6 +35,7 @@ export function ViewSwitch({ view }: { view: HomeView }) {
     <div
       role="radiogroup"
       aria-label="보기 방식"
+      data-guide="space"
       className="flex h-10 gap-0.5 rounded-full border border-card-line bg-field p-[3px]"
     >
       <button

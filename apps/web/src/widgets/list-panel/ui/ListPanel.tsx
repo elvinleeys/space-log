@@ -2,6 +2,7 @@
 
 import {
   ChevronDown,
+  Download,
   Ellipsis,
   House,
   PanelLeftClose,
@@ -9,11 +10,13 @@ import {
   Plus,
   Settings,
 } from 'lucide-react';
+import { Logo } from '@space-log/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { GroupDot, PlanetThumb, type GroupSummary } from '@/entities/group';
 import { AiConnectRow } from '@/features/connect-ai';
+import { InstallButton } from '@/features/install-desktop';
 import { GoogleLinkRow, type GoogleLinkState } from '@/features/link-google';
 import { LogoutButton } from '@/features/logout';
 import {
@@ -223,8 +226,8 @@ export function ListPanel({
         className={`flex flex-col gap-2 border border-line bg-float p-4 transition-opacity duration-200 ${dimmed ? 'wide:opacity-50 wide:hover:opacity-100' : ''} backdrop-blur-[20px] backdrop-saturate-180 wide:fixed wide:top-6 wide:bottom-6 wide:left-6 wide:z-30 wide:w-[300px] wide:rounded-window ${collapsed ? 'wide:hidden' : ''} max-wide:fixed max-wide:inset-y-0 max-wide:left-0 max-wide:z-50 max-wide:w-[335px] max-wide:max-w-[86vw] max-wide:rounded-r-window max-wide:transition-transform max-wide:duration-200 ${drawerOpen ? '' : 'max-wide:invisible max-wide:-translate-x-full'}`}
       >
         <div className="flex items-center gap-1 pb-1 max-wide:pt-safe">
-          <span className="flex h-9 flex-1 items-center px-2 text-logo font-semibold tracking-[0.18em]">
-            SPACELOG
+          <span className="flex h-9 flex-1 items-center px-2">
+            <Logo className="h-7 w-auto" />
           </span>
           <button
             type="button"
@@ -286,6 +289,21 @@ export function ListPanel({
             )}
             <div className="h-px bg-line" />
             <AiConnectRow />
+            <div className="h-px bg-line" />
+            <div className="flex items-center gap-2">
+              <span className="grid size-8 flex-none place-items-center rounded-full bg-card-2">
+                <Download aria-hidden="true" className="size-4" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-caption font-semibold">수집앱</span>
+                <span className="text-small text-pretty break-keep text-fg-muted">
+                  바탕화면에서 바로 저장해요
+                </span>
+              </span>
+              <InstallButton className="h-8 flex-none rounded-full bg-secondary px-3 text-small font-semibold whitespace-nowrap transition-transform duration-200 ease-press active:scale-95">
+                설치하기
+              </InstallButton>
+            </div>
           </section>
         )}
         <ViewSwitch view={view} />

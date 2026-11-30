@@ -1,10 +1,14 @@
 // 자주 묻는 질문과 사용법 답 (시안 '챗봇 우주먼지' FAQ·QS 문구 그대로, screens/08-chat.md)
 // 사용법 질문은 AI를 부르지 않고 이 답을 그대로 보여 준다 (2026-11-30 결정)
 
+import type { ChatAction } from '@space-log/shared';
+
 export interface FaqEntry {
   /** 사용법 질문을 알아보는 낱말 (시안 정규식 그대로) */
   match: RegExp;
   answer: string;
+  /** 답에 붙는 바로가기 (시안 FAQ act) */
+  act?: ChatAction;
 }
 
 /** 위에서부터 먼저 맞는 답을 쓴다 (시안 FAQ 배열 순서) */
@@ -16,11 +20,13 @@ export const FAQ_ANSWERS: FaqEntry[] = [
   },
   {
     match: /이번 ?주.*기록|기록.*이번 ?주/,
+    act: 'week',
     answer:
       '이번 주에 넣은 기록은 기간 바에서 ‘이번 주’를 고르면 모아 볼 수 있어요.\n대화창에 “이번 주 기록 정리해줘”라고 물으면 그룹별로 정리해 드려요.',
   },
   {
     match: /검색|찾기|찾고|찾을/,
+    act: 'search',
     answer:
       '화면 위쪽 검색창에서 제목, 출처, 메모로 기록을 찾을 수 있어요. List와 Space 모두 같은 자리에 있어요.',
   },
@@ -46,6 +52,7 @@ export const FAQ_ANSWERS: FaqEntry[] = [
   },
   {
     match: /space|스페이스|공간|3d|2\.?5d|거리|깊이|입체|날아/i,
+    act: 'space',
     answer:
       '목록 창에서 ‘Space’(공간 보기)를 고르면 그룹 사이를 깊이감 있게 날아다니며 볼 수 있어요.',
   },
@@ -61,11 +68,13 @@ export const FAQ_ANSWERS: FaqEntry[] = [
   },
   {
     match: /넣|추가|올리|업로드|저장|메모/,
+    act: 'add',
     answer:
       '기록은 수집 앱에 끌어다 놓거나, 이 화면 아래의 ‘기록 넣기’로 넣을 수 있어요. 파일, 링크, 메모 모두 괜찮아요.',
   },
   {
     match: /기간|오늘|이번|전체|안 ?보|없어|사라/,
+    act: 'all',
     answer:
       '기록이 안 보이면 기간을 확인해 보세요. 오른쪽 위 기간 바에서 ‘이번 달’이나 ‘전체’로 넓힐 수 있어요.',
   },
@@ -94,10 +103,18 @@ export const FAQ_QUESTIONS: { q: string; soon?: boolean }[] = [
   { q: '예전 기록을 다시 보려면', soon: true },
 ];
 
-/** FAQ 탭에서 질문에 붙는 답 */
-export const faqAnswerOf = (q: string) =>
-  FAQ_ANSWERS.find((f) => f.match.test(q))?.answer ??
-  '곧 이 질문에도 답해 드릴게요.';
+/** FAQ 탭에서 질문에 붙는 답과 바로가기 */
+export function faqEntryOf(q: string): {
+  answer: string;
+  act: ChatAction | null;
+} {
+  const f = FAQ_ANSWERS.find((e) => e.match.test(q));
+  return f
+    ? { answer: f.answer, act: f.act ?? null }
+    : { answer: '곧 이 질문에도 답해 드릴게요.', act: null };
+}
+
+export const faqAnswerOf = (q: string) => faqEntryOf(q).answer;
 
 /** 추천 질문 칩 (시안 pool, 처음 5개·대화 뒤 4개, 이미 물은 것 빼기) */
 export const CHIP_POOL = [

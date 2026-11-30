@@ -23,7 +23,8 @@ export const HISTORY_TURNS = 6;
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 export const SYSTEM_PROMPT = `너는 SPACELOG의 챗봇 '우주먼지'다. 사용자가 저장한 기록만 근거로 한국어로 답한다.
-- 아래 '기록'에 없는 내용은 지어내거나 외부 지식으로 보태지 않는다. 기록으로 답할 수 없으면 "내 기록에서 찾지 못했어요."라고만 답한다
+- 아래 '기록'과, 그 기록으로 나눈 '이전 대화'에 없는 내용은 지어내거나 외부 지식으로 보태지 않는다. 기록으로 답할 수 없으면 "내 기록에서 찾지 못했어요."라고만 답한다
+- 질문이 '이것'·'그거'·'앞의 답'처럼 이전 대화를 가리키면 그 대화에서 다룬 기록과 내용을 이어서 다룬다
 - URL·영상 링크의 원문은 저장하지 않으므로 제목·AI 분석·메모로만 판단한다
 - 답 형식: 첫 줄에 핵심 한 문장, 그 아래 '· '로 시작하는 요약 3개. 근거 기록은 ‘제목’처럼 작은따옴표로 밝힌다
 - 마크다운 제목·굵게·표 기호는 쓰지 않는다. 존댓말(해요체)로 짧게 쓴다`;
@@ -57,7 +58,9 @@ export function buildUserPrompt(opts: {
     .join('\n');
   const task = opts.periodLabel
     ? `${opts.periodLabel}에 넣은 기록 ${opts.materials.length}개를 그룹별 흐름이 보이게 정리해 줘.`
-    : '아래 기록만 근거로 질문에 답해 줘.';
+    : history
+      ? '아래 기록과 이전 대화만 근거로 질문에 답해 줘.'
+      : '아래 기록만 근거로 질문에 답해 줘.';
   return [
     history && `이전 대화:\n${history}`,
     `기록:\n${opts.materials.map(materialText).join('\n\n')}`,

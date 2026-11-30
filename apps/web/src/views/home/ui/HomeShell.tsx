@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GroupSummary } from '@/entities/group';
 import type { HomeView } from '@/features/switch-view';
 import { ListPanel, type PanelAccount } from '@/widgets/list-panel';
+import { FOCUS_SEARCH_EVENT } from '../lib/homeEvents';
 
 const topBtn = (on = false) =>
   `grid size-9 place-items-center rounded-full text-fg transition-transform duration-200 ease-press active:scale-95 ${on ? 'bg-secondary' : 'hover:bg-hover'}`;
@@ -50,6 +51,20 @@ export function HomeShell({
   const toggle = (k: 'period' | 'search') =>
     setOpen((v) => (v === k ? null : k));
   const space = view === 'space';
+
+  // 챗봇 '검색창으로 가기': 1100px 미만은 상단바 검색칸을 열고, 검색창에 초점
+  useEffect(() => {
+    const go = () => {
+      if (window.matchMedia('(max-width: 1099px)').matches) setOpen('search');
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLInputElement>('[data-guide="search"] input')
+          ?.focus(),
+      );
+    };
+    window.addEventListener(FOCUS_SEARCH_EVENT, go);
+    return () => window.removeEventListener(FOCUS_SEARCH_EVENT, go);
+  }, []);
 
   // 1280px 미만에서 그룹 창이 열리면 목록 창을 접고, 닫으면 되돌린다 (tokens.md 7절)
   const autoFolded = useRef(false);

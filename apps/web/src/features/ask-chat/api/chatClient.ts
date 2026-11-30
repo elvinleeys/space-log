@@ -4,6 +4,7 @@ import {
   type ChatStreamEvent,
   type ConversationListResponse,
   type ConversationResponse,
+  type SaveChatRecordResponse,
 } from '@space-log/shared';
 
 /**
@@ -77,4 +78,41 @@ export async function removeConversation(id: string): Promise<boolean> {
     method: 'DELETE',
   });
   return res.ok;
+}
+
+/** '기록으로 저장' (POST /api/chat/messages/{id}/record). 실패하면 화면에 띄울 문구 */
+export async function saveAnswer(
+  messageId: string,
+): Promise<{ ok: true; recordId: string } | { ok: false; message: string }> {
+  try {
+    const res = await fetch(
+      `/api/chat/messages/${encodeURIComponent(messageId)}/record`,
+      { method: 'POST' },
+    );
+    if (res.ok)
+      return {
+        ok: true,
+        recordId: ((await res.json()) as SaveChatRecordResponse).record_id,
+      };
+    const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
+    return {
+      ok: false,
+      message: body?.error?.message ?? '기록으로 저장하지 못했어요',
+    };
+  } catch {
+    return { ok: false, message: '서버에 연결하지 못했어요' };
+  }
+}
+
+/** 저장 취소 (DELETE /api/chat/messages/{id}/record) */
+export async function unsaveAnswer(messageId: string): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `/api/chat/messages/${encodeURIComponent(messageId)}/record`,
+      { method: 'DELETE' },
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
