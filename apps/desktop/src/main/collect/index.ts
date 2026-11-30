@@ -9,6 +9,7 @@ import {
 } from '@space-log/shared';
 import { accessToken } from '../auth/token-store';
 import { WEB_URL } from '../auth/web';
+import { fetchTranscript } from './transcript';
 
 /**
  * 기록을 실제 서버에 저장한다 (기록 생성 → 파일 업로드 → 업로드 완료 알림은 packages/shared의 collectRecord).
@@ -20,8 +21,13 @@ export async function saveRecord(
 ): Promise<{ recordId: string }> {
   const token = await accessToken();
   if (!token) throw new Error('로그인이 필요해요');
+  // 영상 링크는 자막을 여기서 받아 함께 보낸다. 못 받으면 그냥 보낸다 (가공 서버가 링크만 저장)
+  const transcript =
+    request.record_type === 'video' && request.source_url
+      ? await fetchTranscript(request.source_url)
+      : null;
   const record = await collectRecord(
-    request,
+    transcript ? { ...request, transcript } : request,
     files.map((bytes) => new Blob([bytes as BlobPart])),
     { baseUrl: WEB_URL, accessToken: token },
   );

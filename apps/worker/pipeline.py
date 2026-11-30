@@ -22,7 +22,13 @@ PROCESSABLE = {"queued", "processing", "failed"}
 FILE_RECORD_TYPES = {"file", "capture"}
 
 
-def process_record(record_id: str, store: RecordStore, index: VectorIndex) -> None:
+def process_record(
+    record_id: str,
+    store: RecordStore,
+    index: VectorIndex,
+    transcript: str | None = None,
+) -> None:
+    """transcript는 수집앱이 받아 보낸 영상 자막이다. 있으면 유튜브에 가지 않고 그 글을 쓴다."""
     record = store.get_record(record_id)
     if record is None or record.status not in PROCESSABLE:
         logger.info("record %s: 가공 대상 아님 (%s)", record_id, record and record.status)
@@ -35,7 +41,11 @@ def process_record(record_id: str, store: RecordStore, index: VectorIndex) -> No
             if record.record_type in FILE_RECORD_TYPES
             else []
         )
-        sources = _sources_or_link_only(record, files, store)
+        if record.record_type == "video" and transcript and transcript.strip():
+            sources = [(None, transcript)]
+            logger.info("record %s: 받은 자막 %d자 사용", record_id, len(transcript))
+        else:
+            sources = _sources_or_link_only(record, files, store)
         chunks = _to_chunks(record, sources)
 
         # 가공하는 동안 지워졌거나 그룹이 바뀌었을 수 있어, 저장 직전에 다시 읽는다
