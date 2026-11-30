@@ -18,14 +18,14 @@ npm workspaces 모노레포. workspaces는 ["apps/desktop", "apps/web", "package
 - 용어: @docs/glossary.md
 - 기능 작업 전 docs/spec/README.md에서 해당 화면·기능 명세를 찾아 먼저 읽을 것
 - 전체 흐름: docs/architecture.md
-- DB·Storage·Qdrant 구조: docs/database.md (DB 관련 폴더 작업 시 .claude/rules/database.md가 안내)
+- DB·Storage·Qdrant 구조: db.md (DB 관련 폴더 작업 시 .claude/rules/database.md가 안내)
 - 구조나 기술을 바꾸기 전 docs/decisions.md의 기존 결정과 이유를 확인
 - 명세에 [확인 필요]가 있으면 추정해서 구현하지 말고, 선택지를 주고 사용자에게 물어볼 것. 미결 목록: docs/open-questions.md
 - 코드와 문서가 다르면 코드를 기준으로 판단하고, 차이를 사용자에게 알릴 것
 - 담당 범위: docs/tasks/. 다른 담당자 영역을 고쳐야 하면 먼저 사용자에게 알릴 것
 
 # Git 작업
-- 브랜치 생성, 커밋, PR 작업 전 docs/git.md를 읽고 따를 것
+- 브랜치 생성, 커밋, PR 작업 전 git.md를 읽고 따를 것
 - main·develop에 직접 커밋·푸시 금지. 작업 브랜치는 develop에서 만들고 develop으로 PR
 
 # 수집 흐름 (데스크톱·웹 공통)
@@ -45,7 +45,7 @@ npm workspaces 모노레포. workspaces는 ["apps/desktop", "apps/web", "package
 - 지원 파일: csv, txt, md, jpeg, jpg, png, svg, HTML, PDF. 파일 1개 10MB까지
 - TS 코드의 Supabase SDK는 packages/shared 안에서만 import. 예외: apps/web 서버 코드는 apps/web/src/shared/api/supabase/server.ts 한 곳에서만 import (비밀키·쿠키 세션 때문). Qdrant SDK는 키가 필요하므로 apps/web 서버 코드에서만 import
 - API 키·비밀값은 서버(apps/web 서버 코드, apps/worker)의 환경변수에만. 데스크톱 앱·브라우저 코드에 넣지 말 것
-- 테이블 구조를 바꾸면 migration, docs/database.md, apps/web 타입, apps/worker 코드를 함께 수정
+- 테이블 구조를 바꾸면 migration, db.md, apps/web 타입, apps/worker 코드를 함께 수정
 
 # 명령어
 - npm install: 루트에서 한 번만 실행 (각 폴더에서 따로 설치 금지)

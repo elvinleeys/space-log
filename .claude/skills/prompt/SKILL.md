@@ -1,6 +1,6 @@
 ---
 name: prompt
-description: 오늘 이 프로젝트에서 Claude Code에 보낸 내 prompt 원문을 docs/prompts/의 본인 문서에 날짜별로 기록한다. "/prompt", "오늘 프롬프트 기록해줘", "보낸 prompt 정리해줘" 같은 요청에 사용.
+description: 오늘 이 프로젝트에서 Claude Code에 보낸 내 prompt 원문을 prompts/의 본인 문서에 날짜별로 기록한다. "/prompt", "오늘 프롬프트 기록해줘", "보낸 prompt 정리해줘" 같은 요청에 사용.
 ---
 
 # 오늘 보낸 prompt 기록
@@ -11,12 +11,14 @@ description: 오늘 이 프로젝트에서 Claude Code에 보낸 내 prompt 원�
 
 | git user.name | 문서 |
 |---|---|
-| elvinleeys | docs/prompts/lys.md |
-| HAN GaYeong | docs/prompts/hgy.md |
-| shinseonyi | docs/prompts/ssi.md |
-| junhyunu | docs/prompts/jhw.md |
+| elvinleeys | prompts/이영섭.md |
+| 이영섭 | prompts/이영섭.md |
+| HAN GaYeong | prompts/한가영.md |
+| yanggangyiplus | prompts/한가영.md |
+| shinseonyi | prompts/신선이.md |
+| junhyunu | prompts/전현우.md |
 
-표에 없으면 `docs/prompts/`의 파일 목록을 보여주고 본인 문서를 물어본 뒤, 답을 받으면 이 표에 한 줄 추가한다.
+표에 없으면 `prompts/`의 파일 목록을 보여주고 본인 문서를 물어본 뒤, 답을 받으면 이 표에 한 줄 추가한다.
 
 ## 2. 기록 실행
 

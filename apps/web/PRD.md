@@ -79,4 +79,4 @@
 ## 10. 참고 문서
 - 웹 개발 규칙: [apps/web/CLAUDE.md](CLAUDE.md) · 작업 목록: [docs/tasks/dev-b-web.md](../../docs/tasks/dev-b-web.md)
 - 요구사항 R1~R10: [docs/spec/requirements.md](../../docs/spec/requirements.md) · 미결: [docs/open-questions.md](../../docs/open-questions.md)
-- 데이터: [docs/database.md](../../docs/database.md) · 전체 흐름: [docs/architecture.md](../../docs/architecture.md)
+- 데이터: [db.md](../../db.md) · 전체 흐름: [docs/architecture.md](../../docs/architecture.md)

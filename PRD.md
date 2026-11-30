@@ -150,7 +150,7 @@
 | --- | --- |
 | `CLAUDE.md` | AI 작업 설명서 (구조, 규칙, 수집 흐름) |
 | `docs/architecture.md` | 시스템 구성 |
-| `docs/database.md` | DB·Storage·Qdrant 설계 |
+| `db.md` | DB·Storage·Qdrant 설계 |
 | `docs/decisions.md` | 결정과 이유 (날짜별) |
 | `docs/spec/` | 화면·기능 명세 |
 | `docs/design-ab-result.md` | 디자인 A/B 결과와 회의 결정 |

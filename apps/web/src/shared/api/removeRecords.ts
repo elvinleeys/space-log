@@ -3,7 +3,7 @@ import { deleteRecordVectors } from './qdrant';
 import { RECORDS_BUCKET, createAdminClient } from './supabase/server';
 
 /**
- * 기록을 지운다. docs/database.md '기록 삭제 절차' 순서:
+ * 기록을 지운다. db.md '기록 삭제 절차' 순서:
  * status deleting → Qdrant 벡터 → Storage 파일 → DB 기록. DB를 마지막에 지워 중간에 실패하면 deleting으로 남는다.
  * supabase는 RLS가 걸린 세션 클라이언트라 본인 기록만 다룬다. Storage는 그렇게 확인한 기록의 파일 경로만 비밀키로 지운다.
  * 기록 지우기(features/delete-records)와 그룹을 기록까지 지우기(features/manage-group)가 같이 쓴다

@@ -4,7 +4,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 
 # 명세
 - docs/spec/features/f04-process-index.md
-- 데이터 구조: docs/database.md
+- 데이터 구조: db.md
 
 # 명령어
 - python -m venv .venv 후 가상환경 활성화
@@ -43,7 +43,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 # AI 분석 흐름 ('AI 분석하기'·다시 분석·챗봇 요청 때만)
 1. apps/web에서 분석 요청 수신 (X-Worker-Secret). analysis_status는 웹 서버가 analyzing으로 바꿔 둔다
 2. 글자를 다시 읽는다: Storage 원본, 원본이 지워진 출처 링크 파일·URL·영상은 원문을 다시 가져옴 (원문 글은 저장하지 않음). 영상은 남겨 둔 자막(record_source_text)이 있으면 그것을 먼저 쓴다
-3. 파일 여러 개 + 메모(original_context, 있으면)를 함께 검토해 AI 정리글 1개 생성: 핵심 1줄(one_line) + 요약 3개(key_points) (양식: docs/database.md). 직군별 관점 없이 일반적인 관점으로 쓴다
+3. 파일 여러 개 + 메모(original_context, 있으면)를 함께 검토해 AI 정리글 1개 생성: 핵심 1줄(one_line) + 요약 3개(key_points) (양식: db.md). 직군별 관점 없이 일반적인 관점으로 쓴다
 4. 요약본 벡터 1개(one_line + key_points)를 기존 요약본 벡터를 지운 뒤 Qdrant에 저장
 5. summary·summary_detail·analyzed_at, analyzed_context(분석 때 메모) 저장, analysis_moved_at 비움, analysis_status done. 실패 시 failed
 - 일시적 네트워크 오류(httpx.TransportError: 응답을 읽다 끊김·연결 실패)면 2초 쉬고 한 번만 다시 한다 (config.ANALYSIS_ATTEMPTS·ANALYSIS_RETRY_SECONDS). AI 답 형식 오류처럼 다시 해도 안 되는 오류는 바로 failed. 로그에는 기록 내용 없이 오류 종류와 난 자리(파일:함수)만 남긴다 (2026-11-30 결정)
@@ -56,7 +56,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
 - [확인 필요: 백그라운드 실행 방식과 동시 처리 개수. BackgroundTasks, 프로세스 풀, DB의 queued 상태를 대기열로 쓰는 방식 중 선택]
 
 # Qdrant 규칙
-- 구현: index/qdrant.py, 임베딩은 ai/embed.py. `QDRANT_URL`이 있으면 main.get_index가 Qdrant를 고르고, 없으면 저장하지 않는 index/null.py (컬렉션·차원·payload 색인은 docs/database.md Qdrant)
+- 구현: index/qdrant.py, 임베딩은 ai/embed.py. `QDRANT_URL`이 있으면 main.get_index가 Qdrant를 고르고, 없으면 저장하지 않는 index/null.py (컬렉션·차원·payload 색인은 db.md Qdrant)
 - 기록 1개에서 벡터가 여러 개 나온다. 벡터 식별값을 기록 식별값과 같게 쓰지 말 것
 - payload 필수: user_id, record_id, group_id, vector_kind(summary 또는 chunk). chunk는 chunk_index도 저장
 - group_id는 Qdrant에 저장하기 직전에 DB에서 현재 값을 다시 읽어 넣는다 (가공 중 그룹이 바뀌어도 옛 값이 들어가지 않게)

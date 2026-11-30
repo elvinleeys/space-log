@@ -81,7 +81,7 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - AI로 저장한 기록(collected_from mcp)은 목록·Space 그룹 창·상세 종류 줄 끝에 '· AI로 저장' (entities/record AI_SAVED_LABEL)
 
 # 기록 삭제
-- docs/database.md의 '기록 삭제 절차'를 따른다: 확인 창 → status deleting → Qdrant 벡터 삭제 → Storage 파일 삭제 → DB 기록 삭제
+- db.md의 '기록 삭제 절차'를 따른다: 확인 창 → status deleting → Qdrant 벡터 삭제 → Storage 파일 삭제 → DB 기록 삭제
 - 기록 상세의 지우기, 그룹을 '기록까지 모두 삭제', 블랙홀의 지우기가 모두 같은 절차를 쓴다
 
 # 연관 기록 (기록 상세)
