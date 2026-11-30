@@ -7,7 +7,7 @@ import {
   type RecordStatus,
   type RecordStatusResponse,
 } from '@space-log/shared';
-import { accessToken } from '../auth/token-store';
+import { accessToken, expireSession } from '../auth/token-store';
 import { WEB_URL } from '../auth/web';
 import { fetchTranscript } from './transcript';
 
@@ -42,6 +42,11 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { ...init?.headers, Authorization: `Bearer ${token}` },
   });
+  // 토큰이 남아 있어도 서버에서 로그인이 끊겼을 수 있다 (웹에서 로그아웃한 경우). 로그인 안내로 돌아간다
+  if (res.status === 401) {
+    expireSession();
+    throw new Error('로그인이 필요해요');
+  }
   const body = (await res.json().catch(() => null)) as T | ApiErrorBody | null;
   if (!res.ok || !body)
     throw new Error(
