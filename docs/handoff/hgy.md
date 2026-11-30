@@ -62,6 +62,8 @@
 - 웹 로고를 G1으로 바꾸고 탭 아이콘·미리보기 그림 추가 (#218)
 - 웹 랜딩 페이지와 수집앱 설치 창(#226), 설정에서 수집앱 설치하기(#229)
 - 배포 환경에서 수집앱으로 넣은 영상의 AI 분석 `done` 확인, Windows에서 수집앱 동작 확인
+- README 기능 갱신과 시스템 아키텍처·기술 스택 작성(#231), 랜딩 명세 정리(#232)
+- Space 그림 줄이기: 행성 2.6MB → 1.15MB, 우주인 1.1MB → 0.62MB, 썸네일 따로 (#235)
 
 ### 막힌 곳
 - #212 이전에 넣은 영상 기록은 AI 분석이 계속 `failed`: 자막을 남기지 않았음 (apps/worker/analysis.py:112) → 수집앱으로 다시 넣어야 분석됨
@@ -77,6 +79,7 @@
 - Google 연동을 Supabase 설정 확인 없이 눌러 봄 → `manual_linking_disabled` (apps/web/src/features/link-google/api/linkGoogle.ts:17) → 프로젝트 주인이 수동 계정 연결을 켠 뒤 성공
 - 이미 Google로 가입한 계정으로 연동 → `identity_already_exists` (apps/web/src/app/auth/callback/route.ts:18) → 계정 고르기 화면을 항상 띄우고 따로 안내하게 고침
 - 쇼츠 영상으로 자막 넘기기를 확인하려 함 → 자막이 짧아 벡터가 1개라 서버가 직접 받은 경우와 구분되지 않음 (apps/worker/pipeline.py:47) → 서버 기록에 `받은 자막 N자 사용` 줄을 더하고 긴 영상으로 다시 확인
+- 랜딩 문구 'AI가 분류 추천을 해줘요'를 지금 동작과 다르다고 명세에 '확인 필요'로 올림 (docs/spec/screens/12-landing.md:27) → 웹은 넣은 기록에 분류 추천을 해 주므로 맞는 문구였음. 항목을 지움 (#232)
 
 ### 다음 할 일
 - AI 연결의 실제 동작 (키 발급 API, MCP 서버): 서버 주소·헤더 이름·키 최대 개수 결정 뒤
