@@ -1,28 +1,31 @@
 'use client';
 
-import { AI_KEY_LIMIT } from '@space-log/shared';
 import { ChevronRight, Plug } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { listAiKeys, type AiKeyItem } from '../api/keys';
-import { KeyCreateDialog } from './KeyCreateDialog';
-import { KeyListDialog } from './KeyListDialog';
+import { listConnectedApps, type ConnectedApp } from '../api/apps';
+import { AppListDialog } from './AppListDialog';
+import { ConnectDialog } from './ConnectDialog';
 
 /**
- * 계정 영역의 AI 연결 줄 (이미지 MCP연동 1·2·3). 키가 없으면 '연결 키 n개 · 관리' 줄이 없고,
- * 5개를 다 만들면 [키 발급]을 누를 수 없고 이유와 할 일을 한 줄로 알린다
+ * 계정 영역의 AI 연결 줄. [연결하기]는 연결 방법 창, 연결된 앱이 있으면 '연결된 앱 n개 · 관리' 줄.
+ * 연결 자체는 Claude에서 OAuth(Spacelog 로그인 → 허용)로 하므로 창을 닫을 때 목록을 다시 읽는다
  */
 export function AiConnectRow() {
-  const [keys, setKeys] = useState<AiKeyItem[]>([]);
-  const [open, setOpen] = useState<'create' | 'list' | null>(null);
+  const [apps, setApps] = useState<ConnectedApp[]>([]);
+  const [open, setOpen] = useState<'connect' | 'list' | null>(null);
   const reload = useCallback(async () => {
-    const list = await listAiKeys();
-    if (list) setKeys(list);
+    const list = await listConnectedApps();
+    if (list) setApps(list);
   }, []);
   useEffect(() => {
     void reload();
   }, [reload]);
 
-  const full = keys.length >= AI_KEY_LIMIT;
+  const close = () => {
+    setOpen(null);
+    void reload();
+  };
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -37,28 +40,20 @@ export function AiConnectRow() {
         </span>
         <button
           type="button"
-          onClick={() => setOpen('create')}
-          disabled={full}
-          aria-describedby={full ? 'ai-key-full' : undefined}
-          className="h-8 flex-none rounded-full bg-secondary px-3 text-small font-semibold whitespace-nowrap transition-transform duration-200 ease-press active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
+          onClick={() => setOpen('connect')}
+          className="h-8 flex-none rounded-full bg-secondary px-3 text-small font-semibold whitespace-nowrap transition-transform duration-200 ease-press active:scale-95"
         >
-          키 발급
+          연결하기
         </button>
       </div>
-      {full && (
-        <p id="ai-key-full" className="text-tiny text-pretty break-keep">
-          키는 {AI_KEY_LIMIT}개까지 만들 수 있어요. 쓰지 않는 키를 폐기한 뒤
-          만들어 주세요.
-        </p>
-      )}
-      {keys.length > 0 && (
+      {apps.length > 0 && (
         <button
           type="button"
           onClick={() => setOpen('list')}
           className="flex h-9 items-center rounded-row bg-card px-3 text-small hover:bg-hover"
         >
           <span className="flex-1 text-left font-semibold">
-            연결 키 {keys.length}개
+            연결된 앱 {apps.length}개
           </span>
           <span className="text-fg-muted">관리</span>
           <ChevronRight
@@ -67,24 +62,15 @@ export function AiConnectRow() {
           />
         </button>
       )}
-      {open === 'create' && (
-        <KeyCreateDialog
-          onCreated={(item) => setKeys((list) => [item, ...list])}
-          onClose={() => setOpen(null)}
-        />
-      )}
+      {open === 'connect' && <ConnectDialog onClose={close} />}
       {open === 'list' && (
-        <KeyListDialog
-          keys={keys}
-          onRevoked={(id) =>
-            setKeys((list) => list.filter((k) => k.key_id !== id))
+        <AppListDialog
+          apps={apps}
+          onDisconnected={(id) =>
+            setApps((list) => list.filter((a) => a.clientId !== id))
           }
-          onNew={() => setOpen(full ? 'list' : 'create')}
-          canCreate={!full}
-          onClose={() => {
-            setOpen(null);
-            void reload();
-          }}
+          onNew={() => setOpen('connect')}
+          onClose={close}
         />
       )}
     </div>

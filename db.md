@@ -350,21 +350,10 @@ AI 활용 꺼짐(챗봇·MCP 검색 제외): 기록마다가 아니라 그룹 �
 
 **챗봇 답 기록 (record_type chat)**: '기록으로 저장'을 누르면 웹 서버가 만든다. 제목 `우주먼지 답변 · {질문 앞 20자}`, 그룹 '분류 안 된 기록', collected_from web, status done(가공 서버를 부르지 않음), analysis_status done, summary = 답 첫 줄, summary_detail `{ one_line: 첫 줄, key_points: '·'로 시작하는 줄(최대 3개), sources: 근거 기록 id, report: 보고서(있을 때) }`. Qdrant에 넣지 않는다 (챗봇이 예전 자기 답을 근거로 다시 쓰지 않게, 2026-11-30 결정). '저장 취소'는 기록 삭제 절차로 지운다
 
-## 연결 키 (ai_connect_key)
-AI 연결(MCP) 키 (docs/spec/screens/11-settings.md, 2026-11-30 결정). 계정마다 5개까지. 키 원문(`sl_` + 영문·숫자 20자)은 만들 때 한 번만 보여 주고 sha256 해시만 저장한다. 폐기는 행 삭제이고 그 키로 연결한 AI는 다음 요청부터 바로 거절된다. 사용자를 지우면 함께 지운다.
+## AI 연결 (MCP)
+AI 연결은 OAuth로 한다 (2026-11-30 결정, 이전 연결 키 테이블 ai_connect_key는 지움). 연결한 앱(OAuth 클라이언트)·허용(grant)·토큰은 Supabase Auth가 auth 스키마에 관리하므로 public 테이블이 없다.
 
-| 필드 | 타입 | 필수 | 설명 | 예시값 |
-| --- | --- | --- | --- | --- |
-| key_id | 글자 | 필수 | 키 식별값 | key_001 |
-| owner_id | 참조 | 필수 | 사용자 | user_001 |
-| name | 글자 | 필수 | 키 이름 (1~40자, 비우면 '연결 키 n') | 회사 노트북 |
-| key_hash | 글자 | 필수 | 키 원문의 sha256 (unique) | 9f2c… |
-| created_at | 날짜시간 | 필수 | 만든 시각 (화면 '만든 날') | 2026-11-29 10:00 |
-| last_used_at | 날짜시간 | 선택 | MCP로 마지막에 쓴 시각. 없으면 화면 '사용 전' | 2026-11-30 09:00 |
-
-권한: 사용자는 본인 키 조회·만들기·폐기(RLS). MCP 서버(웹 서버의 비밀키)는 해시로 찾기와 last_used_at 갱신만.
-
-**MCP 서버의 데이터 권한**: MCP 요청에는 로그인 세션이 없어 웹 서버가 비밀키로 읽고 쓴다(정보 기록 insert·update, 30일 정리용 delete). RLS를 쓰지 않으므로 apps/web/src/app/api/mcp/_lib/store.ts의 모든 조회가 owner_id를 직접 건다. 'AI 활용 꺼짐' 그룹의 기록은 읽거나 저장·수정·삭제하지 않는다.
+**MCP 서버의 데이터 권한**: MCP 요청의 OAuth 토큰으로 사용자를 확인한 뒤 웹 서버가 비밀키로 읽고 쓴다(정보 기록 insert·update, 30일 정리용 delete). RLS를 쓰지 않으므로 apps/web/src/app/api/mcp/_lib/store.ts의 모든 조회가 owner_id를 직접 건다. 'AI 활용 꺼짐' 그룹의 기록은 읽거나 저장·수정·삭제하지 않는다.
 
 **'분류 안 된 기록'은 끌 수 없다**: record_group에 `not (is_default and ai_search_excluded)` 제약 (챗봇 설정에서 보이되 고를 수 없음, 2026-11-30).
 
@@ -374,4 +363,4 @@ AI 연결(MCP) 키 (docs/spec/screens/11-settings.md, 2026-11-30 결정). 계정
 - 정보 기록 1개 → 재발견 메모 여러 개, 정보 연결 여러 개, 기록 파일(record_file) 0~10개, Qdrant 벡터 여러 개
 - 사용자 1명 → 사용자 설정 0~1개 (P1)
 - 사용자 1명 → 챗봇 대화 여러 개, 대화 1개 → 메시지 여러 개
-- 사용자 1명 → 연결 키 0~5개
+- 사용자 1명 → 연결한 앱(OAuth 허용) 여러 개 (Supabase Auth 관리)
