@@ -122,22 +122,16 @@ const loadImage = (src: string) => {
   return p;
 };
 
-/** 행성 그림 → 텍스처. 기본 모양은 시안처럼 사진 가운데를 공 모양(256px)으로 자른다 */
+/** 행성 그림 → 텍스처. 기본 모양은 공 자리만 미리 잘라 둔 정사각형 그림을 공 모양(256px)으로 그린다 (apps/web/scripts/space-images.py) */
 function planetTexture(p: SpacePlanet, im: HTMLImageElement) {
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
   if (p.shape === 'basic') {
-    const side = im.width / 2.3;
-    const sx = (im.width * 0.637) / 2.3;
-    const sy = Math.max(
-      0,
-      (1 - im.width / (2.3 * im.height)) * 0.62 * im.height,
-    );
     c.width = c.height = 256;
     g.beginPath();
     g.arc(128, 128, 127, 0, Math.PI * 2);
     g.clip();
-    g.drawImage(im, sx, sy, side, side, 0, 0, 256, 256);
+    g.drawImage(im, 0, 0, 256, 256);
   } else {
     c.width = im.width;
     c.height = im.height;
