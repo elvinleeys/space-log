@@ -1,8 +1,8 @@
 import { Logo } from '@space-log/ui';
+import { InstallButton } from '@/features/install-desktop';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { CARDS, SERVICE_NOTE } from '../model/content';
-import { InstallButton } from './InstallDialog';
 import { SceneCard } from './SceneCard';
 
 const outlineBtn =
