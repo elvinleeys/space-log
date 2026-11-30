@@ -7,10 +7,13 @@ export function SelectBox({
   checked,
   onChange,
   label,
+  disabled = false,
 }: {
   checked: boolean | 'mixed';
   onChange: () => void;
   label: string;
+  /** 고를 것이 없을 때 (빈 목록의 '전체 선택') */
+  disabled?: boolean;
 }) {
   const on = checked !== false;
   return (
@@ -20,7 +23,8 @@ export function SelectBox({
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className="grid size-7 flex-none place-items-center"
+      disabled={disabled}
+      className="grid size-7 flex-none place-items-center disabled:cursor-default"
     >
       <span
         aria-hidden="true"
