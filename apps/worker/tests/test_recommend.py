@@ -107,3 +107,51 @@ def test_AI에_보내는_글자_수를_넘기지_않는다(store, monkeypatch):
     process_record("r1", store, NullIndex())
     assert store.suggested == {"r1": "g2"}
     assert prompts[0][1].count("가") < recommend.config.RECOMMEND_MAX_CHARS
+
+
+# ── POST /recommend (기록 상세 'AI 추천') ──────────────────────────
+
+
+@pytest.fixture
+def api(store, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from main import app, get_store
+
+    monkeypatch.setenv("WORKER_SECRET", "test-secret")
+    app.dependency_overrides[get_store] = lambda: store
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+RID = "3f2b8c1e-5d47-4a9b-8e6f-1c2d3e4f5a6b"
+HEADERS = {"X-Worker-Secret": "test-secret"}
+
+
+def test_recommend는_비밀값이_다르면_401(api):
+    res = api.post("/recommend", json={"record_id": RID}, headers={"X-Worker-Secret": "x"})
+    assert res.status_code == 401
+
+
+def test_recommend는_고른_그룹을_바로_돌려주고_남긴다(api, store, monkeypatch):
+    prompts = answer(monkeypatch, "2")
+    store.add(record(record_id=RID, status="done"))
+    res = api.post("/recommend", json={"record_id": RID}, headers=HEADERS)
+    assert res.status_code == 200
+    assert res.json() == {"record_id": RID, "group_id": "g2"}
+    assert store.suggested[RID] == "g2" and prompts[0][0] == "recommend"
+
+
+def test_recommend는_이미_그룹이_있거나_없는_기록이면_None(api, store, monkeypatch):
+    answer(monkeypatch, "1")
+    store.add(record(record_id=RID, status="done", group_id="g1"))
+    assert api.post("/recommend", json={"record_id": RID}, headers=HEADERS).json()["group_id"] is None
+    other = "9f2b8c1e-5d47-4a9b-8e6f-1c2d3e4f5a6b"
+    assert api.post("/recommend", json={"record_id": other}, headers=HEADERS).json()["group_id"] is None
+
+
+def test_recommend는_AI가_실패해도_None으로_답한다(api, store, monkeypatch):
+    answer(monkeypatch, RuntimeError("down"))
+    store.add(record(record_id=RID, status="done"))
+    res = api.post("/recommend", json={"record_id": RID}, headers=HEADERS)
+    assert res.status_code == 200 and res.json()["group_id"] is None

@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Link2,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -19,8 +20,10 @@ import { deleteRecords } from '@/features/delete-records';
 import { updateRecord } from '@/features/edit-record';
 import { NewGroupForm } from '@/features/manage-group';
 import { moveRecords } from '@/features/move-records';
+import { requestRecommendation } from '@/features/recommend-group';
 import { addedMonthDay, daysAgo } from '@/shared/lib/period';
 import { useQueryUpdate } from '@/shared/lib/useQueryUpdate';
+import { LoadingDots } from '@/shared/ui/LoadingDots';
 import { Toast } from '@/shared/ui/Toast';
 import { AnalysisArea } from './AnalysisArea';
 
@@ -51,7 +54,7 @@ type MemoState = 'idle' | 'saving' | 'saved' | 'error';
  * 기록 상세 (screens/07-record-detail.md, 화면정의서 F-11~F-13·F-16, 시안 W-03).
  * List는 목록 자리에서 바뀌고(페이지가 길어짐), Space는 그룹 창 왼쪽 창(창 안 스크롤).
  * 부르는 쪽이 key={record_id}로 그려 기록마다 상태를 새로 시작한다.
- * shortcut: 함께 볼 만한 기록(F-15)·AI 추천은 다음 PR, 이웃 기록이 기간 밖이면 기간을 넓히는 규칙은 아직 없다
+ * shortcut: 이웃·함께 볼 만한 기록이 지금 기간 밖이면 기간을 넓히는 규칙(F-11)은 아직 없다, 목록과 상세를 오갈 때 불편하면 넣는다
  */
 export function RecordDetail({
   detail,
@@ -185,6 +188,35 @@ export function RecordDetail({
     document.addEventListener('pointerdown', down);
     return () => document.removeEventListener('pointerdown', down);
   }, [moveOpen, newOpen]);
+  // ── 'AI 추천' (F-13, F3 1순위): '분류 안 된 기록'일 때만. 고른 그룹을 목록에 '✦ AI 추천'으로 표시하고 옮기지는 않는다 ──
+  const [recBusy, setRecBusy] = useState(false);
+  const [aiPick, setAiPick] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const recBlocked = detail.ai_disabled
+    ? 'AI를 활용한 기록 수집이 꺼져 있는 그룹이에요. 챗봇 설정에서 켤 수 있어요.'
+    : detail.status !== 'done'
+      ? '정리가 끝나면 추천할 수 있어요'
+      : null;
+  const recommend = async () => {
+    if (recBusy) return;
+    if (recBlocked) return setToast(recBlocked);
+    setRecBusy(true);
+    setMoveOpen(false);
+    setNewOpen(false);
+    const res = await requestRecommendation(id);
+    setRecBusy(false);
+    if (!res.ok) return setToast(res.message);
+    const pick = res.groupId && groups.find((g) => g.group_id === res.groupId);
+    if (!pick || pick.group_id === detail.group_id)
+      return setToast('알맞은 그룹을 찾지 못했어요. 직접 골라 주세요.');
+    setAiPick(pick.group_id);
+    setMoveOpen(true);
+    // 펼친 목록이 보이게 (시안: 본문을 맨 아래로 부드럽게)
+    requestAnimationFrame(() =>
+      listRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+    );
+  };
+
   const moveTo = (groupId: string) =>
     start(async () => {
       setMoveOpen(false);
@@ -443,31 +475,49 @@ export function RecordDetail({
               스페이스에서도 반영돼요.
             </span>
           </span>
-          <button
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={moveOpen}
-            onClick={() => {
-              setNewOpen(false);
-              setMoveOpen((v) => !v);
-            }}
-            className="flex h-11 items-center gap-2.5 self-start rounded-full border border-line-control pr-3.5 pl-2 transition-transform duration-200 ease-press active:scale-95"
-          >
-            <span className="mx-1.5 grid place-items-center">
-              <GroupDot
-                color={group?.color ?? null}
-                isDefault={group?.is_default ?? false}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={moveOpen}
+              onClick={() => {
+                setNewOpen(false);
+                setMoveOpen((v) => !v);
+              }}
+              className="flex h-11 items-center gap-2.5 self-start rounded-full border border-line-control pr-3.5 pl-2 transition-transform duration-200 ease-press active:scale-95"
+            >
+              <span className="mx-1.5 grid place-items-center">
+                <GroupDot
+                  color={group?.color ?? null}
+                  isDefault={group?.is_default ?? false}
+                />
+              </span>
+              <span className="text-caption">{group?.name ?? '그룹'}</span>
+              <span className="text-tiny text-fg-muted">옮기기</span>
+              <ChevronDown
+                aria-hidden="true"
+                className={`size-3.5 opacity-70 transition-transform duration-200 ${moveOpen ? 'rotate-180' : ''}`}
               />
-            </span>
-            <span className="text-caption">{group?.name ?? '그룹'}</span>
-            <span className="text-tiny text-fg-muted">옮기기</span>
-            <ChevronDown
-              aria-hidden="true"
-              className={`size-3.5 opacity-70 transition-transform duration-200 ${moveOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
+            </button>
+            {group?.is_default && (
+              <button
+                type="button"
+                onClick={() => void recommend()}
+                disabled={recBusy}
+                aria-busy={recBusy}
+                aria-disabled={!!recBlocked}
+                title={recBlocked ?? 'AI가 알맞은 그룹을 찾아 목록에 표시해요'}
+                className={`flex h-11 items-center gap-1.5 rounded-full border border-field-line px-4 text-caption font-semibold whitespace-nowrap transition-transform duration-200 ease-press active:scale-95 ${recBlocked ? 'cursor-not-allowed opacity-[0.38]' : ''}`}
+              >
+                <Sparkles aria-hidden="true" className="size-3.5" />
+                {recBusy ? 'AI 추천 중' : 'AI 추천'}
+                {recBusy && <LoadingDots className="bg-fg" />}
+              </button>
+            )}
+          </div>
           {moveOpen && (
             <div
+              ref={listRef}
               role="listbox"
               aria-label="옮길 그룹"
               className="absolute bottom-[calc(100%-22px)] left-0 z-10 flex max-h-[350px] w-60 flex-col gap-0.5 overflow-y-auto rounded-window border border-card-divider bg-dialog p-1.5 shadow-float"
@@ -505,6 +555,12 @@ export function RecordDetail({
                       />
                     </span>
                     <span className="min-w-0 flex-1 truncate">{g.name}</span>
+                    {aiPick === g.group_id && !on && (
+                      <span className="flex h-6 flex-none items-center gap-1 rounded-full bg-[rgba(255,255,255,0.1)] px-2 text-tiny whitespace-nowrap">
+                        <Sparkles aria-hidden="true" className="size-3" />
+                        AI 추천
+                      </span>
+                    )}
                     {on && (
                       <span className="text-tiny text-fg-muted">현재</span>
                     )}

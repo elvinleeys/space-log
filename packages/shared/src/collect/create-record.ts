@@ -78,6 +78,8 @@ export type ApiErrorCode =
   | 'ANALYSIS_UNCHANGED'
   | 'ANALYSIS_ALREADY_MOVED'
   | 'AI_DISABLED_GROUP'
+  | 'RECORD_NOT_READY'
+  | 'NOT_IN_DEFAULT_GROUP'
   | 'INTERNAL_ERROR';
 
 /** GET /api/records/{id} 응답. 저장 뒤 처리 상태와 추천 그룹 확인용 */
@@ -86,6 +88,11 @@ export interface RecordStatusResponse {
     InformationRecord,
     'record_id' | 'status' | 'error_message' | 'suggested_group_id'
   >;
+}
+
+/** POST /api/records/{id}/recommendation 응답: 기존 그룹 중 추천한 그룹 (없으면 null). 그룹은 옮기지 않는다 */
+export interface RecommendGroupResponse {
+  group_id: string | null;
 }
 
 export interface ApiErrorBody {
@@ -114,6 +121,10 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   ANALYSIS_ALREADY_MOVED: 409,
   // 'AI 활용 꺼짐' 그룹의 기록 (분석·기록 상세 AI 추천)
   AI_DISABLED_GROUP: 403,
+  // 기록 상세 'AI 추천': 자동 가공(글자 추출)이 아직 끝나지 않음 (2026-11-30 결정: 가공 전에는 추천하지 않음)
+  RECORD_NOT_READY: 409,
+  // 기록 상세 'AI 추천': '분류 안 된 기록'에 있는 기록만 추천한다
+  NOT_IN_DEFAULT_GROUP: 409,
   INTERNAL_ERROR: 500,
 };
 
