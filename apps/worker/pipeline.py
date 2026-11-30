@@ -35,7 +35,7 @@ def process_record(record_id: str, store: RecordStore, index: VectorIndex) -> No
             if record.record_type in FILE_RECORD_TYPES
             else []
         )
-        sources = extract_sources(record, files, store)
+        sources = _sources_or_link_only(record, files, store)
         chunks = _to_chunks(record, sources)
 
         # 가공하는 동안 지워졌거나 그룹이 바뀌었을 수 있어, 저장 직전에 다시 읽는다
@@ -107,6 +107,30 @@ def extract_sources(
         sources = [(None, fetch_transcript(record.source_url or ""))]
     else:  # memo, highlight
         sources = [(None, record.information_content or "")]
+    return sources
+
+
+def _sources_or_link_only(
+    record: Record, files: list[RecordFile], store: RecordStore
+) -> list[Source]:
+    """원문을 못 가져온 링크·영상은 실패로 두지 않고 링크만 저장한다 (글을 비우면 제목·주소·메모가 재료가 된다).
+
+    AI 분석(analysis.py)은 extract_sources를 그대로 쓴다. 요약할 글이 없으면 거기서는 실패가 맞다.
+    """
+    try:
+        sources = extract_sources(record, files, store)
+    except ProcessingError as e:
+        if record.record_type != "video":
+            raise
+        # 자막이 없거나 유튜브가 서버를 막은 경우
+        logger.info("record %s: 자막 없음 (%s)", record.record_id, e)
+        return [(None, "")]
+    if record.record_type == "url":
+        # 로그인 벽·빈 껍데기 페이지는 사이트 이름 정도만 나온다. 원문이 없는 것으로 본다
+        sources = [
+            (f, text if len(text.strip()) >= config.MIN_PAGE_TEXT else "")
+            for f, text in sources
+        ]
     return sources
 
 
