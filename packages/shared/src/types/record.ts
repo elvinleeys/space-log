@@ -160,8 +160,12 @@ export interface InformationRecord {
   collected_from: CollectedFrom;
   embedding_model: string | null;
   created_at: string;
-  /** AI(MCP)가 지운 시각. 있으면 화면·검색·챗봇에서 숨기고 30일 뒤 지운다 */
+  /** 휴지통에 넣은 시각 (직접 지움·AI가 지움). 있으면 화면·검색·챗봇에서 숨기고 30일 뒤 지운다 */
   trashed_at: string | null;
+  /** 지운 곳: 'user'(직접 지움) 또는 AI 앱 이름 */
+  trashed_by: string | null;
+  /** 휴지통에 있는 동안 원래 그룹이 지워져 '분류 안 된 기록'으로 옮겨 둔 기록 */
+  trash_group_lost: boolean;
 }
 
 /** 기록에 붙은 파일 1개 (기록 1개에 0~10개) */

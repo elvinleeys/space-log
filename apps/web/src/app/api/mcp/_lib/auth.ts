@@ -1,6 +1,9 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createStatelessClient } from '@/shared/api/supabase/server';
+import {
+  createAdminClient,
+  createStatelessClient,
+} from '@/shared/api/supabase/server';
 
 /**
  * MCP 요청의 사용자 확인 (OAuth). Claude 등은 Supabase OAuth 서버에서 받은 토큰을
@@ -30,4 +33,32 @@ export function protectedResource(origin: string, supabaseUrl: string) {
     bearer_methods_supported: ['header'],
     resource_name: 'Spacelog',
   };
+}
+
+/**
+ * 토큰을 받은 AI 앱 이름 (휴지통 '지운 곳'). 토큰은 ownerOfToken에서 이미 확인했으므로 client_id 클레임만 읽고,
+ * 이름은 Supabase OAuth 클라이언트 등록 정보에서 찾는다. 모르면 'AI'
+ */
+export async function aiNameOf(
+  request: Request,
+  admin: Pick<SupabaseClient, 'auth'> = createAdminClient(),
+): Promise<string> {
+  try {
+    const token = request.headers
+      .get('authorization')
+      ?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    const payload = token?.split('.')[1];
+    if (!payload) return 'AI';
+    const clientId = (
+      JSON.parse(Buffer.from(payload, 'base64url').toString()) as {
+        client_id?: unknown;
+      }
+    ).client_id;
+    if (typeof clientId !== 'string') return 'AI';
+    const { data } = await admin.auth.admin.oauth.getClient(clientId);
+    const name = data?.client_name?.trim();
+    return name ? name.slice(0, 60) : 'AI';
+  } catch {
+    return 'AI';
+  }
 }

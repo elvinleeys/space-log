@@ -9,14 +9,23 @@ import {
   ExternalLink,
   Link2,
   Plus,
+  RotateCcw,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { GroupDot, groupAccent, type GroupSummary } from '@/entities/group';
-import { AI_SAVED_LABEL, type RecordDetail as Detail } from '@/entities/record';
-import { deleteRecords } from '@/features/delete-records';
+import {
+  AI_SAVED_LABEL,
+  trashLeft,
+  type RecordDetail as Detail,
+} from '@/entities/record';
+import {
+  deleteRecords,
+  purgeRecords,
+  restoreTrash,
+} from '@/features/delete-records';
 import { updateRecord } from '@/features/edit-record';
 import { NewGroupForm } from '@/features/manage-group';
 import { moveRecords } from '@/features/move-records';
@@ -226,20 +235,31 @@ export function RecordDetail({
       setToast(res.ok ? `‘${res.groupName}’ 그룹으로 옮겼어요` : res.message);
     });
 
-  // ── 삭제 ──
+  // ── 삭제: 보통 기록은 휴지통으로, 휴지통 기록은 완전 삭제 (2026-12-01) ──
+  const trash = detail.trash;
   const [confirming, setConfirming] = useState(false);
+  const leave = (message: string) => {
+    saved.current = latest.current; // 떠난 기록에 메모를 보내지 않는다
+    window.dispatchEvent(
+      new CustomEvent(HOME_TOAST_EVENT, { detail: message }),
+    );
+    update({ record: null });
+  };
   const remove = () =>
     start(async () => {
-      const res = await deleteRecords([id]);
+      const res = await (trash ? purgeRecords : deleteRecords)([id]);
       if (!res.ok) {
         setConfirming(false);
         return setToast(res.message);
       }
-      saved.current = latest.current; // 지운 기록에 메모를 보내지 않는다
-      window.dispatchEvent(
-        new CustomEvent(HOME_TOAST_EVENT, { detail: '기록을 지웠어요' }),
-      );
-      update({ record: null });
+      leave(trash ? '완전히 지웠어요' : '휴지통으로 옮겼어요');
+    });
+  // 되살리면 원래 그룹(없어졌으면 '분류 안 된 기록')으로 돌아가고 휴지통 목록으로 돌아간다
+  const restore = () =>
+    start(async () => {
+      const res = await restoreTrash([id]);
+      if (!res.ok) return setToast(res.message);
+      leave(res.message);
     });
 
   const ago = daysAgo(detail.created_at);
@@ -297,6 +317,33 @@ export function RecordDetail({
       <div
         className={`flex flex-col gap-4 px-4 pb-4 ${space ? 'min-h-0 flex-1 overflow-y-auto' : ''}`}
       >
+        {trash && (
+          <div
+            role="status"
+            className="flex min-h-14 flex-none flex-wrap items-center gap-2.5 rounded-[14px] border border-line-strong bg-card-2 py-2 pr-2 pl-4"
+          >
+            <Trash2
+              aria-hidden="true"
+              className="size-4 flex-none opacity-80"
+            />
+            <span className="min-w-0 flex-[1_1_240px] text-caption font-semibold text-pretty break-keep">
+              휴지통에 있는 기록이에요.{' '}
+              {trashLeft(trash.trashed_at).today
+                ? '오늘 완전히 지워져요.'
+                : `${trashLeft(trash.trashed_at).days}일 뒤 완전히 지워져요.`}{' '}
+              되살리기 전에는 고칠 수 없어요.
+            </span>
+            <button
+              type="button"
+              onClick={restore}
+              disabled={pending}
+              className="ml-auto flex h-9 flex-none items-center gap-1.5 rounded-full bg-secondary px-3.5 text-caption font-semibold transition-transform duration-200 ease-press active:scale-95 disabled:opacity-60"
+            >
+              <RotateCcw aria-hidden="true" className="size-3.5" />
+              되살리기
+            </button>
+          </div>
+        )}
         {detail.from && (
           <button
             type="button"
@@ -345,7 +392,7 @@ export function RecordDetail({
           </span>
         </div>
 
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className={`mb-4 flex flex-wrap gap-2 ${trash ? 'hidden' : ''}`}>
           {url ? (
             <a
               href={url}
@@ -421,20 +468,22 @@ export function RecordDetail({
           </section>
         )}
 
-        <AnalysisArea
-          detail={detail}
-          memo={memo}
-          flushMemo={() => saveMemo()}
-          onMemoMoved={(m) => {
-            if (timer.current) clearTimeout(timer.current);
-            saved.current = m;
-            setMemo(m);
-            setMemoState('saved');
-          }}
-          onToast={setToast}
-          groups={groups}
-          onOpenRelated={openRelated}
-        />
+        {!trash && (
+          <AnalysisArea
+            detail={detail}
+            memo={memo}
+            flushMemo={() => saveMemo()}
+            onMemoMoved={(m) => {
+              if (timer.current) clearTimeout(timer.current);
+              saved.current = m;
+              setMemo(m);
+              setMemoState('saved');
+            }}
+            onToast={setToast}
+            groups={groups}
+            onOpenRelated={openRelated}
+          />
+        )}
 
         <label className="flex flex-col gap-2">
           <span className="flex justify-between">
@@ -460,12 +509,14 @@ export function RecordDetail({
           </span>
           <textarea
             value={memo}
+            readOnly={!!trash}
+            aria-disabled={!!trash}
             onChange={(e) => onMemo(e.target.value)}
             onKeyDown={stopKeys}
             onBlur={() => void saveMemo()}
             placeholder="이 기록에 대한 메모를 남겨 보세요"
             rows={3}
-            className={`resize-y rounded-[11px] border border-field-line bg-field px-3.5 py-3 text-caption leading-normal outline-none placeholder:text-placeholder focus:border-link ${space ? 'min-h-[168px]' : 'min-h-[84px]'}`}
+            className={`resize-y rounded-[11px] border border-field-line bg-field px-3.5 py-3 text-caption leading-normal outline-none placeholder:text-placeholder focus:border-link ${space ? 'min-h-[168px]' : 'min-h-[84px]'} ${trash ? 'cursor-not-allowed opacity-60 focus:border-field-line' : ''}`}
           />
         </label>
 
@@ -481,11 +532,12 @@ export function RecordDetail({
               type="button"
               aria-haspopup="listbox"
               aria-expanded={moveOpen}
+              disabled={!!trash}
               onClick={() => {
                 setNewOpen(false);
                 setMoveOpen((v) => !v);
               }}
-              className="flex h-11 items-center gap-2.5 self-start rounded-full border border-line-control pr-3.5 pl-2 transition-transform duration-200 ease-press active:scale-95"
+              className="flex h-11 items-center gap-2.5 self-start rounded-full border border-line-control pr-3.5 pl-2 transition-transform duration-200 ease-press active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
             >
               <span className="mx-1.5 grid place-items-center">
                 <GroupDot
@@ -500,7 +552,7 @@ export function RecordDetail({
                 className={`size-3.5 opacity-70 transition-transform duration-200 ${moveOpen ? 'rotate-180' : ''}`}
               />
             </button>
-            {group?.is_default && (
+            {group?.is_default && !trash && (
               <button
                 type="button"
                 onClick={() => void recommend()}
@@ -589,7 +641,9 @@ export function RecordDetail({
         {confirming ? (
           <div className="flex flex-wrap items-center gap-3 rounded-[11px] border border-line-strong bg-card-2 p-3.5">
             <span className="min-w-0 flex-[1_1_260px] text-caption">
-              이 기록과 보관함의 원본 복사본을 함께 지웁니다. 되돌릴 수 없어요.
+              {trash
+                ? '이 기록과 보관함의 원본 복사본을 함께 지웁니다. 되돌릴 수 없어요.'
+                : '이 기록을 휴지통으로 옮겨요. 30일 안에 되살릴 수 있어요.'}
             </span>
             <div className="ml-auto flex flex-none justify-end gap-2">
               <button
@@ -605,7 +659,7 @@ export function RecordDetail({
                 disabled={pending}
                 className="h-9 rounded-full bg-fg px-[18px] text-caption text-ink transition-transform duration-200 ease-press active:scale-95 disabled:opacity-40"
               >
-                지우기
+                {trash ? '완전히 지우기' : '지우기'}
               </button>
             </div>
           </div>
@@ -617,7 +671,7 @@ export function RecordDetail({
               className="flex h-9 items-center gap-1.5 rounded-full border border-line-control px-3.5 text-caption text-fg-muted"
             >
               <Trash2 aria-hidden="true" className="size-[13px] opacity-70" />
-              삭제
+              {trash ? '완전 삭제' : '삭제'}
             </button>
           </div>
         )}

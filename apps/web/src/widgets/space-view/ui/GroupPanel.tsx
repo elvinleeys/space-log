@@ -466,7 +466,7 @@ export function GroupPanel({
                     () => deleteRecords(checked),
                     () => {
                       clearChecks();
-                      setToast(`기록 ${n}개를 지웠어요`);
+                      setToast(`기록 ${n}개를 휴지통으로 옮겼어요`);
                     },
                   );
                 }}

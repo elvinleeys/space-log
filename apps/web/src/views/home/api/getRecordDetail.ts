@@ -133,5 +133,6 @@ export async function getRecordDetail(
     ai_disabled: r.record_group?.ai_search_excluded ?? false,
     related: relatedIds.flatMap((id) => byId.get(id) ?? []),
     from: (fromId && byId.get(fromId)) || null,
+    trash: null,
   };
 }

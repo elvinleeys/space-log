@@ -23,6 +23,8 @@ export function HomeShell({
   view,
   panelOpen,
   detailOpen = false,
+  binCount = 0,
+  binOpen = false,
   search,
   period,
   notice,
@@ -38,6 +40,9 @@ export function HomeShell({
   panelOpen: boolean;
   /** Space에서 기록 상세가 열림: 상세 창이 목록 창 자리까지 넓어지므로 목록 창을 숨긴다 (시안) */
   detailOpen?: boolean;
+  /** 목록 창 휴지통 줄의 개수 · 휴지통이 열려 있는지 */
+  binCount?: number;
+  binOpen?: boolean;
   search: ReactNode;
   period: ReactNode;
   /** 기간 바 아래 왼쪽 끝 안내 (N7) */
@@ -97,6 +102,8 @@ export function HomeShell({
           total={total}
           noRecords={noRecords}
           view={view}
+          binCount={binCount}
+          binOpen={binOpen}
           dimmed={panelOpen}
           collapsed={collapsed}
           onToggle={() => setCollapsed((v) => !v)}

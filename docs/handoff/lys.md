@@ -1,47 +1,3 @@
-## 2026-11-28
-
-### 오늘 한 일
-- 디자인 싱크 반영: 'AI 분석하기' 버튼 방식(저장 시 글자 추출·색인만 자동, AI 정리글은 버튼·챗봇 요청 때만), 기록 상세 AI 분석 영역(다시 분석·메모에 옮기기·지우기), 챗봇 분석 요청·기록으로 저장(chat)·AI 추천·FAQ 명세와 분석 상태 칸 migration PR 생성 (#48)
-- develop 최신 pull, 루트 npm install(package-lock.json 차이는 되돌림), apps/worker/.venv에 requirements 설치 (pytest 58 통과·1 실패·2 건너뜀)
-- 화면 명세(screens 03·04·06·08·09·10·11, spec/README, tasks/dev-b-web)를 화면정의서 v1(시안 v2) 기준으로 정리, AI 추천(버튼 누르면 업로드·가공 후 파일 내용 + 메모로 기존 그룹 추천)·AI 정리글(한 줄 요약 + 핵심 3개)·다시 분석 조건 반영 (#70, 머지됨)
-- 남은 확인 필요 6개 결정 반영: 함께 볼 만한 기록(벡터 유사도 0.8 상위 3), 휴지통 없음(삭제 → n개 지우기), 직접 지정 기간(시작일–종료일), 챗봇 AI 추천(FAQ 질문), 로그인(이메일 + Google, 이메일 계정만 Google 연동), 그룹 합치기 (#75)
-- 시안 v3 기준 문서 29개 반영: AI 추천 기록 상세로 이동, 다시 분석 10자, AI 활용 꺼짐, 챗봇 새 창·묶음 분석 보고서, v3 로그인 페이지·닉네임, 공통 상태 (#86)
-- 웹 공통 디자인 토큰(globals.css)과 Pretendard 나눠 받기 글꼴, 반응형 기준(760/1100px)·iPhone 노치 여백 적용 (#85)
-- PR #94(시안 단일화·기록 넣기 2단계 흐름) 리뷰 충돌 정리: 저장 창(웹 기록 넣기·데스크톱) AI 추천을 2순위 개발 계획으로 문서화, #94와 시험 병합 충돌 0 확인 후 둘 다 머지 (#96)
-- handoff 문서 관리 hook: 최근 날짜 3개만 본문 유지(나머지 archive), 오늘 섹션 '실패한 접근' 필수, 에러 줄은 실제 메시지·파일:줄 필수 (#98, 머지됨)
-
-### 막힌 곳
-- PR #48 머지 대기 → docs·CLAUDE.md·packages/shared·migrations 변경이라 팀 합의와 데스크톱 담당 확인 필요 → 해결: 머지됨 (#48)
-- PRD 5번 '저장하면 요약'과 버튼 방식이 다름 → PRD 작성자 확인 필요 (docs/open-questions.md)
-- 데스크톱 말풍선 '받았어요! 정리하고 있어요'(screens/01)가 버튼 방식과 안 맞음 → 데스크톱 담당 문구 조정 필요
-- 가공 후 그룹 추천 처리 위치(가공 서버/웹 서버), 분석 결과 기다리는 방식, 챗봇 FAQ 문구·AI 추천 결과 위치 미정 → 팀 결정 필요 → 해결: 그룹 추천은 가공 서버, 챗봇 AI 추천 결과는 대화창 목록 + 빠른 분류 카드에서 수락으로 정함 (#70, #75). 분석 결과 기다리는 방식·FAQ 문구는 남음
-- worker pytest `test_엑셀에서_저장한_cp949_csv도_읽는다` 실패 → Windows git이 tests/fixtures/sample_cp949.csv 줄바꿈을 CRLF로 바꾼 것으로 추정, .gitattributes 고정 또는 테스트 수정 필요 (원인 미확인, apps/worker/tests/test_processors.py:21)
-- packages/shared `canReanalyze`가 '메모에 옮기기' 뒤에도 '다시 분석'을 켬 → 화면정의서 F-14 기준 코드 수정 필요 (screens/07 확인 필요에 기록)
-- 로그인 방식 변경(이메일 + Google 연동)으로 인증 메일 확인 여부, 비밀번호 찾기, 로그인 페이지 시안, 이메일 가입자 표시 이름 미정 → 팀 결정·시안 필요 (docs/open-questions.md) → 해결: 시안 v3 로그인 페이지와 결정(인증 메일 없음, 가입 때 닉네임 2~12자)으로 정함 (#86)
-- v3 반영으로 새로 생긴 미결: 자동 가공 전 AI 추천을 눌렀을 때, AI 활용 꺼짐 그룹 거절 오류 코드, 새 비밀번호 설정 화면(v3에 없음), 연결 끊김 띠의 오프라인 보관 약속 → 팀 결정 필요 (docs/open-questions.md, #86, 오류 코드 자리 `[확인 필요: 오류 코드]` apps/web/CLAUDE.md:28)
-- 저장 창 추천(2순위) 미결: '넣기' 전 기록을 숨기는 방법(칸 추가 시 migration), 추천 결과를 창에 전달하는 방식, 보던 그룹이 AI 활용 꺼짐일 때 추천 여부 → 구현 전 결정 필요 (docs/spec/screens/05-add-record.md, #96)
-
-### 실패한 접근
-- next/font/local로 Pretendard 전체 파일 로드 → 2,009KB 파일을 매 페이지 미리 받고 `../../../../node_modules/...` 경로가 끌어올리기(hoist)에 의존 (apps/web/src/app/layout.tsx) → 나눠 받기 CSS로 교체 (#85)
-- `npm run lint`를 하위 에이전트 작업 폴더가 있는 채로 실행 → 실패 `No tsconfigRootDir was set, and multiple candidate TSConfigRootDirs are present` (eslint.config.mjs가 .claude/worktrees까지 검사) → `--ignore-pattern ".claude/worktrees/**"`로 돌림
-- PowerShell에서 JSON을 파이프로 hook에 넘겨 시험 → 실패 `SyntaxError: Unexpected end of JSON input` (.claude/hooks/handoff-check.mjs 표준 입력이 BOM만 받음) → Bash 도구로 다시 시험
-- `gh pr create --body`에 큰따옴표가 든 본문을 바로 넘김 → 실패 `unknown arguments ... please quote all values that have spaces` (PowerShell 인자 분리, pr-body-add-record.md 내용) → `--body-file`로 넘김
-- suggested_group_id 유지 여부 → 사용자 결정 대기 (AI 추천을 쓰므로 유지 권장)
-
-### 다음 할 일
-- AI 분석 API 구현: POST·DELETE /api/records/{id}/analysis, 메모 자동 저장 PATCH /api/records/{id} (명세: f04·f07, apps/web/CLAUDE.md)
-- 업로드 완료 알림 API (dev-b-web.md B3 남은 항목)
-- 팀원 안내: PR #48 머지 후 npx supabase migration up
-- PR #75 머지 확인 (docs/screen-definition·PRD 등 다른 담당자 영역 수정 포함이라 팀 공유)
-- 이슈 #65(단순 pull로 자동 생성된 이슈) 닫기
-- `canReanalyze` 수정: '메모에 옮기기' 때 analyzed_context도 갱신하는 방식 등 + Vitest 추가
-- AI 추천 버튼 흐름 API 설계: 저장 전 기록 생성·업로드 → 가공 서버 추천 결과를 저장 창에 돌려주는 방식 (f03, dev-b-web.md B5)
-- PR #85(디자인 토큰)·#86(시안 v3 문서) 머지 확인. #86은 데스크톱·화면정의서·design.md 담당자 영역 수정 포함이라 팀 공유
-- `canReanalyze`와 웹 API 409 판단을 '새로 쓴 글자 10자 이상(메모에 옮기기 글 제외)' 규칙으로 수정 + Vitest (위 '메모에 옮기기' 항목을 대체)
-- 기록 상세 AI 추천 API 설계: 자동 가공에서 뽑은 글자 + 메모로 기존 그룹 추천 (위 '저장 창 AI 추천' 흐름은 v3 결정으로 폐기, f03·dev-b-web.md B5)
-- 실제 iPhone·안드로이드에서 토큰·글꼴 확인 (dev 서버, pb-safe·min-h-dvh)
-- 팀원에게 handoff 새 양식('실패한 접근', 에러 줄 규칙, 최근 3개·archive) 공유 (#98 머지됨)
-
 ## 2026-11-29
 
 ### 오늘 한 일
@@ -177,3 +133,22 @@
 - MCP 저장 기록의 종류 표시가 '텍스트 · 텍스트 · 40자'로 겹침 → app/api/mcp/_lib/store.ts 종류 만들기 확인
 - QA 4건(elvinleeys/fix/web-qa-1130) 커밋·PR, 배포는 가공 서버(Render) 먼저 → 웹 (먼저 웹만 나가면 메모 AI 분석이 '분석 중'에 멈춤)
 - 기록 상세 종류 줄도 '텍스트 · 텍스트 · 38자'로 겹침 → entities/record describeRecord 확인
+
+## 2026-12-01
+
+### 오늘 한 일
+- List에서 상세를 연 채 Space로 바꾸면 상세만 떠 있던 문제: Space 상세의 그룹과 주소 group이 다르면 그 기록의 그룹을 붙여 redirect (views/home/ui/HomePage.tsx) (#287 머지, 이슈 #286)
+- 휴지통: 직접 지운 기록·그룹 '기록까지 모두 삭제'도 30일 보관, Space 휴지통 창·List 휴지통 표·휴지통 기록 상세·되살리기·완전 삭제·없어진 그룹, shared/api/trash.ts, migration 20261201100000_trash 호스팅 적용 (elvinleeys/feat/web-trash, 이슈 #288) (커밋 전)
+- 미뤄 둔 연결 키 테이블 삭제 migration 20261130190000_drop_ai_connect_key 호스팅 적용 (휴지통 migration과 함께 db push)
+
+### 막힌 곳
+- 없음
+
+### 실패한 접근
+- Space 휴지통 창의 완전 삭제 대기 버튼에 hover:bg-hover와 bg-danger를 함께 줌 → 마우스를 올린 채로는 hover 배경이 이겨 빨간 면이 안 보임 (apps/web/src/widgets/space-view/ui/TrashPanel.tsx) → 대기 상태에서는 hover 클래스를 빼고 그림
+- 정리하려고 prettier --write를 폴더째 돌림 → 관련 없는 apps/web/src/features/edit-record/api/updateRecord.ts·shared/api/qdrant.ts 줄바꿈이 바뀜 → git checkout으로 되돌림
+
+### 다음 할 일
+- 휴지통(elvinleeys/feat/web-trash) 커밋·PR (Closes #288)
+- 휴지통 토스트는 기존 흰 토스트를 씀 → 이미지의 어두운 토스트로 바꿀지 디자인 확인
+- 기록 상세 종류 줄 '텍스트 · 텍스트' 겹침 확인 (entities/record describeRecord)

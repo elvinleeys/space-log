@@ -9,6 +9,7 @@ import {
   PanelLeftOpen,
   Plus,
   Settings,
+  Trash2,
 } from 'lucide-react';
 import { Logo } from '@space-log/ui';
 import Link from 'next/link';
@@ -66,6 +67,8 @@ export function ListPanel({
   total,
   noRecords,
   view,
+  binCount = 0,
+  binOpen = false,
   dimmed,
   collapsed,
   onToggle,
@@ -79,6 +82,9 @@ export function ListPanel({
   /** 기록이 하나도 없으면 '분류 안 된 기록'을 숨긴다 (N1·N3) */
   noRecords: boolean;
   view: HomeView;
+  /** 휴지통 기록 수 · 휴지통이 열려 있는지 (그룹 목록 맨 끝 줄) */
+  binCount?: number;
+  binOpen?: boolean;
   /** Space에서 그룹 창이 열리면 50%로 흐리게 (마우스를 올리면 100%) */
   dimmed: boolean;
   /** 1100px 이상: 접힌 세로 줄 */
@@ -131,11 +137,19 @@ export function ListPanel({
     // 그룹을 바꾸면 열려 있던 기록 상세(와 돌아가기 띠)는 닫는다
     next.delete('record');
     next.delete('from');
+    next.delete('bin');
     if (groupId) next.set('group', groupId);
     else next.delete('group');
     const qs = next.toString();
     return qs ? `/?${qs}` : '/';
   };
+  // 휴지통 열기: 그룹·상세는 닫고 기간·검색어·보기는 그대로
+  const binHref = (() => {
+    const next = new URLSearchParams(params.toString());
+    for (const k of ['record', 'from', 'group']) next.delete(k);
+    next.set('bin', '1');
+    return `/?${next.toString()}`;
+  })();
   // 보고 있던 그룹이 없어지면 기록을 옮긴 그룹 또는 전체 보기로
   const leave = (groupId: string, next: string | null) => {
     if (selected === groupId) router.replace(hrefFor(next));
@@ -345,8 +359,8 @@ export function ListPanel({
               <Link
                 href={hrefFor(null)}
                 onClick={onDrawerClose}
-                aria-current={!selected || undefined}
-                className={row(!selected)}
+                aria-current={(!selected && !binOpen) || undefined}
+                className={row(!selected && !binOpen)}
               >
                 <GroupDot color="gray" isDefault />
                 <span className="min-w-0 flex-1 truncate text-caption">
@@ -450,6 +464,30 @@ export function ListPanel({
                 </li>
               );
             })}
+            {/* 휴지통: 그룹 목록 맨 끝, '분류 안 된 기록' 바로 아래. Space에서도 행성이 없어 날아가지 않고 창만 연다 (2026-12-01) */}
+            <li>
+              <Link
+                href={binHref}
+                onClick={onDrawerClose}
+                aria-current={binOpen || undefined}
+                className={row(binOpen)}
+              >
+                <Trash2
+                  aria-hidden="true"
+                  className={`mx-px size-3.5 flex-none ${binCount ? 'opacity-85' : 'text-fg-faint'}`}
+                />
+                <span
+                  className={`min-w-0 flex-1 truncate text-caption ${binCount ? '' : 'text-fg-faint'}`}
+                >
+                  휴지통
+                </span>
+                <span
+                  className={`min-w-5 text-right text-small tabular-nums ${binCount ? '' : 'text-fg-faint'}`}
+                >
+                  {binCount}
+                </span>
+              </Link>
+            </li>
           </ul>
           {/* 기록은 있는데 이 기간에 없을 때 (시안 목록 창) */}
           {total === 0 && !noRecords && !params.get('q') && (

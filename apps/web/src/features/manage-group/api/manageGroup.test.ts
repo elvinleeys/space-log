@@ -15,6 +15,7 @@ const groups = [
 
 function table(name: string) {
   let op = 'select';
+  let deletingOnly = false;
   const q = {
     select: () => q,
     update: (v: Record<string, unknown>) => (
@@ -22,7 +23,8 @@ function table(name: string) {
       q
     ),
     delete: () => ((op = `delete:${name}`), q),
-    eq: () => {
+    eq: (col: string, v: string) => {
+      if (col === 'status' && v === 'deleting') deletingOnly = true;
       if (op !== 'select') {
         calls.push(op);
         return Promise.resolve({ error: null });
@@ -32,14 +34,17 @@ function table(name: string) {
     returns: async () =>
       name === 'record_group'
         ? { data: groups, error: null }
-        : { data: records, error: null },
+        : { data: deletingOnly ? [] : records, error: null },
   };
   return q;
 }
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/shared/api/supabase/server', () => ({
-  createSessionClient: async () => ({ from: table }),
+  createSessionClient: async () => ({
+    from: table,
+    auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) },
+  }),
   // 보관 중(trashed) 기록 옮기기: 남긴 호출만 확인
   createAdminClient: () => ({
     from: () => {
@@ -58,6 +63,12 @@ vi.mock('@/shared/api/supabase/server', () => ({
 vi.mock('@/shared/api/qdrant', () => ({
   setRecordVectorsGroup: async (ids: string[], g: string) =>
     calls.push(`qdrant:${ids.join(',')}>${g}`),
+}));
+vi.mock('@/shared/api/trash', () => ({
+  trashRecords: async (_o: string, ids: string[], by: string) =>
+    calls.push(`trash:${ids.join(',')}:${by}`),
+  orphanTrash: async (_o: string, g: string, home: string) =>
+    calls.push(`orphan:${g}>${home}`),
 }));
 vi.mock('@/shared/api/removeRecords', () => ({
   removeRecords: async (_s: unknown, ids: string[]) => {
@@ -122,11 +133,11 @@ describe('그룹 지우기·합치기', () => {
     ]);
   });
 
-  it('기록까지 지우기: 기록 삭제 절차 뒤 그룹을 지운다', async () => {
+  it('기록까지 지우기: 기록은 휴지통으로, 휴지통 기록은 없어진 그룹 표시와 함께 분류 안 된 기록으로', async () => {
     expect(await removeGroup(G1, { withRecords: true })).toEqual({ ok: true });
     expect(calls).toEqual([
-      `remove:${R1}`,
-      'admin:move-trashed',
+      `trash:${R1}:user`,
+      `orphan:${G1}>${DEF}`,
       'delete:record_group',
     ]);
   });
@@ -141,6 +152,6 @@ describe('그룹 지우기·합치기', () => {
   it('빈 그룹은 바로 지운다', async () => {
     records = [];
     expect(await removeGroup(G2)).toEqual({ ok: true });
-    expect(calls).toEqual(['admin:move-trashed', 'delete:record_group']);
+    expect(calls).toEqual([`orphan:${G2}>${DEF}`, 'delete:record_group']);
   });
 });

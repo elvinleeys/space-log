@@ -7,6 +7,7 @@ import {
   createAdminClient,
   createSessionClient,
 } from '@/shared/api/supabase/server';
+import { orphanTrash, trashRecords } from '@/shared/api/trash';
 import type { GroupResult } from './updateGroup';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,7 +18,7 @@ const CHUNK = 200;
  * 그룹 지우기·다른 그룹과 합치기 (screens/04-planet-panel.md).
  * - 기록이 없으면 그냥 지운다
  * - moveTo: 기록을 모두 그 그룹으로 옮기고(Qdrant group_id도) 지운다. '다른 그룹과 합치기'도 이것
- * - withRecords: 기록마다 기록 삭제 절차를 거쳐 지운 뒤 그룹을 지운다
+ * - withRecords: 기록을 휴지통으로 옮긴 뒤 그룹을 지운다 (2026-12-01 결정. 휴지통에서는 '없어진 그룹', 되살리면 '분류 안 된 기록')
  * '분류 안 된 기록'은 지울 수 없다. 사용자 그룹은 모두 지워도 된다(분류 안 된 기록이 늘 남음, 2026-11-30 결정)
  */
 export async function removeGroup(
@@ -67,24 +68,48 @@ export async function removeGroup(
       console.error('[removeGroup] Qdrant group_id 갱신 실패:', e);
     }
   } else if (ids.length && opts.withRecords === true) {
-    for (let i = 0; i < ids.length; i += CHUNK) {
-      const res = await removeRecords(supabase, ids.slice(i, i + CHUNK));
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return { ok: false, message: '다시 로그인해 주세요' };
+    try {
+      await trashRecords(auth.user.id, ids, 'user');
+    } catch (e) {
+      return fail('기록 휴지통으로 옮기기', e);
+    }
+    // 완전 삭제 도중 멈춘(deleting) 기록은 휴지통에 넣지 않으니 마저 지운다 (외래 키)
+    const { data: stuck } = await supabase
+      .from('information_record')
+      .select('record_id')
+      .eq('group_id', groupId)
+      .eq('status', 'deleting')
+      .returns<{ record_id: string }[]>();
+    const stuckIds = (stuck ?? []).map((r) => r.record_id);
+    for (let i = 0; i < stuckIds.length; i += CHUNK) {
+      const res = await removeRecords(supabase, stuckIds.slice(i, i + CHUNK));
       if (!res.ok) return fail(`기록 ${res.step}`, res.error);
     }
   } else if (ids.length) {
     return { ok: false, message: '기록을 옮길지 함께 지울지 골라 주세요' };
   }
 
-  // AI가 지운(30일 보관) 기록은 RLS로 보이지 않아 위에서 빠졌다. 외래 키에 걸리지 않게 '분류 안 된 기록'으로 옮긴다.
+  // 휴지통 기록은 RLS로 보이지 않아 위에서 빠졌다. 외래 키에 걸리지 않게 옮긴다:
+  // 합치기면 합칠 그룹으로, 아니면 '분류 안 된 기록'으로 옮기고 '없어진 그룹' 표시를 남긴다.
   // 본인 그룹임은 위 세션 조회(groups)로 확인했으므로 이 그룹 id만 비밀키로 다룬다
   const home = groups.find((g) => g.is_default);
-  if (home) {
+  const { data: me } = await supabase.auth.getUser();
+  if (me.user && target) {
     const kept = await createAdminClient()
       .from('information_record')
-      .update({ group_id: home.group_id })
+      .update({ group_id: target.group_id })
+      .eq('owner_id', me.user.id)
       .eq('group_id', groupId)
       .not('trashed_at', 'is', null);
-    if (kept.error) return fail('보관 중인 기록 옮기기', kept.error);
+    if (kept.error) return fail('휴지통 기록 옮기기', kept.error);
+  } else if (me.user && home) {
+    try {
+      await orphanTrash(me.user.id, groupId, home.group_id);
+    } catch (e) {
+      return fail('휴지통 기록 옮기기', e);
+    }
   }
 
   const removed = await supabase
