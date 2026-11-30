@@ -110,8 +110,8 @@ export function SpaceView({
   // 엔진 만들기: three는 Space를 열 때만 불러온다. WebGL이 없거나 실패하면 List로 돌린다
   const picks = useRef({ pick: (_id: string) => {}, bg: () => {} });
   picks.current = {
-    pick: (id) => update({ group: id }),
-    bg: () => groupId && update({ group: null }),
+    pick: (id) => update({ group: id, record: null }),
+    bg: () => groupId && update({ group: null, record: null }),
   };
   useEffect(() => {
     let dead = false;
@@ -178,7 +178,9 @@ export function SpaceView({
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || (e.target as HTMLElement)?.closest('input'))
         return;
-      update({ group: null });
+      // 기록 상세가 열려 있으면 Esc는 상세만 닫는다 (상세가 받는다)
+      if (new URLSearchParams(window.location.search).has('record')) return;
+      update({ group: null, record: null });
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -259,7 +261,9 @@ export function SpaceView({
                   <li key={it.record_id}>
                     <button
                       type="button"
-                      onClick={() => update({ group: it.group_id })}
+                      onClick={() =>
+                        update({ group: it.group_id, record: null })
+                      }
                       className="flex w-full flex-col gap-1 rounded-card px-2 py-2 text-left hover:bg-hover"
                     >
                       <span className="flex items-center gap-2">
@@ -293,13 +297,13 @@ export function SpaceView({
           period={period}
           onClose={() => {
             setPreview(null);
-            update({ group: null });
+            update({ group: null, record: null });
           }}
           onPreview={setPreview}
           onDone={(message, next) => {
             setPreview(null);
             setNotice(message);
-            update({ group: next ?? null });
+            update({ group: next ?? null, record: null });
           }}
         />
       )}

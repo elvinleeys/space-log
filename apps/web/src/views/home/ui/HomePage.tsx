@@ -10,8 +10,10 @@ import {
   type DayRange,
   type Period,
 } from '@/shared/lib/period';
+import { RecordDetail } from '@/widgets/record-detail';
 import { RecordList } from '@/widgets/record-list';
 import { SpaceView } from '@/widgets/space-view';
+import { getRecordDetail } from '../api/getRecordDetail';
 import { getUserName } from '../api/getUserName';
 import { hasAnyRecord } from '../api/hasAnyRecord';
 import { listGroups } from '../api/listGroups';
@@ -63,6 +65,9 @@ export async function HomePage({
   const g = first(sp.group);
   const groupId = g && UUID.test(g) ? g : null;
   const byGroup = first(sp.by) === 'group';
+  // 기록 상세: List는 목록 자리, Space는 그룹 창 왼쪽 창 (화면정의서 F-11)
+  const r = first(sp.record);
+  const recordId = r && UUID.test(r) ? r : null;
   // 보기: 주소 view, 없으면 마지막으로 고른 보기(쿠키), 첫 방문은 List
   const view = parseView(
     first(sp.view),
@@ -89,10 +94,13 @@ export async function HomePage({
   let noRecords = false;
   let name: string;
   let data: Awaited<ReturnType<typeof load>>;
+  let detail: Awaited<ReturnType<typeof getRecordDetail>> = null;
   try {
-    [name, data] = await Promise.all([
+    [name, data, detail] = await Promise.all([
       getUserName(),
       load(period, parsed?.custom ?? null, query, groupId, panel),
+      // 없거나 지운 기록이면 null → 목록을 보여 준다
+      recordId ? getRecordDetail(recordId) : null,
     ]);
     // 첫 진입(기간을 고르지 않음)은 '오늘', 오늘 기록이 0개면 '이번 주'로 열고 안내 토스트를 띄운다 (N7)
     if (!parsed && !query && data.groups.every((x) => x.count === 0)) {
@@ -118,6 +126,8 @@ export async function HomePage({
   }
 
   const total = data.groups.reduce((sum, x) => sum + x.count, 0);
+  const detailGroup =
+    detail && data.groups.find((x) => x.group_id === detail.group_id);
   return (
     <HomeShell
       userName={name}
@@ -126,10 +136,20 @@ export async function HomePage({
       noRecords={noRecords}
       view={view}
       panelOpen={panel}
+      detailOpen={!!detail}
       search={<SearchBox />}
       period={<PeriodBar period={period} range={data.range} />}
       notice={fellBack && !noRecords && <FallbackNotice />}
     >
+      {view === 'space' && detail && (
+        <RecordDetail
+          key={detail.record_id}
+          detail={detail}
+          groups={data.groups}
+          variant="space"
+          backText={detailGroup?.name ?? '돌아가기'}
+        />
+      )}
       {view === 'space' ? (
         <SpaceView
           groups={data.groups}
@@ -141,6 +161,17 @@ export async function HomePage({
         />
       ) : (
         <RecordList
+          detail={
+            detail && (
+              <RecordDetail
+                key={detail.record_id}
+                detail={detail}
+                groups={data.groups}
+                variant="list"
+                backText="목록으로"
+              />
+            )
+          }
           items={data.records.items}
           truncated={data.records.truncated}
           groups={data.groups}

@@ -5,6 +5,8 @@ import {
   type ApiErrorBody,
   type ApiErrorCode,
   type RecordStatusResponse,
+  type UpdateRecordResponse,
+  validateUpdateRecordRequest,
 } from '@space-log/shared';
 import { getAuthedClient } from '@/shared/api/supabase/server';
 
@@ -43,4 +45,45 @@ export async function GET(
   if (!record) return notFound();
 
   return Response.json({ record } satisfies RecordStatusResponse);
+}
+
+// PATCH /api/records/{id} — 메모(original_context)·출처 링크(source_url) 고치기 (기록 상세 메모 자동 저장·링크 추가하기)
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const authed = await getAuthedClient(request);
+  if (!authed) return errorResponse('UNAUTHORIZED', '로그인이 필요해요');
+
+  const { id: recordId } = await params;
+  const notFound = () =>
+    errorResponse('RECORD_NOT_FOUND', '기록을 찾을 수 없어요');
+  if (!UUID.test(recordId)) return notFound();
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse('INVALID_INPUT', '요청 본문이 JSON이 아니에요');
+  }
+  const checked = validateUpdateRecordRequest(body);
+  if (!checked.ok) return errorResponse(checked.code, checked.message);
+
+  // RLS로 본인 기록만 고쳐진다. 지우는 중(deleting)인 기록은 고치지 않는다
+  const { data, error } = await authed.supabase
+    .from('information_record')
+    .update(checked.value)
+    .eq('record_id', recordId)
+    .neq('status', 'deleting')
+    .select('record_id, original_context, source_url')
+    .maybeSingle<UpdateRecordResponse['record']>();
+  if (error) {
+    console.error('[PATCH /api/records/{id}] 기록 저장 실패:', error);
+    return errorResponse(
+      'INTERNAL_ERROR',
+      '저장하지 못했어요. 잠시 후 다시 시도해 주세요',
+    );
+  }
+  if (!data) return notFound();
+  return Response.json({ record: data } satisfies UpdateRecordResponse);
 }

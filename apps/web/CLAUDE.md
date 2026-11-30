@@ -42,7 +42,8 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - 저장 때 worker에 보내는 요청은 자동 가공(글자 추출 + 원문 조각 벡터)만. AI 분석은 보내지 않는다
 - information_content는 memo·highlight 본문 전용. 다른 형식의 메모는 original_context (기록 상세의 '메모')
 - AI 분석 API (명세만, 구현은 다음 작업): `POST /api/records/{id}/analysis`(분석·다시 분석. 대상 url·video·file·capture, 메모에 새로 쓴 글자가 10자 미만이면 409 ANALYSIS_UNCHANGED, 분석 중이면 409, 'AI 활용 꺼짐' 그룹의 기록이면 거절 [확인 필요: 오류 코드]), `DELETE /api/records/{id}/analysis`(지우기: AI 정리글 + 요약본 벡터, analysis_status none)
-- 메모 자동 저장 `PATCH /api/records/{id}` (original_context, '메모에 옮기기' 시 analysis_moved_at). 버튼 판단은 packages/shared canStartAnalysis·canReanalyze·canMoveAnalysisToMemo
+- 메모 자동 저장 `PATCH /api/records/{id}` (original_context·source_url, 검사는 packages/shared validateUpdateRecordRequest. '메모에 옮기기' 시 analysis_moved_at은 AI 분석 단계에서). 버튼 판단은 packages/shared canStartAnalysis·canReanalyze·canMoveAnalysisToMemo
+- Storage 파일을 화면에 보여 줄 때는 비공개 버킷 그대로 두고, 서버가 본인 기록임을 확인한 뒤 1시간짜리 서명 주소(createSignedUrls)를 만든다. 기록 상세는 시안대로 썸네일이 없어 지금은 쓰지 않는다
 - 챗봇 '기록으로 저장'은 chat 기록(analysis_status done, 답변은 summary·summary_detail, 근거 기록은 summary_detail.sources). POST /api/records로는 chat을 만들 수 없다
 - worker 요청에는 X-Worker-Secret 헤더를 붙이고, 응답을 기다리지 않고 바로 클라이언트에 응답
 - worker 전달이 실패해도 queued로 남겨 두면 worker의 재처리가 처리한다
@@ -82,6 +83,5 @@ Next.js 웹. 수집 + 찾기 + 관리를 맡는다.
 - AI 그룹 추천 처리 위치: 1순위 기록 상세 'AI 추천' 버튼, 가공 후 '분류 안 된 기록' 추천. 2순위 저장 창(웹 기록 넣기, 데스크톱) 추천 흐름은 파일을 넣는 즉시 기록을 만들고 가공 서버가 추천, '넣기' 전 기록은 목록·검색·챗봇에서 숨기고 닫으면 삭제 (데스크톱에서도 부를 수 있는 API, docs/spec/screens/05-add-record.md)
 - 그룹 삭제 시 옮길 그룹 고르는 방식, '분류 안 된 기록' 보호
 - 실패한 기록 삭제를 다시 시도하는 주체 (가공 서버의 주기 작업, 웹 서버)
-- Storage 파일을 보여 주는 방식 (공개 주소, 기한이 있는 서명 주소)
 - 챗봇의 사용법 질문 처리, 대화 기록 저장
 - 그 밖은 docs/open-questions.md

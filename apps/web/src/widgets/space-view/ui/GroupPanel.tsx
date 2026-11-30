@@ -10,6 +10,8 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { groupAccent, PlanetThumb, type GroupSummary } from '@/entities/group';
 import { kindIcon, type RecordListItem } from '@/entities/record';
@@ -21,7 +23,7 @@ import {
   type GroupSheet,
 } from '@/features/manage-group';
 import { moveRecords } from '@/features/move-records';
-import { addedDateLabel, inPeriod, type Period } from '@/shared/lib/period';
+import { agoLabel, inPeriod, type Period } from '@/shared/lib/period';
 import { Toast } from '@/shared/ui/Toast';
 
 type PanelPeriod = Exclude<Period, 'custom'>;
@@ -44,7 +46,6 @@ type Sheet = Exclude<GroupSheet, 'mergeConfirm'> | null;
 /**
  * 그룹 창 (시안 W02_PlanetPanel_v2, screens/04-planet-panel.md, 화면정의서 F-10).
  * 머리: 행성·이름·기록 n·이름 바꾸기. 기간 칩(개수, 처음은 홈 기간), 기록 목록(체크 → 그룹 이동·삭제), '그룹 편집'(수정·합치기·삭제).
- * shortcut: 기록 줄의 '>'(기록 상세)는 모양만 있다, 기록 상세(B10)를 만들면 연다
  */
 export function GroupPanel({
   group,
@@ -86,6 +87,14 @@ export function GroupPanel({
   const [pending, start] = useTransition();
   const renameRef = useRef<HTMLInputElement>(null);
 
+  const params = useSearchParams();
+  const openRecord = params.get('record');
+  // 기록 줄을 누르면 그룹 창 왼쪽에 기록 상세 (화면정의서 F-11 C)
+  const detailHref = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    next.set('record', id);
+    return `/?${next.toString()}`;
+  };
   const others = groups.filter((g) => g.group_id !== group.group_id);
   const shown = items.filter((x) => inPeriod(x.created_at, pp));
   const empty = items.length === 0;
@@ -272,7 +281,7 @@ export function GroupPanel({
             return (
               <li
                 key={x.record_id}
-                className={`flex items-center gap-3 rounded-[11px] p-2 ${on ? 'bg-card' : ''}`}
+                className={`flex items-center gap-3 rounded-[11px] p-2 ${on || openRecord === x.record_id ? 'bg-card' : ''}`}
               >
                 <button
                   type="button"
@@ -290,7 +299,12 @@ export function GroupPanel({
                     />
                   )}
                 </button>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Link
+                  href={detailHref(x.record_id)}
+                  scroll={false}
+                  aria-current={openRecord === x.record_id || undefined}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-fg no-underline"
+                >
                   <span
                     className={`grid size-11 flex-none place-items-center rounded-[11px] ${accent.tile}`}
                   >
@@ -304,14 +318,14 @@ export function GroupPanel({
                       {x.title}
                     </span>
                     <span className="truncate text-tiny text-fg-muted">
-                      {addedDateLabel(x.created_at)} · {x.kind}
+                      {agoLabel(x.created_at)} · {x.kind}
                     </span>
                   </span>
                   <ChevronRight
                     aria-hidden="true"
                     className="size-3.5 flex-none opacity-40"
                   />
-                </div>
+                </Link>
               </li>
             );
           })}

@@ -21,6 +21,7 @@ export function HomeShell({
   noRecords,
   view,
   panelOpen,
+  detailOpen = false,
   search,
   period,
   notice,
@@ -34,6 +35,8 @@ export function HomeShell({
   view: HomeView;
   /** Space에서 그룹 창이 열림: 기간 바·검색을 숨기고 목록 창은 흐리게, 1280px 미만이면 접는다 */
   panelOpen: boolean;
+  /** Space에서 기록 상세가 열림: 상세 창이 목록 창 자리까지 넓어지므로 목록 창을 숨긴다 (시안) */
+  detailOpen?: boolean;
   search: ReactNode;
   period: ReactNode;
   /** 기간 바 아래 왼쪽 끝 안내 (N7) */
@@ -72,18 +75,20 @@ export function HomeShell({
       // Space는 화면 전체가 우주라 틀이 위쪽 줄만 차지하게 해서 아래 캔버스를 누를 수 있게 둔다
       className={`group/shell flex flex-col gap-6 px-4 pt-[max(22px,env(safe-area-inset-top))] wide:pt-6 wide:pr-6 wide:pl-[348px] ${space ? '' : 'pb-24 max-wide:h-dvh max-wide:overflow-hidden wide:pb-[92px]'}`}
     >
-      <ListPanel
-        userName={userName}
-        groups={groups}
-        total={total}
-        noRecords={noRecords}
-        view={view}
-        dimmed={panelOpen}
-        collapsed={collapsed}
-        onToggle={() => setCollapsed((v) => !v)}
-        drawerOpen={drawer}
-        onDrawerClose={() => setDrawer(false)}
-      />
+      <div className={`contents ${space && detailOpen ? 'wide:hidden' : ''}`}>
+        <ListPanel
+          userName={userName}
+          groups={groups}
+          total={total}
+          noRecords={noRecords}
+          view={view}
+          dimmed={panelOpen}
+          collapsed={collapsed}
+          onToggle={() => setCollapsed((v) => !v)}
+          drawerOpen={drawer}
+          onDrawerClose={() => setDrawer(false)}
+        />
+      </div>
       <main
         className={`relative flex min-w-0 flex-col gap-6 ${space ? '' : 'max-wide:min-h-0 max-wide:flex-1 wide:min-h-[calc(100dvh-116px)]'}`}
       >

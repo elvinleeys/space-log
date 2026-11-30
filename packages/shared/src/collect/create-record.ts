@@ -119,7 +119,8 @@ const optionalText = (v: unknown): string | undefined => {
   return t === '' ? undefined : t;
 };
 
-const isHttpUrl = (v: string): boolean => {
+/** http·https 주소인지 (출처 링크 검사) */
+export const isHttpUrl = (v: string): boolean => {
   try {
     const u = new URL(v);
     return u.protocol === 'http:' || u.protocol === 'https:';
