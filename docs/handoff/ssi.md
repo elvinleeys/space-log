@@ -1,35 +1,3 @@
-## 2026-11-28
-
-### 오늘 한 일
-- A/B 테스트 결과와 회의 결정 정리, 함께 볼 만한 기록 이름 통일 (#50)
-- 시안 프로토타입 v1 HTML 업로드 (#52)
-- 시안 파일 위치(docs/design/) 결정을 decisions.md에 기록 (#56)
-- v3 시안·화면정의서 업로드 계획 수립, 이슈 #57 생성
-- 머지된 팀원 작업을 반영해 shinseonyi/docs/design-v3를 origin/develop 최신으로 이동 (docs/design/에 겹치는 파일 없음)
-- develop 반영(merge commit 53caffd) 후 push, PR #73 생성 (Refs #57)
-- docs/design/에 spacelog-prototype-v3.html, spacelog-login-v3.html, design.md 추가, design.md 이중 확장자와 핸드오프 경로 수정, lint·test 통과 후 커밋 5dd99c2
-- 이슈 #57을 완료 처리하고 시안 파일 단일화 계획 수립, 이슈 #80 생성
-- 시안 파일명 번호 제거(spacelog-prototype.html, spacelog-login.html), v1·v2 삭제, 문서 경로 수정, develop 병합 충돌 2번 해결 후 PR #94 생성 (Closes #80)
-- 기록 넣기 AI 추천 흐름이 develop 결정·개발 계획과 다른 점을 PR #94 코멘트로 알리고, PR 설명을 "개발팀 승인 = 머지"로 수정
-
-### 막힌 곳
-- 화면정의서 v3 파일이 아직 준비되지 않음 → 이번 PR에 같이 올릴지 따로 올릴지 결정 필요 → 해결: 다음 PR에서 올리기로 함
-- v3 PR을 팀원 작업 머지 전에 열지 후에 열지 → 결정 필요 → 해결: 팀원 작업이 머지돼 develop 최신을 반영함
-- 시안 파일명을 단일 파일로 바꾸는 일 → 팀(슬랙) 합의 필요 → 해결: 슬랙에서 합의, decisions.md에 기록(3da2d85)
-- 삭제할 시안 파일 목록 → 사용자가 따로 줄 예정이라 이번 PR에는 삭제를 넣지 않음 → 해결: v1·v2 삭제 목록을 받아 PR #94에 포함
-- 기록 넣기 2단계 AI 추천 흐름을 개발 계획에 둘지 → 개발팀이 나중에 선택하기로 함 (PR #94 코멘트)
-- PR #94 머지 → 개발팀 승인 필요, 빠르게 되지 않을 예정
-
-### 다음 할 일
-- PR #73 머지 여부 확인 (머지는 팀원 누구나 가능, 화면정의서가 남아 있어 #57은 닫지 않음)
-- 화면정의서 v3를 docs/screen-definition/screen-definition-v3.md·.html과 images/로 다음 PR에 올리고 그 PR에서 Closes #57
-- 합의되면 spacelog-prototype.html, spacelog-login.html 단일 파일로 정리하는 후속 PR과 decisions.md 한 줄 추가
-- 받은 삭제 파일 목록으로 별도 PR 만들기
-- PR #94 승인·머지 확인 (머지되면 #80이 닫힘). 머지는 개발팀 승인 후
-- 승인되면 05-add-record.md 17번 줄, 11-28 결정 행, 작업 목록(A9·B5)을 새 방향에 맞추는 후속 PR (방향이 바뀌는 경우)
-- 화면정의서 v3는 새 이슈를 만들어 다음 PR로 올리기 (#57은 닫힘)
-- 팀 전달문(파일 단일화·수정 요약·AI 추천 개발 순서) 팀에 전달
-
 ## 2026-11-29
 
 ### 오늘 한 일
@@ -236,3 +204,40 @@
 - PR #168은 닫음: 다시 열려면 `shinseonyi/docs/screen-definition-followup`에서 PR을 열기(develop과 충돌 없음 확인), 열린 PR은 jhw의 #254뿐
 - `docs/demo-video-plan.md`(시연 영상 계획서, 미커밋)를 올릴지 정하기 (#188)
 - 작업 폴더에 있는 내가 만들지 않은 변경(`apps/web/src/app/globals.css`, `landing/intro/` 등)의 주인 확인
+
+## 2026-12-01
+
+### 오늘 한 일
+- 영상 작업을 개인 포크 `space-log-video`(`video/work`)와 피그마 복제본 `spacelog-video`로 옮기고, 영상 제작 방식을 피그마 내보내기에서 HTML 프레임 캡처(`scratchpad/vidtest/motion/b.html`)로 전환
+- 영상 스토리를 기능별 나열에서 한 사람이 쓰는 이야기(흩어진 기록 → 설문 → 저장 → AI 정리 → 찾기 → 안 읽을 그룹 → MCP)로 재구성하고, 설문 숫자(31/36, 16·12·3명, 28=16+12)를 `survey/survey results/survey-result-2400.md`와 대조해 일치 확인
+- 모션 영상 제작: 카드 벽(직접 그린 아이콘·가상 제목), 설문(Figma 시안의 세리프 숫자·막대), 큰 창 슬라이드, 합성 효과음, Pretendard 600/400, 음악 볼륨 −30.7dB → −18.9dB로 상향
+- 웹용 수집앱 시안 `docs/design/test-app.html` 추가(메뉴·클립보드 붙여넣기·메모·화면 캡처·끌어다 놓기·저장 말풍선)와 용어 표 화면 캡처 장면 촬영 (#293)
+- 웹 시안 장면 촬영(`AI 추천`→`생각 조각`, `AI 분석하기`, 전체·검색 `영상`·챗봇·`기록으로 저장`·챗봇 설정)과 MCP 영상 18.8초 편집(Claude 사이드바 흐림, `개인 메모` 안내 문장 확대·다홍 테두리)
+- 최종 `demo-story2-draft6.mp4`(81.4초, 7.9MB, 저장소 밖 `teamoffice/`) 완성, 마무리 문구 `쌓일수록 커지던 고민, 이제 한 곳에서 풀어요.`
+- `docs/design/video/`(제작 스크립트 12개와 `movie.md`)·`docs/design/test-app.html`·`docs/위임로그/신선이.md`를 커밋 3개로 푸시해 PR #293 생성 (#293)
+- 로컬 `develop`을 `origin/develop`(`465c070`)까지 최신으로 맞춤 (브랜치 이동 없이)
+
+### 막힌 곳
+- PR #293은 `docs/` 수정이라 팀 합의 후 머지해야 함 → 팀 확인
+- 제출서 3번 `시연 영상: ___`이 비어 있음(제출 12/1 10:00) → 영상 업로드 링크 필요
+- 영상 속 수집앱 장면은 `test-app.html`을 촬영한 시안인데 새 구성에는 시안 표시가 없음 → 발표에서 말로 밝힐지 라벨을 넣을지 결정
+- 음악 `docs/design/video/music.mp3`(저장소에는 안 올라감)의 출처·사용 허락을 확인하지 못함 → 출처 확인 또는 다른 음원 결정
+- 작업 폴더의 `video/`(영상 원본, MCP 원본에 대화 제목·계정 이름이 보임)가 untracked이고 `.gitignore`에 없음 → 삭제·무시 규칙·보관 위치 결정
+- 작업 폴더의 `제출서.md` 변경은 내가 한 것이 아님 → 작성자 확인 후 커밋 또는 되돌리기
+
+### 실패한 접근
+- 피그마 모션으로 영상 내보내기 시도 → 복제본의 `get_motion_context`가 `timelineDurationMs: null`이고 폰트 목록에 Pretendard가 없어(`count: 0`) 접고 HTML 프레임 캡처로 전환 (scratchpad/vidtest/motion/b.html)
+- 설문을 점 36개 켜기·카메라 이동으로 제작 → "지금은 너무 AI 티가 나서 아쉬워"라는 지적으로 Figma 시안 방식(세리프 숫자·막대 세 줄)으로 교체 (scratchpad/vidtest/motion/b_backup_dots.html)
+- MCP 영상 경로를 한글 그대로 파이썬에서 ffmpeg에 넘김 → `Error opening input: Illegal byte sequence`, bash `cp`로 영문 이름 `mcp_source.mp4`에 복사해 해결 (scratchpad/vidtest/motion/build_panels.py)
+- 프레임을 JPEG로 저장하며 높이 473(홀수)에 `pad` 사용 → `Task finished with error code: -22 (Invalid argument)`, 472와 `setsar=1`로 해결 (scratchpad/vidtest/motion/prep_vframes.py)
+- 수집앱 시안 첫 촬영에서 드래그를 글 바깥에서 시작 → 글이 선택되지 않아 예시 글(`SAMPLE`)이 저장 창에 들어감, 글 안에서 시작하도록 고쳐 99글자 선택·복사 확인 (scratchpad/app/rec_app.py)
+- MCP 원본 `mcp 연동 영상.mp4`가 Downloads에서 사라져 `ls | grep mcp` 0건 → 촬영 대기 카드로 두고 진행하다 사용자가 알려 준 `space-log/video/`에서 복사해 반영 (scratchpad/vidtest/motion/build_panels.py)
+- 촬영본에 붙던 라벨 `실제 앱 화면`이 시안 촬영과 맞지 않음 → `수집앱 시안`으로 고쳤다가 새 구성에서는 라벨을 뺌 (scratchpad/vidtest/assemble_story1.py)
+
+### 다음 할 일
+- PR #293(내가 머지 대기 중인 PR)을 팀 합의 후 머지하고, 머지되면 `docs/design/README.md` 파일 표에 `test-app.html` 한 줄 추가
+- 영상 `demo-story2-draft6.mp4`를 jhw와 자막·길이 확인한 뒤 업로드하고 제출서 3번 링크 채우기(제출 12/1 10:00)
+- 음악 출처·사용 허락을 확인하고, 바꾸면 `scratchpad/vidtest/motion`에서 다시 렌더링(약 4분)
+- 영상 속 수집앱 장면이 시안 촬영임을 밝히는 방법(발표 멘트 또는 라벨)을 정해 반영
+- 포크 `space-log-video`의 `video/story1/`(모션 스크립트·효과음·Fraunces 글꼴)을 어디에 보관할지 정하기(저장소에는 안 올라감)
+- `video/` 폴더 정리(삭제 또는 `.gitignore`)와 `제출서.md` 변경 주인 확인
