@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   inPeriod,
   addedDateLabel,
+  addedMonthDay,
+  daysAgo,
+  agoLabel,
   addMonths,
   calendarDays,
   dateFieldLabel,
@@ -115,6 +118,15 @@ describe('표기', () => {
     expect(addedDateLabel('2026-11-28T14:50:00Z', NOW)).toBe('어제'); // 한국 11/28 23:50
     expect(addedDateLabel('2026-11-23T03:00:00Z', NOW)).toBe('6일 전');
     expect(addedDateLabel('2026-11-22T03:00:00Z', NOW)).toBe('11월 22일');
+  });
+
+  it('며칠 전(KST 날짜 기준)과 넣은 날 M월 D일', () => {
+    expect(daysAgo('2026-11-28T15:10:00Z', NOW)).toBe(0); // 한국 11/29 00:10
+    expect(daysAgo('2026-11-28T14:50:00Z', NOW)).toBe(1);
+    expect(daysAgo('2026-11-17T03:00:00Z', NOW)).toBe(12);
+    expect(addedMonthDay('2026-11-28T15:10:00Z')).toBe('11월 29일');
+    expect(agoLabel('2026-11-28T14:50:00Z', NOW)).toBe('어제');
+    expect(agoLabel('2026-11-17T03:00:00Z', NOW)).toBe('12일 전');
   });
 });
 

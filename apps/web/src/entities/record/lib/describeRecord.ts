@@ -4,19 +4,31 @@ import {
   type RecordType,
 } from '@space-log/shared';
 
-type FileInfo = Pick<RecordFile, 'position' | 'original_name' | 'file_type'>;
+type FileInfo = Pick<
+  RecordFile,
+  'position' | 'original_name' | 'file_type' | 'file_size'
+>;
 
-const TYPE_LABEL: Record<RecordType, string> = {
-  memo: '메모',
-  highlight: '하이라이트',
-  url: '링크',
-  video: '영상',
-  file: '파일',
-  capture: '캡처',
-  chat: '챗봇 답변',
+const IMAGE_TYPES: FileInfo['file_type'][] = ['png', 'jpg', 'jpeg', 'svg'];
+
+/** 파일 크기 표기 (시안: 1.2MB, 820KB) */
+export const sizeLabel = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1).replace(/\.0$/, '')}MB`
+    : `${Math.max(1, Math.round(bytes / 1024))}KB`;
+
+const domainOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
 };
 
-/** 기록 표의 제목과 종류 표기 (시안: 제목 아래 'CSV · 30행', '텍스트 · 90자' 자리) */
+/**
+ * 기록의 제목·종류·종류 정보 (시안 spacelog-data.js KIND·meta).
+ * label: 이미지 · 파일 · 링크 · 텍스트. kind: 'PNG · 1.2MB', '텍스트 · 520자', 링크는 도메인
+ */
 export function describeRecord(row: {
   record_type: RecordType;
   title: string | null;
@@ -25,6 +37,7 @@ export function describeRecord(row: {
   files: FileInfo[];
 }): {
   title: string;
+  label: string;
   kind: string;
   firstFileType: FileInfo['file_type'] | null;
 } {
@@ -39,12 +52,25 @@ export function describeRecord(row: {
     text.split('\n')[0] ||
     '제목 없음';
 
-  let kind = TYPE_LABEL[row.record_type];
+  let label: string;
+  let kind: string;
   if (first) {
-    kind = first.file_type.toUpperCase();
-    if (files.length > 1) kind += ` 외 ${files.length - 1}개`;
-  } else if (text) {
-    kind += ` · ${text.length.toLocaleString('ko-KR')}자`;
+    label =
+      row.record_type === 'capture' || IMAGE_TYPES.includes(first.file_type)
+        ? '이미지'
+        : '파일';
+    const more = files.length > 1 ? ` 외 ${files.length - 1}개` : '';
+    const size = files.reduce((s, f) => s + f.file_size, 0);
+    kind = `${first.file_type.toUpperCase()}${more} · ${sizeLabel(size)}`;
+  } else if (row.record_type === 'url' || row.record_type === 'video') {
+    label = '링크';
+    kind = row.source_url ? domainOf(row.source_url) : '링크';
+  } else if (row.record_type === 'capture') {
+    label = '이미지';
+    kind = '캡처';
+  } else {
+    label = '텍스트';
+    kind = `텍스트 · ${text.length.toLocaleString('ko-KR')}자`;
   }
-  return { title, kind, firstFileType: first?.file_type ?? null };
+  return { title, label, kind, firstFileType: first?.file_type ?? null };
 }

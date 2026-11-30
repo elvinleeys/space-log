@@ -13,8 +13,14 @@ import { COLOR_LABEL, SHAPE_LABEL } from '../model/labels';
 export function NewGroupForm({
   onClose,
   onDone,
+  cta = '만들기',
+  className = 'mb-1.5 rounded-card-lg border border-line-strong bg-card',
 }: {
   onClose: () => void;
+  /** 확인 버튼 글자 (기록 상세는 '만들고 옮기기') */
+  cta?: string;
+  /** 바깥 틀 (자리·면·테두리) */
+  className?: string;
   /** 만든 뒤(또는 실패) 안내. 창이 닫혀도 보이게 부모가 띄운다 */
   onDone: (message: string, groupId?: string) => void;
 }) {
@@ -39,7 +45,7 @@ export function NewGroupForm({
     <div
       role="dialog"
       aria-label="새 그룹 만들기"
-      className="mb-1.5 flex flex-col gap-3 rounded-card-lg border border-line-strong bg-card p-3.5"
+      className={`flex flex-col gap-3 p-3.5 ${className}`}
     >
       <span className="text-caption font-semibold">새 그룹 만들기</span>
       <input
@@ -126,7 +132,7 @@ export function NewGroupForm({
           disabled={!name.trim() || pending}
           className="h-9 rounded-full bg-accent px-4 text-caption transition-transform duration-200 ease-press active:scale-95 disabled:opacity-40"
         >
-          만들기
+          {cta}
         </button>
       </div>
     </div>

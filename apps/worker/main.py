@@ -95,7 +95,9 @@ def request_process(
     index: VectorIndex = Depends(get_index),
 ) -> ProcessAccepted:
     """가공(글자 추출 + 원문 조각)을 맡긴다. 바로 응답하고 가공은 뒤에서 한다."""
-    background.add_task(process_record, str(body.record_id), store, index)
+    background.add_task(
+        process_record, str(body.record_id), store, index, body.transcript
+    )
     return ProcessAccepted(record_id=body.record_id)
 
 

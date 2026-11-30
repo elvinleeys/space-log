@@ -113,14 +113,29 @@ export function addMonths(ym: string, n: number): string {
   return d.toISOString().slice(0, 7);
 }
 
+/** 넣은 날이 오늘(KST)에서 며칠 전인지. 오늘이면 0 */
+export function daysAgo(createdAt: string, now = new Date()): number {
+  const day = ymdOf(Date.parse(createdAt) + KST_MS);
+  return Math.max(0, Math.round((msOf(todayYmd(now)) - msOf(day)) / DAY_MS));
+}
+
+/** 그룹 창 기록 줄의 넣은 날: 오늘, 어제, n일 전 (시안 spacelog-data.js와 같이 날짜로 바꾸지 않는다) */
+export function agoLabel(createdAt: string, now = new Date()): string {
+  const days = daysAgo(createdAt, now);
+  return days === 0 ? '오늘' : days === 1 ? '어제' : `${days}일 전`;
+}
+
+/** 넣은 날 'M월 D일' (KST) */
+export const addedMonthDay = (createdAt: string) =>
+  md(ymdOf(Date.parse(createdAt) + KST_MS));
+
 /** 넣은 날 표기: 오늘, 어제, n일 전(2~6일), 11월 20일(7일 전부터) */
 export function addedDateLabel(createdAt: string, now = new Date()): string {
-  const day = ymdOf(Date.parse(createdAt) + KST_MS);
-  const days = Math.round((msOf(todayYmd(now)) - msOf(day)) / DAY_MS);
+  const days = daysAgo(createdAt, now);
   if (days <= 0) return '오늘';
   if (days === 1) return '어제';
   if (days <= 6) return `${days}일 전`;
-  return md(day);
+  return addedMonthDay(createdAt);
 }
 
 /** 넣은 시각이 기간 안인지 (KST 날짜 기준, 전체는 늘 참). 그룹 창 기간 칩처럼 화면에서 바로 거를 때 쓴다 */

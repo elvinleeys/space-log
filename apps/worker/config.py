@@ -9,6 +9,8 @@ CHUNK_SIZE = 1000
 FETCH_TIMEOUT_SECONDS = 10
 FETCH_MAX_BYTES = 5 * 1024 * 1024
 FETCH_MAX_REDIRECTS = 5
+# 가져온 원문이 이보다 짧으면(공백 제외) 원문이 없는 것으로 보고 링크만 저장한다
+MIN_PAGE_TEXT = 50
 
 # 이미지가 무엇을 담고 있는지 AI 설명을 받을지 (processors/vision.py). False면 그림 속 글자(OCR)만 쓴다
 IMAGE_DESCRIPTION_ENABLED = True

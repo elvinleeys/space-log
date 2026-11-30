@@ -54,6 +54,25 @@ def test_맞는_비밀값이면_202로_받고_뒤에서_가공한다(store):
     assert store.records[RECORD_ID].status == "done"
 
 
+def test_자막을_함께_받으면_유튜브에_가지_않고_가공한다(store, monkeypatch):
+    import pipeline
+
+    def must_not_call(url):
+        raise AssertionError("유튜브를 부르면 안 됨")
+
+    monkeypatch.setattr(pipeline, "fetch_transcript", must_not_call)
+    store.add(
+        Record(RECORD_ID, "u1", "g1", "video", "queued", source_url="https://youtu.be/abc")
+    )
+    response = client.post(
+        "/process",
+        json={"record_id": RECORD_ID, "transcript": "수집앱이 받은 자막"},
+        headers={"X-Worker-Secret": "test-secret"},
+    )
+    assert response.status_code == 202
+    assert store.records[RECORD_ID].status == "done"
+
+
 def test_없는_기록도_요청은_받는다(store):
     assert post("test-secret").status_code == 202
 

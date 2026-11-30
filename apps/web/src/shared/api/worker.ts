@@ -8,9 +8,10 @@ export const WORKER_TIMEOUT_MS = 60_000;
  * 가공 서버(apps/worker)에 가공(글자 추출 + 원문 조각 벡터)을 요청한다. 클라이언트 응답은 기다리게 하지 않는다.
  * AI 분석(AI 정리글)은 포함하지 않는다. 분석은 'AI 분석하기' 버튼의 분석 API에서 따로 요청한다.
  * 요청이 실패하면 기록은 queued로 남고, 가공 서버가 다음에 켜질 때 오래 멈춘 기록을 다시 처리한다 (apps/worker/main.py).
+ * transcript는 수집앱이 받아 보낸 영상 자막이다. 저장하지 않으므로 이 요청을 놓치면 사라지고, 그때는 링크만 저장된다.
  */
-export function requestProcessing(recordId: string): void {
-  post('/process', recordId, '가공');
+export function requestProcessing(recordId: string, transcript?: string): void {
+  post('/process', recordId, '가공', transcript);
 }
 
 /**
@@ -27,7 +28,12 @@ export function requestAnalysis(recordId: string): void {
  * Vercel 같은 서버리스는 응답 뒤 함수를 멈추므로, 기다리지 않는 fetch는 나가기 전에 끊긴다. after는 끝날 때까지 살려 둔다.
  * 라우트 핸들러·서버 액션 안에서만 부른다 (after는 요청 범위에서만 쓸 수 있다)
  */
-function post(path: string, recordId: string, label: string): void {
+function post(
+  path: string,
+  recordId: string,
+  label: string,
+  transcript?: string,
+): void {
   const base = process.env.WORKER_URL;
   const secret = process.env.WORKER_SECRET;
   if (!base || !secret) return;
@@ -40,7 +46,7 @@ function post(path: string, recordId: string, label: string): void {
           'Content-Type': 'application/json',
           'X-Worker-Secret': secret,
         },
-        body: JSON.stringify({ record_id: recordId }),
+        body: JSON.stringify({ record_id: recordId, transcript }),
         signal: AbortSignal.timeout(WORKER_TIMEOUT_MS),
       });
       // 401(WORKER_SECRET 불일치)·422 등도 원인을 알 수 있게 남긴다. 비밀값은 남기지 않는다

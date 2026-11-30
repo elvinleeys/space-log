@@ -36,7 +36,12 @@ export interface CreateRecordRequest {
   group_id?: string;
   /** file·capture일 때만. 1~10개, 넣은 순서가 화면 번호가 된다 */
   files?: CreateRecordFileInput[];
+  /** 영상 링크의 자막 (수집앱이 받아 보낸다). 저장하지 않고 가공 서버에 넘겨 벡터를 만드는 데만 쓴다 */
+  transcript?: string;
 }
+
+/** 자막이 이보다 길면 앞부분만 쓴다 (긴 영상 때문에 저장이 거절되지 않게) */
+export const TRANSCRIPT_MAX = 200_000;
 
 export interface RecordFileUpload {
   file_id: string;
@@ -114,7 +119,8 @@ const optionalText = (v: unknown): string | undefined => {
   return t === '' ? undefined : t;
 };
 
-const isHttpUrl = (v: string): boolean => {
+/** http·https 주소인지 (출처 링크 검사) */
+export const isHttpUrl = (v: string): boolean => {
   try {
     const u = new URL(v);
     return u.protocol === 'http:' || u.protocol === 'https:';
@@ -167,6 +173,10 @@ export function validateCreateRecordRequest(input: unknown): ValidationResult {
     original_context: optionalText(body.original_context),
     group_id: optionalText(body.group_id),
   };
+  // 자막은 영상 링크에서만 받는다. 다른 형식에 오면 버린다 (자막 때문에 저장이 막히지 않게)
+  const transcript =
+    recordType === 'video' ? optionalText(body.transcript) : undefined;
+  if (transcript) value.transcript = transcript.slice(0, TRANSCRIPT_MAX);
 
   if (value.group_id && !UUID.test(value.group_id))
     return fail('GROUP_NOT_FOUND', '그룹을 찾을 수 없어요');
