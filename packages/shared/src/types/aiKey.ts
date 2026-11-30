@@ -1,4 +1,4 @@
-// AI 연결(MCP) 연결 키. 테이블은 docs/database.md 'ai_connect_key'
+// AI 연결(MCP) 연결 키. 테이블은 db.md 'ai_connect_key'
 
 export interface AiConnectKey {
   key_id: string;

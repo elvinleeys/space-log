@@ -15,6 +15,77 @@
 - 웹: https://web-ten-delta-98.vercel.app
 - 수집앱 받기: [Mac (Apple 칩)](https://github.com/elvinleeys/space-log/releases/latest/download/Spacelog-mac-apple-silicon.dmg) · [Mac (인텔)](https://github.com/elvinleeys/space-log/releases/latest/download/Spacelog-mac-intel.dmg) · [Windows](https://github.com/elvinleeys/space-log/releases/latest/download/Spacelog-windows-setup.exe)
 
+## 실행 방법
+
+### 준비
+
+| 도구 | 버전 |
+| --- | --- |
+| Node.js | 22 이상 (npm workspaces) |
+| Python | 3.11 (가공 서버) |
+| Supabase 프로젝트, Qdrant, OpenAI 키 | 각 서비스에서 발급 |
+
+### 1. 설치
+
+```bash
+git clone https://github.com/elvinleeys/space-log.git
+cd space-log
+npm install                      # 맨 위에서 한 번만
+cd apps/worker && python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt && cd ../..
+```
+
+### 2. 환경변수
+
+각 폴더의 `.env.example`을 복사해 값을 채웁니다. 값은 저장소에 올리지 않습니다 (`.env` 커밋은 훅이 막습니다).
+
+| 파일 | 들어가는 것 |
+| --- | --- |
+| `apps/web/.env` | Supabase 주소·키, 가공 서버 주소·비밀값, Qdrant, 임베딩·AI 키 |
+| `apps/worker/.env` | 가공 서버 비밀값(웹과 같게), Supabase 비밀키, Qdrant, 임베딩·AI 키 |
+| `apps/desktop/.env.production` | 수집앱이 붙을 웹 주소 (설치 파일 만들 때만) |
+
+DB 테이블은 `supabase/migrations/`를 순서대로 적용합니다 (`npx supabase db push`). 구조는 [db.md](db.md)에 있습니다.
+
+### 3. 실행
+
+```bash
+npm run dev -w apps/web                                              # 웹 http://localhost:3000
+cd apps/worker && .venv/bin/uvicorn main:app --port 8000 --env-file .env   # 가공 서버
+SPACELOG_WEB_URL=http://localhost:3000 npm run dev -w apps/desktop  # 수집앱 (로컬 웹에 연결)
+```
+
+### 4. 확인
+
+```bash
+npm run lint
+npm run test                          # 웹·수집앱·공용 (Vitest)
+cd apps/worker && .venv/bin/pytest    # 가공 서버
+```
+
+수집앱 설치 파일은 `npm run dist -w apps/desktop`으로 만듭니다 (`apps/desktop/CLAUDE.md` '빌드').
+
+## 팀과 역할
+
+팀 TWUO · 4명
+
+| 이름 | 직군 | 맡은 부분 |
+| --- | --- | --- |
+| 한가영 | 개발 | 수집앱(데스크톱), 가공 서버(글자 추출·색인·자막), 설문 웹, 웹 계정·Google 연동·랜딩 |
+| 이영섭 | 개발 | 웹(화면·API·챗봇), AI 연결(MCP 서버), Git 규칙·훅·스킬, 배포 |
+| 신선이 | 디자인 | 시안 v1·v3, 화면정의서 취합, 디자인 문서·에셋, 랜딩 시안, 시연 영상 |
+| 전현우 | 디자인 | 시안 v2, 화면정의서 v1·v2, 로고 G1, AI 연결 화면 시안, 랜딩 표지, 발표 장표 |
+
+## 고른 메뉴
+
+| 메뉴 | 어디에 썼나 | 맡은 사람 |
+| --- | --- | --- |
+| Supabase DB | 기록·그룹·파일·연결 키 저장, RLS, migration, [db.md](db.md) | 이영섭, 한가영 |
+| Next.js | 웹 화면·서버 API·서버 액션, Vercel 배포 | 이영섭, 한가영 |
+| RAG 챗봇 | 물어보기: 질문을 벡터로 바꿔 Qdrant에서 내 기록을 찾고, 그 안에서만 답하며 출처를 보여 줌 | 이영섭 (색인을 만드는 가공 서버: 한가영) |
+| MCP | MCP 서버 직접 만들기: Claude·Claude Code에서 내 기록 찾기·저장 (`apps/web/src/app/api/mcp`). 개발 중 Chrome DevTools·Supabase MCP 활용 | 이영섭 (서버), 한가영 (활용) |
+| 서브에이전트 · 훅 · 스킬 | 훅 6개, 스킬 7개 (아래 AI 사용 지도) | 이영섭 |
+| Claude Design | 시안·디자인 시스템·화면정의서 캡처 | 신선이, 전현우 |
+
 ## 기능
 
 웹 화면 그림은 화면정의서(`docs/screen-definition/`)의 시안 캡처이고, 노란 번호는 화면정의서의 설명 번호입니다. 수집앱 그림은 실제 앱 화면을 예시 데이터로 찍어 같은 방식으로 표시했습니다.
@@ -102,11 +173,11 @@ AI는 필요할 때만 씁니다. 저장할 때 자동으로 요약하지 않고
 - 수집앱은 브라우저에서 한 번 로그인하면 연결됩니다
 - 수집앱 설치 파일은 첫 화면(랜딩)의 '수집앱 설치하기'나 로그인 뒤 설정에서 받습니다
 
-### 준비 중
+### 6. AI 연결 (평소 쓰는 AI에서 찾기·저장)
 
-| 기능 | 상태 |
-| --- | --- |
-| AI 연결 (Claude에서 내 기록 찾기·저장) | 화면만 있고 실제 연결은 아직 없습니다 |
+- 설정에서 연결 키를 만들어 Claude(웹·데스크톱)나 Claude Code에 넣으면, 그 AI 안에서 내 기록을 찾고 저장·수정·삭제할 수 있습니다 (MCP 서버)
+- AI가 넣은 기록은 'AI로 저장'으로 표시되고, AI가 지운 기록은 30일 뒤 정리됩니다
+- '챗봇이 읽지 않을 그룹'은 연결한 AI도 읽거나 저장하지 못합니다
 
 ## 시스템 아키텍처
 
@@ -156,7 +227,7 @@ flowchart LR
 - API 키와 비밀값은 서버(웹 서버, 가공 서버)의 환경변수에만 둡니다. 수집앱과 브라우저 코드에는 넣지 않습니다
 - 수집앱 로그인은 브라우저의 웹 로그인으로 넘긴 뒤 로컬 주소로 돌려받습니다 (loopback + PKCE). 토큰은 OS 암호화 저장소에 둡니다
 
-자세한 내용은 [docs/architecture.md](docs/architecture.md), 데이터 구조는 [docs/database.md](docs/database.md), 결정과 이유는 [docs/decisions.md](docs/decisions.md)에 있습니다.
+자세한 내용은 [docs/architecture.md](docs/architecture.md), 데이터 구조는 [db.md](db.md), 결정과 이유는 [docs/decisions.md](docs/decisions.md)에 있습니다.
 
 **폴더 구성** (npm workspaces 모노레포)
 

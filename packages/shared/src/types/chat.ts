@@ -1,4 +1,4 @@
-// 물어보기(챗봇) 약속. 테이블은 docs/database.md 'chat_conversation'·'chat_message', API는 apps/web /api/chat
+// 물어보기(챗봇) 약속. 테이블은 db.md 'chat_conversation'·'chat_message', API는 apps/web /api/chat
 
 export type ChatRole = 'user' | 'assistant';
 
@@ -57,7 +57,7 @@ export interface ConversationResponse {
   }[];
 }
 
-/** 묶음 분석 보고서 (docs/database.md '묶음 분석 보고서 양식'). 개수·목록·낱말은 서버 계산, key·points·next는 AI */
+/** 묶음 분석 보고서 (db.md '묶음 분석 보고서 양식'). 개수·목록·낱말은 서버 계산, key·points·next는 AI */
 export interface ChatReport {
   title: string;
   intro: string;
@@ -93,7 +93,7 @@ export interface SaveChatRecordResponse {
 }
 
 /**
- * 챗봇 답 글을 AI 정리글 양식으로 바꾼다 ('기록으로 저장', docs/database.md 챗봇 답 기록).
+ * 챗봇 답 글을 AI 정리글 양식으로 바꾼다 ('기록으로 저장', db.md 챗봇 답 기록).
  * '·'로 시작하지 않는 줄을 이어 붙인 글 = 핵심 1줄, '·'로 시작하는 줄 = 요약 (최대 3개).
  * FAQ 답처럼 요약 줄이 없으면 key_points는 빈 배열
  */

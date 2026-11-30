@@ -1,19 +1,19 @@
 # Spacelog 웹 PRD
 
-웹(apps/web) 기준으로 정리한 제품 요구사항이다. 원본은 팀 PRD [docs/PRD.md](../../docs/PRD.md)(2026-11-25)이고, 그 뒤의 팀 결정([docs/decisions.md](../../docs/decisions.md), 2026-11-28까지)과 시안([docs/design/spacelog-prototype.html](../../docs/design/spacelog-prototype.html), [spacelog-login.html](../../docs/design/spacelog-login.html))을 반영했다. 화면·기능의 세부 동작은 [docs/spec/](../../docs/spec/README.md)과 화면정의서를 따르고, 이 문서와 다르면 명세가 기준이다.
+웹(apps/web) 기준으로 정리한 제품 요구사항이다. 원본은 팀 PRD [PRD.md](../../PRD.md)(2026-11-25)이고, 그 뒤의 팀 결정([docs/decisions.md](../../docs/decisions.md), 2026-11-28까지)과 시안([docs/design/spacelog-prototype.html](../../docs/design/spacelog-prototype.html), [spacelog-login.html](../../docs/design/spacelog-login.html))을 반영했다. 화면·기능의 세부 동작은 [docs/spec/](../../docs/spec/README.md)과 화면정의서를 따르고, 이 문서와 다르면 명세가 기준이다.
 
 ## 1. 개요
 - **한 줄 정의**: 흩어진 기록을 한곳에 쉽게 저장하고, 필요할 때 쉽게 찾게 해 주는 개인 기록 서비스
 - **서비스 목표**: 쉽게 기록하고, 쉽게 기록을 찾는다
 - **웹의 역할**: 수집 + 찾기(List·Space·검색·AI 챗봇) + 그룹·계정 관리, 그리고 데스크톱 앱·가공 서버가 쓰는 서버 API. 데스크톱 앱은 수집 전용이고, 휴대폰에서는 웹(반응형, PWA)으로 저장하고 찾는다
-- **팀**: TUWO 4인. 웹 담당은 개발자 B (docs/tasks/dev-b-web.md)
+- **팀**: TWUO 4인. 웹 담당은 개발자 B (docs/tasks/dev-b-web.md)
 
 ## 2. 문제와 사용자
 - **핵심 문제** (가설): 교육생은 짧은 기간에 쏟아지는 자료를 여러 곳(노션, 카톡 나에게 보내기, 캡처, 슬랙)에 흩어 저장하고, 과제·프로젝트 때 다시 찾지 못한다
 - **사용자**: 부트캠프·직무교육 교육생. 장기 개인 기록 관리, 팀 문서 관리는 대상이 아니다
 - **찾는 순간** (가설): 과제를 할 때, 새 프로젝트를 시작할 때, 교육이 끝나고 회고할 때
 - **가장 큰 위험**: 카톡 나에게 보내기는 몇 초 만에 끝난다. 웹 저장도 그만큼 빨라야 기록이 쌓인다 → 저장 속도를 필수 조건으로 본다
-- 근거와 설문 문항은 docs/PRD.md 2·3장
+- 근거와 설문 문항은 PRD.md 2·3장
 
 ## 3. 서비스 원칙 (웹에 적용)
 1. **저장은 한 번에 끝낸다.** 메모·파일·링크 중 하나만 있으면 저장된다. 그룹은 '분류 안 된 기록'이 기본이고 나중에 정해도 된다. AI 그룹 추천은 기존 그룹 중에서만 고르고 자동으로 옮기지 않는다
@@ -60,11 +60,11 @@
 - **지원 파일**: csv, txt, md, jpeg, jpg, png, svg, HTML, PDF. 10MB가 넘는 jpg·png는 올리기 전에 줄인다
 
 ## 7. 성공 기준
-- 기능 근거는 docs/PRD.md '설문 결과 판단 기준'을 따른다 (저장 위치 분산, 못 찾은 경험, AI·MCP 사용 의향)
+- 기능 근거는 PRD.md 2장(설문 근거)을 따른다 (저장 위치 분산, 못 찾은 경험, AI·MCP 사용 의향)
 - [확인 필요: 웹 출시 후 볼 지표(예: 저장 수, 저장에 걸리는 시간, 찾기 성공률)와 목표값은 정해지지 않았다]
 
 ## 8. 범위 밖
-- 공유 스페이스, 그룹·피드 커뮤니티, 노션 직접 연동(md 파일 업로드로 대체), 브라우저 확장 프로그램, AI 자동 주제 제안, 연간 결산 (docs/PRD.md 7장)
+- 공유 스페이스, 그룹·피드 커뮤니티, 노션 직접 연동(md 파일 업로드로 대체), 브라우저 확장 프로그램, AI 자동 주제 제안, 연간 결산 (PRD.md 7장)
 - 휴지통, 새 그룹 이름 추천, 브라이트 모드
 
 ## 9. 원본 PRD와 달라진 점 (PRD 작성자 확인 필요)
@@ -79,4 +79,4 @@
 ## 10. 참고 문서
 - 웹 개발 규칙: [apps/web/CLAUDE.md](CLAUDE.md) · 작업 목록: [docs/tasks/dev-b-web.md](../../docs/tasks/dev-b-web.md)
 - 요구사항 R1~R10: [docs/spec/requirements.md](../../docs/spec/requirements.md) · 미결: [docs/open-questions.md](../../docs/open-questions.md)
-- 데이터: [docs/database.md](../../docs/database.md) · 전체 흐름: [docs/architecture.md](../../docs/architecture.md)
+- 데이터: [db.md](../../db.md) · 전체 흐름: [docs/architecture.md](../../docs/architecture.md)

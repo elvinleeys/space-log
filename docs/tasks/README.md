@@ -17,7 +17,7 @@
 
 ## 함께 할 일 (제안)
 - 모노레포 세팅: 루트 package.json의 workspaces, Vitest, 린트 설정
-- Supabase 프로젝트, 구글 로그인 설정, 기본 테이블 migration (docs/database.md의 user·record_group·information_record)
+- Supabase 프로젝트, 구글 로그인 설정, 기본 테이블 migration (db.md의 user·record_group·information_record)
 - packages/shared/src/types: 기록·그룹·처리 상태 타입
 - 수집 API 약속: 기록 생성·업로드 권한·완료 알림의 요청과 응답 형식을 먼저 정해 packages/shared에 타입으로 둔다. 이게 정해져야 데스크톱이 웹 API 완성 전에도 개발할 수 있다
 - packages/shared/src/collect의 주 담당은 데스크톱(A), 리뷰는 웹(B)으로 두는 것을 제안한다 [확인 필요]
