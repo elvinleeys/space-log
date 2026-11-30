@@ -35,7 +35,7 @@ FastAPI 가공 서버. 업로드된 기록에서 글자를 뽑아 요약하고 �
    - 원문을 못 가져온 링크·영상(인스타그램, 유료 기사, 자막 없음, 유튜브의 서버 차단)과 원문이 50자 미만인 URL은 실패로 두지 않고 링크만 저장한다: 제목·주소·메모로 벡터를 만들어 done (config.MIN_PAGE_TEXT)
    - 하이라이트: 요약하지 않고 선택 문장 그대로
 5. 원문 조각 벡터 여러 개를 만들어 Qdrant에 저장 (AI 정리글은 만들지 않음)
-6. '분류 안 된 기록'이면 뽑은 글자·파일 이름·메모로 기존 그룹 중 하나를 추천해 suggested_group_id에 저장 (그룹은 옮기지 않음). 기록 상세 'AI 추천' 버튼으로 온 요청도 같은 방식(뽑은 글자 + 메모 + 기존 그룹)으로 추천하고, 웹이 기록 상세 그룹 목록에 결과를 보여 줄 수 있게 한다. 2순위로 저장 창(웹 기록 넣기·데스크톱)에서 미리 올린 '넣기' 전 기록도 같은 방식으로 추천한다 (docs/spec/features/f03-group-recommend.md)
+6. '분류 안 된 기록'이면 뽑은 글자·파일 이름·메모로 기존 그룹 중 하나를 추천해 suggested_group_id에 저장 (그룹은 옮기지 않음). 기록 상세 'AI 추천' 버튼은 `POST /recommend`(동기 응답 `{ group_id }`)로 받아, 글자를 원본·출처에서 다시 읽고(analysis.read_sources) 같은 방식(뽑은 글자 + 메모 + 기존 그룹)으로 추천해 바로 돌려준다 (suggested_group_id에도 남김, 실패하면 group_id null). 2순위로 저장 창(웹 기록 넣기·데스크톱)에서 미리 올린 '넣기' 전 기록도 같은 방식으로 추천한다 (docs/spec/features/f03-group-recommend.md)
 7. Supabase에 embedding_model 저장
 8. status를 done으로. 실패 시 failed + error_message 저장
 9. done이고 source_url이 있는 파일 기록이면 Storage 원본 삭제

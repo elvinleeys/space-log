@@ -96,7 +96,7 @@ def _analyze_once(record_id: str, store: RecordStore, index: VectorIndex) -> Non
         logger.info("record %s: 분석 대상 아님", record_id)
         return
 
-    sources = _read_sources(record, store)
+    sources = read_sources(record, store)
     one_line, key_points = _summarize(record, sources)
 
     # 분석하는 동안 지워졌을 수 있어, 저장 직전에 다시 읽는다
@@ -109,7 +109,7 @@ def _analyze_once(record_id: str, store: RecordStore, index: VectorIndex) -> Non
     index.replace_summary(current, "\n".join([one_line, *key_points]))
 
 
-def _read_sources(
+def read_sources(
     record: Record, store: RecordStore
 ) -> list[tuple[RecordFile | None, str]]:
     """글자를 다시 읽는다. 뽑은 글자는 저장하지 않으므로 분석할 때마다 원본에서 뽑는다."""
