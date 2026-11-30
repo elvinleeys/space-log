@@ -10,6 +10,7 @@ import { MoveRecordsMenu } from '@/features/move-records';
 import { addedDateLabel } from '@/shared/lib/period';
 import { SelectBox } from '@/shared/ui/SelectBox';
 import { Toast } from '@/shared/ui/Toast';
+import { UnsortedCards } from './UnsortedCards';
 
 const toggleBtn = (on: boolean) =>
   `flex h-8 items-center rounded-full px-3.5 text-small no-underline whitespace-nowrap ${on ? 'bg-switch-on font-semibold text-fg' : 'text-fg-dim hover:text-fg'}`;
@@ -133,6 +134,15 @@ export function RecordList({
       aria-label="기록 목록"
       className="flex flex-1 flex-col gap-3 max-wide:min-h-0"
     >
+      {/* 빠른 분류 카드: '분류 안 된 기록'을 골랐을 때만 (화면정의서 F-08). 기록 상세가 열려 있으면 숨김 */}
+      {picked?.is_default && !detail && (
+        <UnsortedCards
+          items={items}
+          groups={groups}
+          detailHref={detailHref}
+          onDone={setToast}
+        />
+      )}
       <div className="flex min-h-[42px] flex-none flex-wrap items-center gap-2">
         <h1 className="mr-2 text-body-lg font-semibold max-wide:basis-full max-wide:pb-2">
           {title}
@@ -220,14 +230,22 @@ export function RecordList({
 
       {detail}
 
-      {/* 검색 결과가 0개면 표 안에 한 줄 (시안), 그 밖의 0개는 표 대신 가운데 안내 */}
-      {!detail && (n > 0 || query) && (
-        <div className="overflow-hidden rounded-window border border-line-strong bg-table max-wide:min-h-0 max-wide:overflow-y-auto max-wide:overscroll-contain">
+      {/* 기록이 없어도 표 머리줄은 흐린 상태로 남긴다 (화면정의서 N1·N3·N5. 모바일 시안은 머리줄 없이 도구 줄 아래 구분선 한 줄과 안내만).
+          검색 결과 0개면 표 안에 한 줄, 그 밖의 0개는 표 아래 가운데 안내 */}
+      {!detail && (
+        <div
+          className={`overflow-hidden rounded-window border border-line-strong bg-table max-wide:min-h-0 max-wide:overflow-y-auto max-wide:overscroll-contain ${n === 0 && !query ? 'max-wide:h-0 max-wide:rounded-none max-wide:border-x-0 max-wide:border-b-0' : ''}`}
+        >
           <div
-            className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel ${n === 0 ? 'hidden' : ''}`}
+            className={`flex h-10 items-center border-b border-line-soft px-4 text-tiny text-fg-disabled max-wide:sticky max-wide:top-0 max-wide:z-10 max-wide:h-12 max-wide:bg-panel ${n === 0 && !query ? 'border-b-0 max-wide:hidden' : ''}`}
           >
             <span className="flex w-10 flex-none items-center">
-              <SelectBox checked={all} onChange={toggleAll} label="전체 선택" />
+              <SelectBox
+                checked={all}
+                onChange={toggleAll}
+                label="전체 선택"
+                disabled={n === 0}
+              />
             </span>
             <span className="flex-1 max-wide:hidden">제목 · 종류</span>
             <span className="w-40 max-wide:hidden">그룹</span>
@@ -253,9 +271,11 @@ export function RecordList({
           </div>
 
           {n === 0 ? (
-            <p className="py-12 text-center text-caption break-keep text-fg-muted">
-              조건에 맞는 기록이 없어요. 위쪽 기간을 넓혀 보세요.
-            </p>
+            query && (
+              <p className="py-12 text-center text-caption break-keep text-fg-muted">
+                조건에 맞는 기록이 없어요. 위쪽 기간을 넓혀 보세요.
+              </p>
+            )
           ) : grouped ? (
             sections.map(({ g, rows }) => (
               <div key={g.group_id}>
