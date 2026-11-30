@@ -254,6 +254,18 @@
       opacity: 1;
     }
   }
+  /* 랜딩 표지의 행성·우주인이 아주 조금 떠다닌다 (위아래 몇 px, 살짝 기울기) */
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-float: float 6.5s ease-in-out infinite;
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-8px) rotate(1.2deg);
+    }
+  }
   --animate-dot-bounce: dot-bounce 1.2s infinite ease-in-out;
   @keyframes dot-bounce {
     0%,
