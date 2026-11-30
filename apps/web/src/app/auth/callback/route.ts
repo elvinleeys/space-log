@@ -11,10 +11,13 @@ export async function GET(request: NextRequest) {
   const origin = await requestOrigin();
   const code = searchParams.get('code');
   const next = safeNextPath(searchParams.get('next')) ?? '/';
+  // Google 연동(link=google)은 이미 로그인한 상태라, 실패해도 로그인 페이지가 아니라 홈으로 돌려보낸다
   const failTo =
-    next === '/reset-password'
-      ? '/login?reason=link-expired'
-      : '/login?reason=failed';
+    searchParams.get('link') === 'google'
+      ? '/?google=failed'
+      : next === '/reset-password'
+        ? '/login?reason=link-expired'
+        : '/login?reason=failed';
 
   if (!code) return NextResponse.redirect(new URL(failTo, origin));
   const supabase = await createSessionClient();

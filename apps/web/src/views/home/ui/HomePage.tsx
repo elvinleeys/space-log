@@ -14,7 +14,7 @@ import { RecordDetail } from '@/widgets/record-detail';
 import { RecordList } from '@/widgets/record-list';
 import { SpaceView } from '@/widgets/space-view';
 import { getRecordDetail } from '../api/getRecordDetail';
-import { getUserName } from '../api/getUserName';
+import { getAccount, type Account } from '../api/getAccount';
 import { hasAnyRecord } from '../api/hasAnyRecord';
 import { listGroups } from '../api/listGroups';
 import { listRecords } from '../api/listRecords';
@@ -97,12 +97,12 @@ export async function HomePage({
   let period: Period = parsed?.period ?? 'today';
   let fellBack = false;
   let noRecords = false;
-  let name: string;
+  let account: Account;
   let data: Awaited<ReturnType<typeof load>>;
   let detail: Awaited<ReturnType<typeof getRecordDetail>> = null;
   try {
-    [name, data, detail] = await Promise.all([
-      getUserName(),
+    [account, data, detail] = await Promise.all([
+      getAccount(),
       load(period, parsed?.custom ?? null, query, groupId, panel),
       // 없거나 지운 기록이면 null → 목록을 보여 준다
       recordId ? getRecordDetail(recordId, fromList.at(-1) ?? null) : null,
@@ -135,7 +135,7 @@ export async function HomePage({
     detail && data.groups.find((x) => x.group_id === detail.group_id);
   return (
     <HomeShell
-      userName={name}
+      account={account}
       groups={data.groups}
       total={total}
       noRecords={noRecords}

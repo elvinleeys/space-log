@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GroupSummary } from '@/entities/group';
 import type { HomeView } from '@/features/switch-view';
-import { ListPanel } from '@/widgets/list-panel';
+import { ListPanel, type PanelAccount } from '@/widgets/list-panel';
 
 const topBtn = (on = false) =>
   `grid size-9 place-items-center rounded-full text-fg transition-transform duration-200 ease-press active:scale-95 ${on ? 'bg-secondary' : 'hover:bg-hover'}`;
@@ -15,7 +15,7 @@ const topBtn = (on = false) =>
  * 1100px 미만: 상단바(목록 열기 · 홈 · 기간 · 검색)로 사이드바·기간 바·검색창을 연다 (시안 모바일, 화면정의서 F-25)
  */
 export function HomeShell({
-  userName,
+  account,
   groups,
   total,
   noRecords,
@@ -27,7 +27,7 @@ export function HomeShell({
   notice,
   children,
 }: {
-  userName: string;
+  account: PanelAccount;
   groups: GroupSummary[];
   total: number;
   /** 기록이 하나도 없음 (N1·N3) */
@@ -77,7 +77,7 @@ export function HomeShell({
     >
       <div className={`contents ${space && detailOpen ? 'wide:hidden' : ''}`}>
         <ListPanel
-          userName={userName}
+          account={account}
           groups={groups}
           total={total}
           noRecords={noRecords}
