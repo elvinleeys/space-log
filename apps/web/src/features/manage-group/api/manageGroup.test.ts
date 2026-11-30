@@ -84,8 +84,16 @@ describe('그룹 수정', () => {
     expect(await updateGroup(G1, { color: 'cyan' })).toMatchObject({
       ok: false,
     });
-    // 기본 그룹도 색·모양은 바꿀 수 있다
-    expect(await updateGroup(DEF, { shape: 'earth' })).toEqual({ ok: true });
+  });
+
+  it('분류 안 된 기록은 색·모양도 바꾸지 않는다', async () => {
+    expect(await updateGroup(DEF, { shape: 'earth' })).toMatchObject({
+      ok: false,
+    });
+    expect(await updateGroup(DEF, { color: 'red' })).toMatchObject({
+      ok: false,
+    });
+    expect(calls).toEqual([]);
   });
 });
 

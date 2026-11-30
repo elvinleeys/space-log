@@ -15,7 +15,7 @@ export type GroupResult = { ok: true } | { ok: false; message: string };
 
 /**
  * 그룹 이름·색·모양 바꾸기 (screens/04-planet-panel.md '그룹 수정', 그룹 창 '이름').
- * RLS로 본인 그룹만. '분류 안 된 기록'은 이름을 바꿀 수 없고 색·모양만 바꾼다. 같은 이름의 그룹은 만들 수 없다
+ * RLS로 본인 그룹만. '분류 안 된 기록'은 이름·색·모양을 모두 바꿀 수 없다 (QA 2026-11-30). 같은 이름의 그룹은 만들 수 없다
  */
 export async function updateGroup(
   groupId: unknown,
@@ -44,6 +44,11 @@ export async function updateGroup(
   if (error || !groups) return fail('그룹 조회', error);
   const group = groups.find((g) => g.group_id === groupId);
   if (!group) return { ok: false, message: '그룹을 찾을 수 없어요' };
+  if (group.is_default && (values.color || values.shape))
+    return {
+      ok: false,
+      message: "'분류 안 된 기록'은 색과 모양을 바꿀 수 없어요",
+    };
 
   if (patch.name !== undefined) {
     const checked = validateGroupName(patch.name);

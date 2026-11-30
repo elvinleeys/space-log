@@ -8,6 +8,8 @@ export interface GroupSummary {
   is_default: boolean;
   /** 지금 기간 안의 기록 수 */
   count: number;
+  /** 기간·검색과 상관없는 전체 기록 수 (합치기·삭제 안내) */
+  total: number;
   /** 지금 기간 안에서 마지막으로 넣은 시각 (Space 깊이 순서) */
   last_at: string | null;
 }
