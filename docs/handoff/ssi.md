@@ -1,66 +1,3 @@
-## 2026-11-29
-
-### 오늘 한 일
-- 최신 화면정의서를 develop 기준 새 브랜치 `shinseonyi/docs/screen-definition-review`로 받아 총 취합 시안(`spacelog-prototype.html`, `spacelog-login.html`, `design.md`) 기준으로 점검하고 `docs/screen-definition/screen-definition.md`를 수정 (커밋 전)
-- 확정 반영: 토스트 아래에서 76px(0-4·0-8), 챗봇 첫 탭 `FAQ`(F-19), 그룹 색 7가지(F-05), 되살리기 결정(5절·6절·4절 '이어보기'), 기록 넣기 파일 한도 10개·10MB·50MB (커밋 전)
-- 기록 넣기(F-17) 구현 방식 ①②③④ 표와 디자인팀 추천 ④ 정리, 5절 11·12번과 7절 변경 이력 추가 (커밋 전)
-- 화면정의서 파일 이름에서 `-v1` 삭제(`screen-definition.md·html`), 캡처 `f26-*` 4장을 `f25-*`로 변경, `docs/spec/README.md`·`docs/spec/screens/` 5개 링크 수정 (커밋 전)
-- `docs/design/README.md`에 시안·화면정의서 파일 이름·올리는 방법·달라진 점 확인·이름 변경 시 바꾸는 것/바꾸지 않는 것 규칙 작성 (커밋 전)
-- 플랜 승인 때 자동 생성된 이슈 #112의 제목·본문을 고치고 중복 #110은 닫음
-- Claude Design 산출물을 저장소로 반영: 캡처 107장(`docs/screen-definition/images/`), 행성 62·캐릭터 46(`docs/design/assets/`), `tokens.md`·`screen-map.md`·`design.md`(모아보기·리마인드 용어 줄은 되살림) (커밋 전)
-- `screen-definition.md`를 Claude Design md 기준으로 합치고 우리 수정 28줄·규칙 위반 4건(`p0-final` 별도 파일 줄, 모아보기·리마인드 삭제, 7절 지난 행 삭제, 개발팀 표기)을 고침 (커밋 전)
-- `docs/design/README.md`에 캡처 `-390` 규칙, 에셋 이름 규칙(2-1절), `screen-map.md`·`tokens.md`·`assets/` 표 행 추가 (커밋 전)
-- 새 `spacelog-prototype.html`(22MB) 오류 점검 후 `docs/design/`에 덮어씀: 이미지 38·svg 68·스크립트 8(3D 엔진 포함), Space 전환·행성·Tweaks ①~④·붙여넣기 동작 확인 (커밋 전)
-- 기록 넣기 붙여넣기: 링크·붙여넣은 글을 메모 칸이 아니라 파일 목록 별도 항목으로 담기로 정하고 `screen-definition.md` F-17·F-11·5절 12번·7절에 반영, 붙여넣은 글은 개발팀이 반려해도 된다고 명시, 캡처 7장 교체 (커밋 전)
-- `screen-definition.html`을 새로 받지 않고 직접 md와 같은 내용(붙여넣은 글 3곳, F-17 범례·흐름·규칙·문구, F-11 `담은 글`, 7절 행)으로 고침
-- `design.md`·`docs/spec/screens/05-add-record.md`의 "메모 칸에 링크" 옛 문구를 링크·붙여넣은 글 별도 항목으로 수정
-- 새 `spacelog-login.html`(번쩍임 수정)을 열어 정상 확인 후 `docs/design/`에 덮어씀. 사용자가 번쩍임 없음을 확인함
-- `origin/develop`을 합치고(충돌 없음) lint·test(27개 파일 198개 통과) 후 브랜치를 푸시해 PR #149를 `develop`으로 생성, `Closes #112` 연결
-- 이슈 #112용 로컬 커밋 4개: `e44ea9e`(화면정의서·캡처·에셋), `9c4cce7`(기록 문서), `377e6ce`(붙여넣기 문구), `8974e9e`(로그인 시안)
-
-### 막힌 곳
-- ④ P0 최종 제안의 시안 html·캡처가 아직 없어 `screen-definition.md` F-17의 ④ 칸은 흐름 설명만 있고 캡처 링크가 없음 (`docs/screen-definition/screen-definition.md:688`) → 디자인팀이 새 `spacelog-prototype.html`과 `f17-add-4.jpg` 업로드 필요 → 해결: 새 프로토타입과 캡처 107장(`f17-add-1~4`, `f17-memo-4` 포함)을 저장소에 반영
-- 기록 넣기 구현 방식 ①②③④ 선택, AI 추천 버튼·AI 분석·챗봇 답·보고서 형식은 개발자 확인 전이라 미결 (`screen-definition.md` 5절 1·11번) → 개발자 결정 필요
-- `design.md` 127번째 줄 제목이 "1100px 미만 = 모바일 형식"으로 경계를 하나처럼 적음 (시안·코드·명세는 1100px/760px 둘, `screen-definition.md` 5절 12번) → 새 시안 업로드 때 제목 정리 필요 → 해결: 새 `design.md`에서 "1100px 미만 = 모바일 형식, 760px 미만 = 창이 화면 가득"으로 고쳐져 반영
-- 시안 파일에서 `addFlow` 선택값이 2개("2단계 (AI 추천)", "기존 (한 화면)")뿐이라 ②③과 맞는지 확인 못 함 → 새 시안 업로드 후 대조 필요 → 해결: 새 프로토타입 Tweaks에 ①자동 추천 ②버튼 추천 ③상세에서 추천 ④P0 최종 제안 4가지가 있음을 브라우저에서 확인
-- `screen-definition.html`은 번들 파일이라 md 수정이 반영되지 않음 → 디자인 도구에서 다시 내보내기 필요 → 해결: 새로 받은 html은 63KB 일반 html이라 5곳을 직접 고침(새로 받는 중인 html은 오면 같은 문장 반영 필요)
-- 390 캡처·f25는 250×540(폭 390 화면을 줄인 크기)이라 본문 글자가 작게 보임 (`docs/screen-definition/images/f01-list-390.jpg`) → 개발자에게 이 크기로 충분한지 확인 필요
-- `screen-definition.md`가 이미지를 48장만 링크하고 390·N 캡처 59장은 파일 이름만 적혀 있어 클릭해도 안 열림 → md에 이미지 링크로 바꿀지 결정 필요
-- 데스크톱 앱 명세 `docs/spec/screens/01-desktop-collector.md:34`는 "URL·메모·클립보드 글은 추천하지 않는다"인데 웹 기록 넣기는 링크·글도 추천 흐름을 탐 (`screen-definition.md` 5절 12번) → 개발자에게 웹·데스크톱을 맞출지 확인 필요
-- 행성 이미지는 요청한 2배율이 아니라 원본 크기(640~1672px)이고 svg는 없음 → 개발자에게 안내 코멘트 필요(원본으로 충분한지, 2배율 시기) → 해결: PR #149 본문 `개발자 확인 사항`에 적음(개발자 응답은 대기 중)
-- `design.md`·`docs/spec/screens/05-add-record.md`에 "메모 칸에 링크를 붙여 넣어도 된다"는 옛 문구가 남음 (`05-add-record.md:8`) → 링크·글 별도 항목 결정에 맞춰 수정 필요 → 해결: 두 문서의 옛 문구를 수정해 커밋 `377e6ce`에 반영
-- 새로 받는 `screen-definition.html`에 오늘 md 반영(붙여넣은 글 3곳, F-17 범례·흐름, F-11 `담은 글`, 7절 새 행)이 들어갔는지 확인 필요 → 오면 확인 → 해결: 새로 받지 않기로 하고 같은 문장을 `screen-definition.html`에 직접 넣어 PR #149에 포함
-- 리마인드 추가 화면에도 붙여넣기 수정이 같이 적용됐다고 보고됨 → 팀원이 제작 중이라 겹치지 않는지 확인 필요
-
-### 실패한 접근
-- 5절 되살리기 항목을 "미결 확인 전"에 지웠다가 되돌림 → 사용자가 "미결은 미결로 남겨"라고 해서 결정된 것만 다시 반영
-- 6절 F-17 행의 "동작(AI 추천은 규칙)"을 "동작"으로 줄였다가 되돌림 → 총 취합 시안에 기록 넣기 AI 추천이 이미 있었음 (`screen-definition.md:1000`)
-- 수정 여러 건을 한꺼번에 Edit하려 했으나 사용자가 거부 `The user doesn't want to proceed with this tool use.` → 줄 번호·지울 문장·넣을 문장을 먼저 보여준 뒤 적용
-- `docs/decisions.md` 89번째 줄 링크를 새 파일 이름으로 고쳤다가 되돌림 → 결정 기록장은 당시 이름을 남기는 규칙
-- 먼저 받은 프로토타입 html을 열었더니 Space 버튼이 안 눌리고 행성이 없음 → 묶음 파일에서 이미지 38→0, svg 60→9, 3D 엔진 `spacelog-3d` 누락(크기 22MB→8.7MB)이라 저장소에 복사하지 않고 재내보내기를 요청
-- md 3-way 병합(`git merge-file`)을 시도 → 충돌 113곳이라 포기하고 줄 단위 비교로 바꿈
-- 브라우저 도구로 `file:///C:/Users/user/Downloads/spacelog-prototype.html` 열기 → `Can't interact with browser-internal or unparseable URLs` 라서 로컬 서버(`127.0.0.1:8765`)로 대신 확인
-- 처음 Space 버튼 클릭이 안 된 것으로 보였음 → 내가 버튼 가장자리를 눌렀을 뿐이었고 좌표를 바꾸니 정상
-
-### 다음 할 일
-- 새 시안·캡처가 올라오면 README 규칙대로 이름을 맞춰 `docs/design/`·`docs/screen-definition/images/`에 두고 `screen-definition.md`의 ④ 칸과 기준 파일 줄(`W01_Home_v3` 등)을 확인
-- 빈 상태 N1~N8, "AI 요약" 배지(이름은 개발팀 확인 중, `미정`으로 표기), 우주인 이동 오류를 화면정의서에 `이전`·`현재`로 반영
-- 위 작업을 모두 마친 뒤 필요하면 코덱스 에이전트를 연결해 기존 이미지를 참고해서 2배율 이미지(행성만, 캐릭터는 2배율 요청 없음)를 새로 생성 (키우는 것이 아님, 시안과 같아 보이는지 비교 필요. 우선은 Claude Design이 만든 파일로 진행, 기본 행성은 원본 크기 1672×941)
-- 이번 정의서에는 넣지 않고 다음 플랜으로 따로 올려 진행: MCP 연동 관리 페이지(팀원 제작 중), FAQ의 MCP 연동 항목, 리마인드 기능 페이지(팀원 제작 중), 모아보기 기능 페이지(사용자가 디자인 추가 예정)
-- `docs/design/README.md` 4절 "번호를 당기지 않고 끝에 추가" 규칙이 팀 합의가 필요한지 확인
-- 사용자가 요청하면 `git merge origin/develop`(develop보다 뒤처짐), `npm run lint`·`npm run test` 후 커밋하고 `develop`으로 PR을 만들어 `Closes #112` 연결 (`docs/` 수정이라 팀 합의 후 PR)
-- 이슈 #112 (화면정의서 총 취합 기준 점검·정리) 진행 중, 보드에서 #110이 Done으로 갔는지 확인
-- 새 `screen-definition.html`을 받으면 `p0-final` 문구·용어표 모아보기·리마인드·4절 표현·7절 지난 행·F-17 `붙여넣은 글` 문구를 확인하고 빠진 곳은 직접 고침
-- `design.md`·`docs/spec/screens/05-add-record.md`의 "메모 칸에 링크" 문구를 링크·붙여넣은 글 별도 항목 결정에 맞게 수정
-- `docs/screen-definition/screen-definition.md` 본문의 F-17·F-11 수정 곳에 `[수정]` 표시를 붙일지 7절 설명 문장을 완화할지 결정
-- 개발자에게 전달: 행성은 원본 크기(2배율은 추후), svg 없음, jpg는 기본 행성만, 390 캡처 크기, 붙여넣은 글은 반려 가능, 데스크톱·웹 추천 차이
-- 내일 중간 점검 회의에서 P1·P2 우선순위와 일정 논의(저장소에는 P2 정의가 없음, P1은 `docs/tasks/dev-b-web.md` B13~B15)
-- `git merge origin/develop`은 develop보다 46개 커밋 뒤처져 있어 PR 전에 필요
-- PR #149(`develop` 대상)는 팀 합의 전까지 머지되지 않게 팀원에게 리뷰·확인을 요청하고, 개발자 확인 사항(행성 원본 크기·svg 없음, 붙여넣은 글 반려 가능, 데스크톱·웹 추천 차이, 390 캡처 크기, 에셋 62MB 용량) 응답을 기다림 (`docs/git.md`: docs 수정은 팀 합의 후 PR, 리뷰 없이 누구나 머지 가능)
-- PR #149가 머지되면 로컬 브랜치를 정리하고 #112가 닫혔는지, 보드에서 Done으로 갔는지 확인
-- 위 "다음 할 일" 중 `git merge origin/develop`, `design.md`·`05-add-record.md` 문구 수정, `screen-definition.html` 반영, PR 생성은 완료됨
-- 남은 결정: `screen-definition.md`가 이미지를 48장만 링크하는 문제(390·N 캡처 링크화), F-17·F-11 `[수정]` 표시와 7절 설명 문장 정리, 리마인드 화면 겹침 확인(팀원)
-
 ## 2026-11-30
 
 ### 오늘 한 일
@@ -241,3 +178,44 @@
 - 영상 속 수집앱 장면이 시안 촬영임을 밝히는 방법(발표 멘트 또는 라벨)을 정해 반영
 - 포크 `space-log-video`의 `video/story1/`(모션 스크립트·효과음·Fraunces 글꼴)을 어디에 보관할지 정하기(저장소에는 안 올라감)
 - `video/` 폴더 정리(삭제 또는 `.gitignore`)와 `제출서.md` 변경 주인 확인
+
+## 2026-12-02
+
+### 오늘 한 일
+- 로컬·원격 브랜치를 점검해 원격 `followup`이 `-merge` 브랜치에 모두 포함돼 있음을 확인하고, develop 대비 변경을 97개 파일로 정리
+- 회의가 없어진 P1·P2 결정서(`docs/p1-p2-decision.md`·`.html`)와 `docs/design/assets` webp 교체·`thumb/` 27장을 빼고, 작업 목록 W21~W23·요청문 에셋 규칙·`/def` 점검 항목·`docs/design/README.md` 안내를 삭제 (`fc16c20`, `1073905`, `5113c37`)
+- 화면정의서 후속 정리와 `/def` 스킬(18개 파일)을 PR #304로 develop에 병합하고 원격 `followup` 브랜치 삭제, 삭제 직후 PR #168이 닫힘(내용은 #304로 병합됨) (#304)
+- 서비스 방향 검토 초안 `docs/review/service-direction.md`·`plan.md` 작성(수집앱 유지·웹/확장 수집 개선, MVP1~4, 저장소 운영, 소통 방식, 공유 스페이스 영향 조사) (커밋 전)
+- 이슈 #305 제목·본문을 정리된 방향(날짜 없는 진행 순서, 회의 안건)으로 갱신 (#305)
+- `docs/위임로그/신선이.md`·`prompts/신선이.md`에 오늘 기록 추가 (커밋 전)
+- 서비스 방향 검토 문서를 초안 PR #306으로 올리고(`docs/review/` 2개만, 커밋 7개) #305 본문에 문서 링크를 추가 (#306, #305)
+- 수집앱을 먼저 진행한 이유(드래그가 막히면 화면 캡처로 우회), 캡처 사용 근거(휴대폰 중심), 캡처 기록 재열람 플로우 개선, 전환 필요성 판단 기준을 문서에 반영하고, 핵심 요약에 "먼저 정할 질문(확장 전환 vs 캡처 플로우 구성)"을 추가 (#306)
+
+### 막힌 곳
+- 작업 브랜치 `shinseonyi/docs/extension-pivot-review`의 커밋·push가 `Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]`로 거부돼 `docs/review/`가 로컬에만 있음 → push 허용 또는 ssi가 직접 실행 → 해결: ssi가 push를 허용해 `docs/review/`만 커밋·push
+- #305 본문이 가리키는 `docs/review/service-direction.md`가 push 전이라 GitHub에서 열리지 않음 → push·초안 PR 뒤 링크 추가, PR에 `Closes #305`를 넣을지(넣으면 병합 때 이슈가 닫힘) 결정 → 해결: 초안 PR #306을 올리고 #305 본문에 링크 추가, PR은 `Closes` 없이 `관련 이슈: #305`로 연결
+- 확장 프로그램을 MVP에서 뺀 이유(2026-11-25)를 저장소에서 찾지 못함, PRD 11/25 버전에는 `북마클릿으로 우선 검증`뿐이고 비교 정리본은 팀 Notion에 올렸다고만 기록됨(원문 미확인) (docs/위임로그/한가영.md:42) → 가영 님께 확인
+- 하이라이트(원문에서 글을 표시해 기록으로 남기기)의 가능 여부(드래그가 막힌 사이트, 수집앱·확장 각각)를 확인하지 못함 → 개발자 검토 요청 후 디자인팀에 전달
+- 캡처의 PC 사용자 근거가 없음: 휴대폰은 데스크리서치(스크린샷 폴더에 모으는 경향)로 확인했지만 PC는 못 얻었고, 설문 36명은 스크린샷 저장 21명 중 18명이 PC를 골랐으나 PC에서 찍었는지 구분 못 함 (`survey/survey results/survey-result-2400.md` Q2·Q3) → 운영 DB 기록 형식별 개수, 사용자 테스트, 설문 추가 중 방법 결정
+- 데스크리서치 자료가 저장소에 없어 출처를 문서에 못 적음 → 자료 위치(링크) 확인
+
+### 실패한 접근
+- W21~W23을 `보류`로 바꾸자는 AI 제안 → 사용자가 "할 일 자체가 없어졌다"고 지적해 삭제로 바꿈 (docs/screen-definition/README.md)
+- 줄인 webp로 교체한 에셋을 그대로 PR에 담으려 함 → `apps/web/scripts/space-images.py`가 `docs/design/assets`를 원본으로 읽어 이중으로 줄이게 되므로 develop 상태로 되돌림 (docs/design/assets)
+- 문서에 "비교 정리본이 Notion에만 있다"고 적음 → 기록은 "팀 Notion에 올림"뿐이고 저장소 문서에서 못 찾은 것일 뿐이라 정정 (docs/review/service-direction.md 6절)
+- PRD의 "하이라이트"를 클립보드 저장으로 해석 → 사용자가 "클립보드와 상관없는 새로운 기능"이라고 바로잡아 정정 (docs/review/service-direction.md 6절)
+- `python3`로 10-4·10-5절 순서를 바꾸려 함 → 출력이 `Python`뿐이고 파일이 바뀌지 않아 `node` 스크립트로 바꿔 실행 (docs/review/service-direction.md)
+- 수집앱 우선 진행 이유를 "붙여넣기가 막히면 캡처로 우회"로 적음 → 사용자가 "드래그가 막힌다면"으로 정정해 7곳 수정 (docs/review/service-direction.md 1·3·4·5·6·8절)
+- 캡처 이미지의 글자 추출을 "확인 안 함"으로 적음 → `apps/worker/processors/image.py`가 OCR(`kor+eng`)로 글자를 뽑는 것을 확인하고 정정 (docs/review/service-direction.md 1절)
+
+### 다음 할 일
+- 커밋·push 후 `develop`으로 초안 PR을 열고 #305 본문에 `docs/review/service-direction.md` 링크 추가
+- 위임로그·prompts 변경을 `docs/review/`와 함께 올릴지 따로 커밋할지 정하기
+- 다음 회의 안건(웹·확장 수집·저장 플로우, 저장소 이어서/새로, 소통 방식)을 팀에 공유하고 각자 의견을 이슈에 기록하도록 요청
+- 가영 님께 확장 프로그램 제외 이유와 비교 정리본(팀 Notion) 확인
+- 개발자분들께 하이라이트 가능 여부 검토를 요청하고 정리 결과를 디자인팀에 전달 (`service-direction.md` 8절)
+- 2차 마감 시점을 태그(예: `v2-submission`)로 고정할지 팀과 정하기
+- PR #306이 병합되면 #305 본문의 문서 링크를 브랜치 경로에서 `develop` 경로로 바꾸기 (브랜치가 삭제되면 링크가 끊김)
+- 회의 전에 팀에 "먼저 정할 질문"(확장 프로그램 전환 vs 캡처 플로우 구성)을 공유하고 각자 의견을 #305에 남기도록 요청
+- 캡처 기록을 다시 볼 때 불편했던 사례(상세 화면, 맥락, 다시 찾기)를 팀원에게 모아 안건 8번에 반영
+- 위임로그·prompts·handoff 변경(커밋 전 4개 파일)을 `docs/review/`와 따로 커밋·PR로 올리기
